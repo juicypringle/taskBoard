@@ -139,6 +139,28 @@
       <option value="completed">Completed</option>
     </select>
 
+    <div class="radios recurring">
+      <label><input id="private-recurring" type="checkbox">Recurring</label>
+    </div>
+    <div id="private-frequency" hidden>
+      <div class="pair">
+        <div>
+          <label for="private-every">Repeat Every</label>
+          <input id="private-every" type="number" min="1" max="365" step="1" value="1">
+        </div>
+        <div>
+          <label for="private-unit">Period</label>
+          <select id="private-unit">
+            <option value="day">Day</option>
+            <option value="week" selected>Week</option>
+            <option value="month">Month</option>
+            <option value="year">Year</option>
+          </select>
+        </div>
+      </div>
+      <p class="hint">Once completed, it returns to To-Do after this long.</p>
+    </div>
+
     <p id="private-error" class="form-error" role="alert"></p>
     <footer>
       <button id="private-cancel" type="button">Cancel</button>

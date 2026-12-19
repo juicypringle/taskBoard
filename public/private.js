@@ -19,16 +19,43 @@ const upgrade = ({ text, ...task }) => ({
   description: '',
   descriptionHtml: '',
   status: task.completedAt ? 'completed' : 'todo',
+  repeat: null,
   ...task,
 });
 
-// Tasks are { id, title, description, descriptionHtml, status, createdAt, completedAt }.
+const plural = (count, word) => (count === 1 ? word : `${word}s`);
+const frequency = ({ every, unit }) => `Every ${every === 1 ? '' : `${every} `}${plural(every, unit)}`;
+
+// When a completed recurring task returns: at the start of the day, counted from the day it was completed.
+function returnsAt({ completedAt, repeat: { every, unit } }) {
+  const done = new Date(completedAt);
+  const [year, month, day] = [done.getFullYear(), done.getMonth(), done.getDate()];
+  if (unit === 'day' || unit === 'week') return new Date(year, month, day + every * (unit === 'week' ? 7 : 1));
+  const months = month + every * (unit === 'year' ? 12 : 1);
+  // Day 0 is the last day of the month before, so January 31 is followed by the end of February.
+  return new Date(year, months, Math.min(day, new Date(year, months + 1, 0).getDate()));
+}
+
+const isWaiting = (task) => task.status === 'completed' && Boolean(task.repeat);
+
+// Nothing runs while the page is closed, so a task that is due is returned when it is read.
+const returnIfDue = (task) => (isWaiting(task) && returnsAt(task) <= Date.now()
+  ? { ...task, status: 'todo', completedAt: null, returnedAt: returnsAt(task).toISOString() }
+  : task);
+
+const formatDate = (date) => date.toLocaleDateString(undefined, {
+  day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
+});
+
+// Tasks are { id, title, description, descriptionHtml, status, repeat, createdAt, completedAt, returnedAt }.
+// repeat is { every, unit }, like { every: 2, unit: 'week' }, or null. returnedAt is when a recurring one last came back.
 // key is where they are saved. toast(message, undo) shows a message, with an Undo button if undo is given.
 export function createPrivateList({ list, dialog, createButton, key, toast }) {
   const expanded = new Set();
   let showCompleted = false;
+  let nextReturn = Infinity; // when the next completed recurring task is due
 
-  const read = () => JSON.parse(localStorage.getItem(key) ?? '[]').map(upgrade);
+  const read = () => JSON.parse(localStorage.getItem(key) ?? '[]').map(upgrade).map(returnIfDue);
 
   // Starts from what is saved, not what is shown, so two tabs don't overwrite each other.
   // Returns whether it was saved, as the browser can be full or block storage.
@@ -52,7 +79,10 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
   function move(task, status) {
     const set = (change) => update((tasks) => tasks.map((item) => (item.id === task.id ? change(item) : item)));
     if (!set((item) => withStatus(item, status))) return toast(NOT_SAVED);
-    toast(`${status === 'completed' ? 'Completed' : `Moved to ${STATUSES[status]}:`} “${task.title}”`, () => {
+    const moved = withStatus(task, status);
+    const what = status !== 'completed' ? `Moved to ${STATUSES[status]}:`
+      : task.repeat ? `Completed until ${formatDate(returnsAt(moved))}:` : 'Completed';
+    toast(`${what} “${task.title}”`, () => {
       if (!set((item) => ({ ...item, status: task.status, completedAt: task.completedAt }))) toast(NOT_SAVED);
     });
   }
@@ -69,14 +99,26 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
 
   const $ = (id) => document.getElementById(`private-${id}`);
   const form = $('form');
-  const [title, status, error] = [$('title'), $('status'), $('error')];
+  const [title, status, recurring, every, unit, error] = ['title', 'status', 'recurring', 'every', 'unit', 'error'].map($);
   const description = createEditor({ label: 'Description' });
   $('description').replaceWith(description.element);
   createSelect(status);
+  createSelect(unit);
+
+  function showFrequency() {
+    $('frequency').hidden = !recurring.checked;
+    for (const option of unit.options) {
+      const word = option.value[0].toUpperCase() + option.value.slice(1);
+      option.text = plural(Number(every.value), word);
+    }
+    unit.value = unit.value; // shows the new wording
+  }
+  recurring.addEventListener('change', showFrequency);
+  every.addEventListener('input', showFrequency);
 
   let editing = null; // the task in the form, or null for a new one
   let openedWith = '';
-  const formState = () => JSON.stringify([title.value, status.value, description.html()]);
+  const formState = () => JSON.stringify([title.value, status.value, description.html(), recurring.checked, every.value, unit.value]);
 
   function openForm(task = null) {
     editing = task;
@@ -85,6 +127,10 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     error.textContent = '';
     title.value = task?.title ?? '';
     status.value = task?.status ?? 'todo';
+    recurring.checked = Boolean(task?.repeat);
+    every.value = task?.repeat?.every ?? 1;
+    unit.value = task?.repeat?.unit ?? 'week';
+    showFrequency();
     description.set({ html: task?.descriptionHtml, text: task?.description });
     openedWith = formState();
     dialog.showModal();
@@ -112,6 +158,12 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
       error.textContent = 'Add a task title.';
       return title.focus();
     }
+    const times = Number(every.value);
+    if (recurring.checked && !(Number.isInteger(times) && times >= 1 && times <= 365)) {
+      error.textContent = 'Repeat every 1 to 365, as a whole number.';
+      return every.focus();
+    }
+    content.repeat = recurring.checked ? { every: times, unit: unit.value } : null;
     const blank = {
       // Not crypto.randomUUID(), which browsers only offer on https and localhost.
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -178,10 +230,15 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
         h('div', { className: 'row', onclick: (event) => { if (!event.target.closest('button:not(.title)')) toggle(task.id); } },
           h('button', { type: 'button', className: 'title', 'aria-expanded': String(open), 'data-focus': `title-${task.id}` },
             h('b', {}, task.title),
-            task.description && !open ? h('span', { className: 'summary' }, task.description) : null),
+            task.description && !open ? h('span', { className: 'summary' }, task.description) : null,
+            task.repeat ? repeats(task) : null),
           h('div', { className: 'controls' }, h('span', { className: `pill ${task.status}` }, STATUSES[task.status]), menuToggle(task))),
         open ? details(task) : null));
   }
+
+  // Says how often it repeats, and when a completed one comes back.
+  const repeats = (task) => h('span', { className: 'repeats' },
+    [frequency(task.repeat), isWaiting(task) && `returns ${formatDate(returnsAt(task))}`].filter(Boolean).join(', '));
 
   const rows = (tasks) => h('ul', {}, ...tasks.map(row));
   const heading = (label, tasks) => [label, h('span', {}, `(${tasks.length})`)];
@@ -195,7 +252,9 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
       return list.replaceChildren(empty('Your tasks can’t be shown', 'This browser is blocking saved data for this page.'));
     }
     const focused = list.contains(document.activeElement) && document.activeElement.dataset.focus;
-    const newest = (a, b) => (b.completedAt ?? b.createdAt).localeCompare(a.completedAt ?? a.createdAt);
+    const since = (task) => task.completedAt ?? task.returnedAt ?? task.createdAt;
+    const newest = (a, b) => since(b).localeCompare(since(a));
+    nextReturn = Math.min(...tasks.filter(isWaiting).map(returnsAt)); // Infinity if there are none
     const unfinished = tasks.filter(({ status }) => status !== 'completed').sort(newest);
     const completed = tasks.filter(({ status }) => status === 'completed').sort(newest);
 
@@ -226,6 +285,15 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     statusMenu.close(); // its task may have moved
     render();
   });
+
+  // Returns recurring tasks while the page stays open, and after the computer was asleep.
+  function checkReturns() {
+    if (Date.now() < nextReturn) return;
+    statusMenu.close();
+    render();
+  }
+  setInterval(checkReturns, 60_000);
+  document.addEventListener('visibilitychange', checkReturns);
 
   return { render };
 }

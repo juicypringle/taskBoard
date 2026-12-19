@@ -472,6 +472,19 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 .private-bar .hint { max-width: 520px; margin: 0; }
 .private-bar button { flex: none; }
 #private-view .title { padding-bottom: 11px; }
+.repeats { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: 13px; font-weight: 400; }
+.repeats::before {
+  content: "";
+  flex: none;
+  width: 13px;
+  height: 13px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.500 7.500V6a2 2 0 0 1 2-2h9M11 1.500L13.500 4 11 6.500M13.500 8.500V10a2 2 0 0 1-2 2h-9M5 14.500L2.500 12 5 9.500'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.recurring { margin-top: 10px; }
+#private-frequency .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#private-frequency label { margin-top: 2px; }
+#private-frequency .hint { margin-bottom: 0; }
 @media (min-width: 561px) {
   #private-view .row { align-items: center; }
   #private-view .controls { grid-area: 1 / 2; padding-block: 4px; }
@@ -522,7 +535,7 @@ main:has(#public-view:not([hidden]) .columns) { max-width: 1320px; }
   .private-bar { flex-direction: column-reverse; align-items: stretch; }
   dialog { padding: 18px; }
   .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pair > :first-child { grid-column: 1 / -1; }
+  #form .pair > :first-child { grid-column: 1 / -1; }
 }
 
 /* Side by side, the longest choices would be cut off */

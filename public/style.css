@@ -151,11 +151,9 @@ li.checkable { --indent: 52px; }
 .owner, .title .summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title .summary { color: var(--soft); font-size: 14px; font-weight: 400; }
 /* Beside the whole task when it is closed, and beside its title when it is open */
-.controls { display: flex; grid-area: 1 / 2 / span 2; align-items: center; gap: 8px; padding-right: 16px; }
+.controls { display: flex; grid-area: 1 / 2 / span 2; align-items: center; justify-content: flex-end; gap: 8px; padding-right: 16px; }
 .open .controls { grid-row: 1; padding-block: 8px 4px; }
 .controls > * { flex: none; }
-.controls .comment-toggle { min-width: 50px; }
-.no-menu { width: 34px; }
 .owner {
   max-width: 140px;
   padding: 0 10px;
@@ -483,9 +481,8 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
   .timeline li { padding: 0 calc(var(--slant) + 1px); }
   /* Under the task instead, as a title needs the whole width */
   .row { grid-template-columns: minmax(0, 1fr); }
-  .controls, .open .controls { grid-area: auto; order: 1; justify-content: flex-end; padding-block: 0 12px; }
+  .controls, .open .controls { grid-area: auto; order: 1; padding-block: 0 12px; }
   .owner { line-height: 38px; }
-  .no-menu { width: 40px; }
   .section { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   dialog { padding: 18px; }
   .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -647,10 +647,9 @@ function taskItem(task) {
     task.description && !open ? h('span', { className: 'summary' }, task.description) : null);
 
   const controls = h('div', { className: 'controls' },
-    owner,
     commentToggle(task),
-    // Without a menu, its space is kept so that the other controls line up from task to task.
-    statusActions(task).length ? menuToggle(task) : h('span', { className: 'no-menu' }));
+    statusActions(task).length ? menuToggle(task) : null,
+    owner);
 
   const pills = h('div', { className: 'pills' },
     task.needsApproval ? approvalPill(task) : null,

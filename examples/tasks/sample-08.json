@@ -3,7 +3,7 @@
   "name": "Migrate file storage to the new region",
   "description": "Paused until the network team finishes the new connection.",
   "descriptionHtml": "",
-  "project": "INFRA",
+  "project": "PIZZASTONE",
   "priority": "high",
   "needsApproval": true,
   "jira": "",

@@ -3,7 +3,7 @@
   "name": "Open firewall access for the reporting vendor",
   "description": "Needs sign-off from the security board before any change is made.",
   "descriptionHtml": "",
-  "project": "SECURITY",
+  "project": "PIZZAGUARD",
   "priority": "high",
   "needsApproval": true,
   "jira": "https://jira.example.com/browse/CIV-160",

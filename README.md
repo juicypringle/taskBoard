@@ -36,7 +36,7 @@ Labels are the rounded pills on each task. **A label with a ↗ arrow is a link*
 | `LOW` | Gray outline | Low priority |
 | `NEEDS APPROVAL` | Purple | Requires approval and doesn't have it yet |
 | `APPROVED` | Green | Approved. With an arrow, it links to where the approval was given |
-| Project, like `BILLING` | Gray | The project the task belongs to |
+| Project, like `PIZZAMAN` | Gray | The project the task belongs to |
 | Ticket, like `CIV-142` | Blue | The Jira ticket |
 | `OP PLAN` | Orange | The operation plan |
 | A page name | Teal | A resource link |

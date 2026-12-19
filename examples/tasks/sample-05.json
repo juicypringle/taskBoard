@@ -3,7 +3,7 @@
   "name": "Upgrade the staging database",
   "description": "Move staging to the new major version, then run the full regression suite against it.",
   "descriptionHtml": "",
-  "project": "INFRA",
+  "project": "PIZZASTONE",
   "priority": "high",
   "needsApproval": true,
   "jira": "https://jira.example.com/browse/CIV-131",

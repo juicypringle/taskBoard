@@ -3,7 +3,7 @@
   "name": "Rotate the payment API keys",
   "description": "The current keys expire at the end of the month.\n\nGenerate new ones, update the vault entries, redeploy the payment service and confirm that the old keys are rejected. Let support know an hour before the switch.",
   "descriptionHtml": "<p>The current keys expire at the end of the month.</p><p><br></p><p><b>Generate new ones, update the vault entries, redeploy the payment service and confirm that the old keys are rejected. Let support know an hour before the switch.</b></p>",
-  "project": "BILLING",
+  "project": "PIZZAMAN",
   "priority": "high",
   "needsApproval": true,
   "jira": "https://jira.example.com/browse/CIV-142",

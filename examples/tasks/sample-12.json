@@ -3,7 +3,7 @@
   "name": "Patch the login servers",
   "description": "",
   "descriptionHtml": "",
-  "project": "SECURITY",
+  "project": "PIZZAGUARD",
   "priority": "high",
   "needsApproval": true,
   "jira": "https://jira.example.com/browse/CIV-125",

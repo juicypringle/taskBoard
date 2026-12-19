@@ -3,7 +3,7 @@
   "name": "Fix timezone shown on invoices",
   "description": "Invoices show UTC instead of the customer’s local time.",
   "descriptionHtml": "",
-  "project": "BILLING",
+  "project": "PIZZAMAN",
   "priority": "medium",
   "needsApproval": true,
   "jira": "https://jira.example.com/browse/CIV-149",

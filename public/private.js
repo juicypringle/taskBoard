@@ -4,6 +4,7 @@ import { createEditor, richText } from './rich.js';
 import { createPopover, createSelect, h, onPressOutside } from './ui.js';
 
 const STATUSES = { todo: 'To-Do', 'in-progress': 'In-Progress', 'on-hold': 'On-Hold', completed: 'Completed' };
+const PRIORITIES = { high: 'High', medium: 'Medium', low: 'Low' }; // most urgent first
 // What the menu offers in each status: where each choice leads, and what it is called.
 const MOVES = {
   todo: { 'in-progress': 'Start', 'on-hold': 'On-Hold', completed: 'Completed' },
@@ -19,6 +20,7 @@ const upgrade = ({ text, ...task }) => ({
   description: '',
   descriptionHtml: '',
   status: task.completedAt ? 'completed' : 'todo',
+  priority: 'medium',
   repeat: null,
   ...task,
 });
@@ -76,7 +78,7 @@ const formatDate = (date) => date.toLocaleDateString(undefined, {
   day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
 });
 
-// Tasks are { id, title, description, descriptionHtml, status, repeat, createdAt, completedAt, returnedAt }.
+// Tasks are { id, title, description, descriptionHtml, priority, status, repeat, createdAt, completedAt, returnedAt }.
 // repeat is null, or { every, unit, on }, like { every: 2, unit: 'week', on: [1, 5] } for Monday and Friday. With months,
 // on is a day, like 15. Without it, the wait is counted from completing the task. returnedAt is when it last came back.
 // key is where they are saved. toast(message, undo) shows a message, with an Undo button if undo is given.
@@ -129,8 +131,8 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
 
   const $ = (id) => document.getElementById(`private-${id}`);
   const form = $('form');
-  const [title, status, recurring, every, unit, monthday, error] =
-    ['title', 'status', 'recurring', 'every', 'unit', 'monthday', 'error'].map($);
+  const [title, priority, status, recurring, every, unit, monthday, error] =
+    ['title', 'priority', 'status', 'recurring', 'every', 'unit', 'monthday', 'error'].map($);
   const weekdays = WEEK.map((day) => h('input', { type: 'checkbox', value: String(day), 'aria-label': WEEKDAYS[day] }));
   $('weekdays').append(...weekdays.map((box) => h('label', {}, box, WEEKDAYS[box.value].slice(0, 3))));
   monthday.append(
@@ -138,6 +140,7 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     ...Array.from({ length: LAST_DAY }, (_, i) => h('option', { value: String(i + 1) }, i + 1 === LAST_DAY ? 'The last day' : `The ${ordinal(i + 1)}`)));
   const description = createEditor({ label: 'Description' });
   $('description').replaceWith(description.element);
+  createSelect(priority);
   createSelect(status);
   createSelect(unit);
   createSelect(monthday);
@@ -165,7 +168,7 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
 
   let editing = null; // the task in the form, or null for a new one
   let openedWith = '';
-  const formState = () => JSON.stringify([title.value, status.value, description.html(), recurring.checked, every.value, unit.value, chosenDays()]);
+  const formState = () => JSON.stringify([title.value, priority.value, status.value, description.html(), recurring.checked, every.value, unit.value, chosenDays()]);
 
   function openForm(task = null) {
     editing = task;
@@ -173,6 +176,7 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     $('submit').textContent = task ? 'Save changes' : 'Add task';
     error.textContent = '';
     title.value = task?.title ?? '';
+    priority.value = task?.priority ?? 'medium';
     status.value = task?.status ?? 'todo';
     recurring.checked = Boolean(task?.repeat);
     every.value = task?.repeat?.every ?? 1;
@@ -203,7 +207,12 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const content = { title: title.value.trim(), description: description.text(), descriptionHtml: description.html() };
+    const content = {
+      title: title.value.trim(),
+      description: description.text(),
+      descriptionHtml: description.html(),
+      priority: priority.value,
+    };
     if (!content.title) {
       error.textContent = 'Add a task title.';
       return title.focus();
@@ -279,7 +288,8 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
         })),
         h('div', { className: 'row', onclick: (event) => { if (!event.target.closest('button:not(.title)')) toggle(task.id); } },
           h('button', { type: 'button', className: 'title', 'aria-expanded': String(open), 'data-focus': `title-${task.id}` },
-            h('b', {}, task.title),
+            h('div', {}, h('b', {}, task.title),
+              h('span', { className: `pill ${task.priority}`, title: `${PRIORITIES[task.priority]} priority` }, PRIORITIES[task.priority])),
             task.description && !open ? h('span', { className: 'summary' }, task.description) : null,
             task.repeat ? repeats(task) : null),
           h('div', { className: 'controls' }, h('span', { className: `pill ${task.status}` }, STATUSES[task.status]), menuToggle(task))),
@@ -305,7 +315,8 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     const since = (task) => task.completedAt ?? task.returnedAt ?? task.createdAt;
     const newest = (a, b) => since(b).localeCompare(since(a));
     nextReturn = Math.min(...tasks.filter(isWaiting).map(returnsAt)); // Infinity if there are none
-    const unfinished = tasks.filter(({ status }) => status !== 'completed').sort(newest);
+    const urgency = ({ priority }) => Object.keys(PRIORITIES).indexOf(priority);
+    const unfinished = tasks.filter(({ status }) => status !== 'completed').sort((a, b) => urgency(a) - urgency(b) || newest(a, b));
     const completed = tasks.filter(({ status }) => status === 'completed').sort(newest);
 
     list.replaceChildren(

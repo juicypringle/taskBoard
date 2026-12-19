@@ -482,7 +482,7 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.500 7.500V6a2 2 0 0 1 2-2h9M11 1.500L13.500 4 11 6.500M13.500 8.500V10a2 2 0 0 1-2 2h-9M5 14.500L2.500 12 5 9.500'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .recurring { margin-top: 10px; }
-#private-frequency .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#private-form .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #private-frequency label { margin-top: 2px; }
 #private-frequency #private-week, #private-frequency #private-month { margin-top: 14px; }
 #private-frequency .hint { margin-bottom: 0; }
@@ -498,7 +498,7 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 }
 .todo { background: var(--project-bg); color: var(--ink); }
 .in-progress { background: var(--jira-bg); color: var(--jira); }
-.on-hold { background: var(--medium-bg); color: var(--medium); }
+.on-hold { background: var(--plan-bg); color: var(--plan); }
 .completed { background: var(--approved-bg); color: var(--approved); }
 .private-details { padding: 0 16px 14px var(--indent); }
 .private-details .actions { margin-top: 12px; }

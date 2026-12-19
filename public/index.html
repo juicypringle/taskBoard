@@ -131,13 +131,25 @@
     <span class="label">Description <small>optional</small></span>
     <div id="private-description"></div>
 
-    <label for="private-status">Status</label>
-    <select id="private-status">
-      <option value="todo">To-Do</option>
-      <option value="in-progress">In-Progress</option>
-      <option value="on-hold">On-Hold</option>
-      <option value="completed">Completed</option>
-    </select>
+    <div class="pair">
+      <div>
+        <label for="private-priority">Priority</label>
+        <select id="private-priority">
+          <option value="high">High</option>
+          <option value="medium" selected>Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+      <div>
+        <label for="private-status">Status</label>
+        <select id="private-status">
+          <option value="todo">To-Do</option>
+          <option value="in-progress">In-Progress</option>
+          <option value="on-hold">On-Hold</option>
+          <option value="completed">Completed</option>
+        </select>
+      </div>
+    </div>
 
     <div class="radios recurring">
       <label><input id="private-recurring" type="checkbox">Recurring</label>

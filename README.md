@@ -32,9 +32,9 @@ When you change a task's status, the page follows it to its new place. Most chan
 
 ![The individual list, with an open task and the completed tasks folded away](docs/individual.png)
 
-**Individual** is a simple list of your own, without claiming, approval, projects, progress or comments. The newest tasks are first.
+**Individual** is a simple list of your own, without claiming, approval, projects, progress or comments. The most urgent tasks are first, and then the newest.
 
-- **Create Task** asks for a title and, if you like, a description with formatting and a status.
+- **Create Task** asks for a title and, if you like, a description with formatting, a priority and a status. Priorities look the same as on the [team's tasks](#labels).
 - **Recurring** makes a task come back: every so many days, weeks, months or years. When you complete it, it waits under Completed, which says when it returns. It goes back to To-Do at the start of that day.
   - The wait is counted from the day you complete it, unless you choose **fixed days**: one or more weekdays for weeks, or a day of the month, such as the 1st or the last day, for months.
   - On fixed days, completing a task late doesn't move its schedule. It returns on the next chosen day.
@@ -45,7 +45,7 @@ When you change a task's status, the page follows it to its new place. Most chan
   |---|---|---|
   | `TO-DO` | Gray | **Start**, **On-Hold**, **Completed** |
   | `IN-PROGRESS` | Blue | **Stop**, which returns it to To-Do, **On-Hold**, **Completed** |
-  | `ON-HOLD` | Yellow | **Resume**, **Stop**, **Completed** |
+  | `ON-HOLD` | Orange | **Resume**, **Stop**, **Completed** |
   | `COMPLETED` | Green | **Retask**, which returns it to To-Do |
 
 - **Tick a task** to complete it. Completed tasks are folded away at the bottom until you click there. Unticking one returns it to To-Do.

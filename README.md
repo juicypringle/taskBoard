@@ -35,7 +35,7 @@ When you change a task's status, the page follows it to its new place. Most chan
 **Individual** is a simple list of your own, without claiming, approval, projects, progress or comments. The most urgent tasks are first, and then the newest.
 
 - **Create Task** asks for a title and, if you like, a description with formatting, a priority and a status. Priorities look the same as on the [team's tasks](#labels).
-- **Recurring** puts a task back in To-Do on a schedule, whatever its status is at that time: every day, week, month or year at a time you choose, or a [custom schedule](#custom-schedules). The form shows the next two times before you save, and the task always shows the next one.
+- **Recurring** puts a task back in To-Do on a schedule, whatever its status is at that time: every day, week, month or year at a time you choose, or a [custom schedule](#custom-schedules). The task always shows when that is next.
 - If the page is closed at that time, the task is back in To-Do when you next open it.
 - **Click a task** to read its description, edit it or delete it.
 - **The label on the right** is the task's status, and **the ⋮ menu** beside it changes it:

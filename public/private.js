@@ -190,10 +190,7 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
       'time-field': !is('custom'), 'cron-field': is('custom'), 'cron-hint': is('custom'), week: is('week'), date: is('month', 'year'), 'month-field': is('year'),
     };
     for (const [id, show] of Object.entries(shown)) $(id).hidden = !show;
-    const { repeat, problem } = chosenSchedule();
-    const first = repeat && nextTime(parseCron(repeat), new Date());
-    const times = first && [first, nextTime(parseCron(repeat), first)].map((date) => `${formatDate(date)}, ${formatTime(date)}`);
-    $('next').textContent = problem ?? `Goes back to To-Do, whatever its status, on ${times[0]}, then ${times[1]}.`;
+    $('schedule-hint').textContent = chosenSchedule().problem ?? 'Returns to To-Do status whenever the configured cron fires.';
   }
 
   // Custom starts from what was already chosen, which also shows how it is written.

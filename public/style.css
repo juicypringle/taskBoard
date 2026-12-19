@@ -376,13 +376,13 @@ button.text:hover { color: var(--ink); text-decoration: underline; }
 .empty b { display: block; color: var(--ink); font-size: 17px; }
 
 .popover { position: fixed; inset: auto; margin: 0; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); }
-#menu { min-width: 190px; }
+.menu { min-width: 190px; }
 #reactions:popover-open { display: grid; grid-template-columns: repeat(5, 40px); gap: 2px; }
 #reactions button { min-height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; font-size: 21px; }
 #reactions button:hover { background: var(--hover); }
-#menu button, .options > * { display: block; width: 100%; padding: 0 12px; border: 0; border-radius: 6px; background: none; text-align: left; }
-#menu button:hover, .options > :hover { background: var(--hover); }
-#menu button:focus-visible { outline-offset: -2px; }
+.menu button, .options > * { display: block; width: 100%; padding: 0 12px; border: 0; border-radius: 6px; background: none; text-align: left; }
+.menu button:hover, .options > :hover { background: var(--hover); }
+.menu button:focus-visible { outline-offset: -2px; }
 .options { max-height: min(300px, 60vh); overflow-y: auto; overscroll-behavior: contain; }
 .options > * { min-height: 36px; font-size: 14px; font-weight: 400; line-height: 36px; overflow-wrap: anywhere; cursor: pointer; }
 .options > :focus-visible { outline-offset: -2px; }
@@ -468,18 +468,16 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 #toast button { flex: none; min-height: 36px; border: 0; background: none; color: inherit; text-decoration: underline; }
 
 /* Private list */
-#private-form { display: flex; gap: 8px; }
-#private-form button { flex: none; min-height: 44px; }
-#private-view .hint { margin-bottom: 28px; }
-#private-view .task + .task { margin-top: 8px; }
-.item { display: flex; align-items: center; padding-right: 10px; }
-.item .title, .item textarea { flex: 1; padding: 11px 12px 11px var(--indent); font-size: 16px; font-weight: 600; line-height: 1.4; }
-.item .title { cursor: text; }
-.item textarea { min-height: 0; border: 0; border-radius: 4px; background: none; overflow: hidden; resize: none; }
-.item textarea:focus-visible { outline-offset: -3px; }
-.delete { flex: none; border-color: transparent; background: none; color: var(--soft); }
-.delete:hover { color: var(--danger); }
-.delete::before { content: ""; width: 12px; height: 12px; background: linear-gradient(45deg, transparent 45%, currentColor 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, currentColor 45% 55%, transparent 55%); }
+.private-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+.private-bar .hint { max-width: 520px; margin: 0; }
+.private-bar button { flex: none; }
+#private-view .row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } /* on phones too, as there is only one small button */
+#private-view .title { padding-bottom: 11px; }
+#private-view .controls { grid-area: 1 / 2; padding-block: 4px; }
+.private-details { padding: 0 16px 14px var(--indent); }
+.private-details .actions { margin-top: 12px; }
+.private-details > .actions:first-child { margin-top: 0; }
+.private-details .actions button { min-height: 36px; padding: 0 12px; font-size: 14px; }
 
 /* Grouped by status */
 .board, .columns > div { display: grid; align-content: start; gap: 40px 24px; }
@@ -515,6 +513,7 @@ main:has(#public-view:not([hidden]) .columns) { max-width: 1320px; }
   .controls, .open .controls { grid-area: auto; order: 1; padding-block: 0 12px; }
   .owner { line-height: 38px; }
   .section { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .private-bar { flex-direction: column-reverse; align-items: stretch; }
   dialog { padding: 18px; }
   .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pair > :first-child { grid-column: 1 / -1; }

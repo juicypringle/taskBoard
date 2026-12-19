@@ -1,130 +1,204 @@
-// The private list, called Individual on the page: a plain to-do list kept in this browser. Nothing here is ever sent to the server.
-import { h } from './ui.js';
+// The private list, called Individual on the page: a to-do list kept in this browser.
+// Nothing here is ever sent to the server.
+import { createEditor, richText } from './rich.js';
+import { createPopover, createSelect, h, onPressOutside } from './ui.js';
 
-const MAX_LENGTH = 500;
-const tidy = (text) => text.replace(/\s+/g, ' ').trim().slice(0, MAX_LENGTH);
+const STATUSES = { todo: 'To-Do', 'in-progress': 'In-Progress', 'on-hold': 'On-Hold', completed: 'Completed' };
+const NOT_SAVED = 'That couldn’t be saved in this browser.';
 
-// Items are { id, text, createdAt, completedAt }, with completedAt null until they are checked off.
+// Tasks used to have only a text and a completed time.
+const upgrade = ({ text, ...task }) => ({
+  title: text,
+  description: '',
+  descriptionHtml: '',
+  status: task.completedAt ? 'completed' : 'todo',
+  ...task,
+});
+
+// Tasks are { id, title, description, descriptionHtml, status, createdAt, completedAt }.
 // key is where they are saved. toast(message, undo) shows a message, with an Undo button if undo is given.
-export function createPrivateList({ form, list, key, toast }) {
-  const input = form.querySelector('input');
+export function createPrivateList({ list, dialog, createButton, key, toast }) {
+  const expanded = new Set();
   let showCompleted = false;
-  let editing = false;
-  let outdated = false; // another tab changed the list during an edit
 
-  const read = () => JSON.parse(localStorage.getItem(key) ?? '[]');
+  const read = () => JSON.parse(localStorage.getItem(key) ?? '[]').map(upgrade);
 
   // Starts from what is saved, not what is shown, so two tabs don't overwrite each other.
   // Returns whether it was saved, as the browser can be full or block storage.
   function update(apply) {
+    let saved = true;
     try {
       localStorage.setItem(key, JSON.stringify(apply(read())));
-      return true;
     } catch {
-      toast('That couldn’t be saved in this browser.');
-      return false;
+      saved = false;
     }
+    render(); // also resets a checkbox if its change wasn't saved
+    return saved;
   }
 
-  const change = (id, changes) => update((items) => items.map((item) => (item.id === id ? { ...item, ...changes } : item)));
+  const withStatus = (task, status) => ({
+    ...task,
+    status,
+    completedAt: status === 'completed' ? task.completedAt ?? new Date().toISOString() : null,
+  });
 
-  function check(item, done) {
-    const set = (completedAt) => {
-      const saved = change(item.id, { completedAt });
-      render(); // also resets the checkbox if it wasn't saved
-      return saved;
-    };
-    if (set(done ? new Date().toISOString() : null)) toast(`${done ? 'Completed' : 'Moved to To-Do:'} “${item.text}”`, () => set(item.completedAt));
-  }
-
-  function remove(item) {
-    if (!update((items) => items.filter(({ id }) => id !== item.id))) return;
-    render();
-    toast(`Deleted “${item.text}”`, () => {
-      update((items) => [...items.filter(({ id }) => id !== item.id), item]);
-      render();
+  function move(task, status) {
+    const set = (change) => update((tasks) => tasks.map((item) => (item.id === task.id ? change(item) : item)));
+    if (!set((item) => withStatus(item, status))) return toast(NOT_SAVED);
+    toast(`${status === 'completed' ? 'Completed' : `Moved to ${STATUSES[status]}:`} “${task.title}”`, () => {
+      if (!set((item) => ({ ...item, status: task.status, completedAt: task.completedAt }))) toast(NOT_SAVED);
     });
   }
 
-  // Only the text is swapped for a box and back. Redrawing the list when the box loses focus
-  // would take away whatever was being clicked.
-  function edit(item, title) {
-    const box = h('textarea', { rows: 1, maxLength: MAX_LENGTH, value: item.text, 'aria-label': 'Edit task' });
-    const fit = () => { box.style.height = 'auto'; box.style.height = `${box.scrollHeight}px`; };
-    let finished = false;
-    const finish = (keep, refocus) => {
-      if (finished) return;
-      finished = true;
-      editing = false;
-      const text = tidy(box.value);
-      const saved = keep && text && text !== item.text && change(item.id, { text });
-      const next = titleButton(saved ? Object.assign(item, { text }) : item);
-      box.replaceWith(next);
-      if (outdated) render();
-      else if (refocus) next.focus();
-    };
-    box.addEventListener('input', fit);
-    box.addEventListener('blur', () => finish(true));
-    box.addEventListener('keydown', (event) => {
-      if (event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
-      event.preventDefault();
-      finish(event.key === 'Enter', true);
+  function remove(task) {
+    const without = (tasks) => tasks.filter(({ id }) => id !== task.id);
+    if (!update(without)) return toast(NOT_SAVED);
+    toast(`Deleted “${task.title}”`, () => {
+      if (!update((tasks) => [...without(tasks), task])) toast(NOT_SAVED);
     });
-    editing = true;
-    title.replaceWith(box);
-    fit();
-    box.focus();
   }
 
-  const titleButton = (item) => h('button', {
+  /* ---------- form ---------- */
+
+  const $ = (id) => document.getElementById(`private-${id}`);
+  const form = $('form');
+  const [title, status, error] = [$('title'), $('status'), $('error')];
+  const description = createEditor({ label: 'Description' });
+  $('description').replaceWith(description.element);
+  createSelect(status);
+
+  let editing = null; // the task in the form, or null for a new one
+  let openedWith = '';
+  const formState = () => JSON.stringify([title.value, status.value, description.html()]);
+
+  function openForm(task = null) {
+    editing = task;
+    $('dialog-title').textContent = task ? 'Edit Task' : 'Create New Task';
+    $('submit').textContent = task ? 'Save changes' : 'Add task';
+    error.textContent = '';
+    title.value = task?.title ?? '';
+    status.value = task?.status ?? 'todo';
+    description.set({ html: task?.descriptionHtml, text: task?.description });
+    openedWith = formState();
+    dialog.showModal();
+    title.focus();
+  }
+
+  // Only Cancel throws away what was typed, not a stray click or key.
+  function closeUnchanged() {
+    if (formState() === openedWith) return dialog.close();
+    error.textContent = 'You have unsaved changes. Save them, or choose Cancel to discard them.';
+  }
+  onPressOutside(dialog, closeUnchanged);
+  dialog.addEventListener('cancel', (event) => {
+    if (event.target !== dialog) return;
+    event.preventDefault();
+    closeUnchanged();
+  });
+  $('cancel').addEventListener('click', () => dialog.close());
+  createButton.addEventListener('click', () => openForm());
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const content = { title: title.value.trim(), description: description.text(), descriptionHtml: description.html() };
+    if (!content.title) {
+      error.textContent = 'Add a task title.';
+      return title.focus();
+    }
+    const blank = {
+      // Not crypto.randomUUID(), which browsers only offer on https and localhost.
+      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      createdAt: new Date().toISOString(),
+      completedAt: null,
+    };
+    const saved = update((tasks) => {
+      // The latest copy, or the one that was opened if another tab has deleted it since.
+      const current = editing ? tasks.find(({ id }) => id === editing.id) ?? editing : blank;
+      const task = withStatus({ ...current, ...content }, status.value);
+      return tasks.some(({ id }) => id === task.id) ? tasks.map((item) => (item.id === task.id ? task : item)) : [...tasks, task];
+    });
+    if (!saved) {
+      error.textContent = NOT_SAVED;
+      return;
+    }
+    dialog.close();
+    // The list was redrawn, so the Edit button that had focus is a new one.
+    if (editing) list.querySelector(`[data-focus="edit-${editing.id}"]`)?.focus({ preventScroll: true });
+  });
+
+  /* ---------- list ---------- */
+
+  const menu = h('div', { className: 'popover menu', popover: 'auto', role: 'menu' });
+  document.body.append(menu);
+  const statusMenu = createPopover(menu);
+  addEventListener('hashchange', statusMenu.close);
+
+  const menuToggle = (task) => statusMenu.toggleButton(`private-menu-${task.id}`, {
+    className: 'icon more',
+    title: 'Change status',
+    'aria-label': `Change status: ${task.title}`,
+  }, () => menu.replaceChildren(...Object.keys(STATUSES).filter((id) => id !== task.status).map((id) => h('button', {
     type: 'button',
-    className: 'title',
-    title: 'Edit',
-    'data-focus': `title-${item.id}`,
-    onclick: (event) => edit(item, event.currentTarget),
-  }, h('b', {}, item.text));
+    role: 'menuitem',
+    onclick: () => { statusMenu.close(); move(task, id); },
+  }, `Move to ${STATUSES[id]}`))));
 
-  const row = (item) => h('li', { className: `task checkable ${item.completedAt ? 'done' : ''}` },
-    h('div', { className: 'main item' },
-      h('label', { className: 'check' }, h('input', {
-        type: 'checkbox',
-        checked: Boolean(item.completedAt),
-        'aria-label': `Completed: ${item.text}`,
-        'data-focus': `check-${item.id}`,
-        onchange: (event) => check(item, event.target.checked),
-      })),
-      titleButton(item),
-      h('button', {
-        type: 'button',
-        className: 'icon delete',
-        title: 'Delete',
-        'aria-label': `Delete: ${item.text}`,
-        'data-focus': `delete-${item.id}`,
-        onclick: () => remove(item),
-      })));
+  function toggle(id) {
+    if (!expanded.delete(id)) expanded.add(id);
+    render();
+  }
 
-  const rows = (items) => h('ul', {}, ...items.map(row));
-  const heading = (label, items) => [label, h('span', {}, `(${items.length})`)];
+  const details = (task) => h('div', { className: 'details private-details' },
+    task.description ? h('div', { className: 'boxed' }, task.descriptionHtml
+      ? h('div', { className: 'rich' }, richText(task.descriptionHtml))
+      : h('p', {}, task.description)) : null,
+    h('div', { className: 'actions' },
+      h('button', { type: 'button', 'data-focus': `edit-${task.id}`, onclick: () => openForm(task) }, 'Edit'),
+      h('button', { type: 'button', 'data-focus': `delete-${task.id}`, onclick: () => remove(task) }, 'Delete')));
+
+  function row(task) {
+    const open = expanded.has(task.id);
+    const completed = task.status === 'completed';
+    return h('li', { className: ['task', 'checkable', open && 'open', completed && 'done'].filter(Boolean).join(' ') },
+      h('div', { className: 'main' },
+        h('label', { className: 'check' }, h('input', {
+          type: 'checkbox',
+          checked: completed,
+          'aria-label': `Completed: ${task.title}`,
+          'data-focus': `check-${task.id}`,
+          onchange: (event) => move(task, event.target.checked ? 'completed' : 'todo'),
+        })),
+        h('div', { className: 'row', onclick: (event) => { if (!event.target.closest('button:not(.title)')) toggle(task.id); } },
+          h('button', { type: 'button', className: 'title', 'aria-expanded': String(open), 'data-focus': `title-${task.id}` },
+            h('b', {}, task.title),
+            task.description && !open ? h('span', { className: 'summary' }, task.description) : null),
+          h('div', { className: 'controls' }, menuToggle(task))),
+        open ? details(task) : null));
+  }
+
+  const rows = (tasks) => h('ul', {}, ...tasks.map(row));
+  const heading = (id, tasks) => [STATUSES[id], h('span', {}, `(${tasks.length})`)];
   const empty = (title, hint) => h('div', { className: 'empty' }, h('b', {}, title), hint);
 
   function render() {
-    if (editing) { outdated = true; return; }
-    outdated = false;
-    let items;
+    let tasks;
     try {
-      items = read();
+      tasks = read();
     } catch {
       return list.replaceChildren(empty('Your tasks can’t be shown', 'This browser is blocking saved data for this page.'));
     }
     const focused = list.contains(document.activeElement) && document.activeElement.dataset.focus;
-    const newest = (field) => (a, b) => b[field].localeCompare(a[field]);
-    const todo = items.filter((item) => !item.completedAt).sort(newest('createdAt'));
-    const completed = items.filter((item) => item.completedAt).sort(newest('completedAt'));
+    const newest = (a, b) => (b.completedAt ?? b.createdAt).localeCompare(a.completedAt ?? a.createdAt);
+    const inStatus = (id) => tasks.filter((task) => task.status === id).sort(newest);
+    const [todo, completed] = [inStatus('todo'), inStatus('completed')];
+    // To-Do and Completed are always there. The others appear once they have a task.
+    const started = ['in-progress', 'on-hold'].map((id) => [id, inStatus(id)]).filter(([, items]) => items.length);
 
     list.replaceChildren(
       h('section', {},
-        h('h2', {}, ...heading('To-Do', todo)),
-        todo.length ? rows(todo) : empty('Nothing to do', 'Type above to add a task.')),
+        h('h2', {}, ...heading('todo', todo)),
+        todo.length ? rows(todo) : empty('Nothing to do', 'Choose Create Task to add one.')),
+      ...started.map(([id, items]) => h('section', {}, h('h2', {}, ...heading(id, items)), rows(items))),
       h('section', {},
         h('h2', {}, h('button', {
           type: 'button',
@@ -132,8 +206,8 @@ export function createPrivateList({ form, list, key, toast }) {
           'aria-expanded': String(showCompleted),
           'data-focus': 'fold-private',
           onclick: () => { showCompleted = !showCompleted; render(); },
-        }, ...heading('Completed', completed))),
-        !showCompleted ? null : completed.length ? rows(completed) : empty('Nothing completed yet', 'Tasks you check off will appear here.')));
+        }, ...heading('completed', completed))),
+        ...(!showCompleted ? [] : [completed.length ? rows(completed) : empty('Nothing completed yet', 'Tasks you check off will appear here.')])));
 
     // What had focus may be gone, or folded away with the completed tasks.
     if (focused) {
@@ -142,20 +216,12 @@ export function createPrivateList({ form, list, key, toast }) {
     }
   }
 
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const text = tidy(input.value);
-    if (!text) return input.focus();
-    // Not crypto.randomUUID(), which browsers only offer on https and localhost.
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    if (!update((items) => [...items, { id, text, createdAt: new Date().toISOString(), completedAt: null }])) return;
-    input.value = '';
+  // Another tab in this browser changed the list. The key is null when everything was cleared.
+  addEventListener('storage', (event) => {
+    if (event.key !== key && event.key !== null) return;
+    statusMenu.close(); // its task may have moved
     render();
   });
-  input.maxLength = MAX_LENGTH;
-
-  // Another tab in this browser changed the list. The key is null when everything was cleared.
-  addEventListener('storage', (event) => { if (event.key === key || event.key === null) render(); });
 
   return { render };
 }

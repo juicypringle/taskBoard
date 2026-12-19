@@ -12,6 +12,20 @@ export function h(tag, props = {}, ...children) {
   return node;
 }
 
+// Calls back when someone clicks outside an open dialog. The press has to start outside too, so selecting
+// text and letting go outside doesn't count, and neither does closing an open dropdown.
+export function onPressOutside(dialog, callback) {
+  let pressed = false;
+  const isOutside = ({ target, clientX, clientY }) => {
+    const box = dialog.getBoundingClientRect();
+    return target === dialog && (clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom);
+  };
+  dialog.addEventListener('pointerdown', (event) => {
+    pressed = isOutside(event) && !dialog.querySelector('.options:popover-open');
+  });
+  dialog.addEventListener('click', (event) => { if (pressed && isOutside(event)) callback(); });
+}
+
 // A popover shared by many buttons. It sits outside the list, so live updates don't close it.
 // Each button has a key, which is also how focus finds it again after an update.
 export function createPopover(element) {

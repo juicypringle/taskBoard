@@ -1,6 +1,6 @@
 import { createEditor, richText } from './rich.js';
 import { createPrivateList } from './private.js';
-import { createPopover, createSelect, createSuggestions, h } from './ui.js';
+import { createPopover, createSelect, createSuggestions, h, onPressOutside } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const list = $('list');
@@ -757,8 +757,9 @@ const empty = (title, hint) => h('div', { className: 'empty' }, h('b', {}, title
 // No element may have the id "private", or the browser would scroll to it.
 const isPrivate = () => location.hash === '#private';
 const privateList = createPrivateList({
-  form: $('private-form'),
   list: $('private-list'),
+  dialog: $('private-dialog'),
+  createButton: $('private-new'),
   key: testUser ? `private-${testUser.toLowerCase()}` : 'private',
   toast,
 });
@@ -1050,18 +1051,8 @@ $('clear').addEventListener('click', () => {
   $('f-name').focus();
 });
 
-// Clicking outside the window closes it. The press has to start outside too, so selecting text
-// and letting go outside doesn't count, and neither does closing an open dropdown.
-let pressedOutside = false;
-const isOutside = ({ target, clientX, clientY }) => {
-  const box = dialog.getBoundingClientRect();
-  return target === dialog && (clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom);
-};
-dialog.addEventListener('pointerdown', (event) => {
-  pressedOutside = isOutside(event) && !dialog.querySelector('.options:popover-open');
-});
-dialog.addEventListener('click', (event) => {
-  if (!pressedOutside || !isOutside(event)) return;
+// Clicking outside the window closes it.
+onPressOutside(dialog, () => {
   // Edits have no draft, so they aren't thrown away by a stray click.
   if (editing && formState() !== openedWith) {
     $('form-error').textContent = 'You have unsaved changes. Save them, or choose Cancel to discard them.';

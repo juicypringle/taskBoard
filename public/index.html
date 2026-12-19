@@ -62,11 +62,10 @@
   </div>
 
   <div id="private-view" hidden>
-    <form id="private-form" novalidate>
-      <input autocomplete="off" placeholder="Add a task for yourself" aria-label="Add a task for yourself">
-      <button class="primary" type="submit">Add</button>
-    </form>
-    <p class="hint">Nobody else on the team can see these. They are saved only in this browser, so clearing its data deletes them.</p>
+    <div class="private-bar">
+      <p class="hint">Nobody else on the team can see these. They are saved only in this browser, so clearing its data deletes them.</p>
+      <button id="private-new" class="primary" type="button">Create Task</button>
+    </div>
     <div id="private-list"></div>
   </div>
 </main>
@@ -118,6 +117,32 @@
       <button id="clear" type="button">Clear</button>
       <button id="cancel" type="button">Cancel</button>
       <button id="submit" class="primary" type="submit">Add task</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="private-dialog" aria-labelledby="private-dialog-title">
+  <form id="private-form" novalidate>
+    <h2 id="private-dialog-title">Create New Task</h2>
+
+    <label for="private-title">Task Title <span class="star" aria-hidden="true">*</span></label>
+    <input id="private-title" required maxlength="200" autocomplete="off">
+
+    <span class="label">Description <small>optional</small></span>
+    <div id="private-description"></div>
+
+    <label for="private-status">Status</label>
+    <select id="private-status">
+      <option value="todo">To-Do</option>
+      <option value="in-progress">In-Progress</option>
+      <option value="on-hold">On-Hold</option>
+      <option value="completed">Completed</option>
+    </select>
+
+    <p id="private-error" class="form-error" role="alert"></p>
+    <footer>
+      <button id="private-cancel" type="button">Cancel</button>
+      <button id="private-submit" class="primary" type="submit">Add task</button>
     </footer>
   </form>
 </dialog>
@@ -175,7 +200,7 @@
   </div>
 </template>
 
-<div id="menu" class="popover" popover role="menu"></div>
+<div id="menu" class="popover menu" popover role="menu"></div>
 <div id="reactions" class="popover" popover role="menu" aria-label="Reactions"></div>
 
 <div id="tip" role="tooltip" hidden></div>

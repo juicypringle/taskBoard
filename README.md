@@ -30,12 +30,15 @@ When you change a task's status, the page follows it to its new place. Most chan
 
 ## Individual tasks
 
-![The individual list, with to-dos at the top and completed tasks below](docs/individual.png)
+![The individual list, with an open task and the completed tasks folded away](docs/individual.png)
 
-**Individual** is a plain to-do list of your own, without claiming, statuses, approval, progress or comments.
+**Individual** is a simple list of your own, without claiming, approval, labels, progress or comments.
 
-- Type a task and press Enter to add it. Click its text to change it, and **×** to delete it.
-- Tick a task to move it to **Completed**, which is folded away at the bottom until you click it. Untick it to move it back. Ticking and deleting can be undone from the message that appears.
+- **Create Task** asks for a title and, if you like, a description with formatting and a status.
+- **Click a task** to read its description, edit it or delete it.
+- **The ⋮ menu** moves a task to any other status: **To-Do**, **In-Progress**, **On-Hold** or **Completed**. In-Progress and On-Hold are shown once they have a task.
+- **Tick a task** to complete it. Completed tasks are folded away at the bottom until you click there. Unticking one returns it to To-Do.
+- Moving and deleting can be undone from the message that appears.
 - Nobody else on the team can see your individual tasks, not even admins, because they never leave your browser.
 - For the same reason they don't follow you to another browser or computer, and clearing the browser's data deletes them. Anyone using the same browser profile can see them.
 

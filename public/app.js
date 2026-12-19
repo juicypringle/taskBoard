@@ -382,7 +382,7 @@ function statusActions(task) {
   const claim = [...(isMe(task.claimedBy) ? [] : ['take-over']), ...(canUnclaim(task) ? ['unclaim'] : [])];
   const approval = !task.needsApproval ? [] : [task.approval ? 'remove-approval' : 'approve'];
   switch (task.status) {
-    // Claiming is the button beside the title.
+    // Claiming has its own button.
     case 'todo': return [...(task.claimedBy ? ['start', ...claim] : []), ...approval];
     case 'in-progress': return ['hold', ...claim, ...approval];
     case 'needs-approval': return [...approval, ...claim];
@@ -628,7 +628,7 @@ function taskItem(task) {
     }, (task.claimedBy || 'Unclaimed').toUpperCase());
   const priority = priorityOf(task);
   const toggle = (event) => {
-    if (!event.target.closest('a, .claim, .foot button')) toggleExpanded(task.id);
+    if (!event.target.closest('a, button:not(.title)')) toggleExpanded(task.id);
   };
 
   const check = checkable && h('label', { className: 'check' },
@@ -640,30 +640,33 @@ function taskItem(task) {
       onchange: (event) => act(task, event.target.checked ? 'complete' : 'reopen'),
     }));
 
-  const row = h('div', { className: 'row', onclick: toggle },
-    h('button', { type: 'button', className: 'title', 'aria-expanded': String(open), 'data-focus': `title-${task.id}` },
-      h('div', {}, h('b', {}, task.name),
-        h('span', { className: `pill ${priority}`, title: `${PRIORITIES[priority]} priority` }, PRIORITIES[priority])),
-      // Expanded tasks show the whole description below instead.
-      task.description && !open ? h('span', { className: 'summary' }, task.description) : null),
-    owner);
+  const title = h('button', { type: 'button', className: 'title', 'aria-expanded': String(open), 'data-focus': `title-${task.id}` },
+    h('div', {}, h('b', {}, task.name),
+      h('span', { className: `pill ${priority}`, title: `${PRIORITIES[priority]} priority` }, PRIORITIES[priority])),
+    // Expanded tasks show the whole description below instead.
+    task.description && !open ? h('span', { className: 'summary' }, task.description) : null);
 
-  const foot = h('div', { className: 'foot', onclick: open ? null : toggle },
-    h('div', { className: 'pills' },
-      task.needsApproval
-        ? approvalPill(task)
-        : null,
-      label('project', task.project),
-      task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null,
-      task.plan ? pill('plan', 'Op plan', task.plan, task.id) : null,
-      // An open task lists the resources themselves.
-      !open && task.resources.length
-        ? h('span', { className: 'pill resources', role: 'img', title: 'Resources', 'aria-label': `Resources: ${task.resources.length}` }, String(task.resources.length))
-        : null),
-    h('div', { className: 'actions' }, commentToggle(task), statusActions(task).length ? menuToggle(task) : null));
+  const controls = h('div', { className: 'controls' },
+    owner,
+    commentToggle(task),
+    // Without a menu, its space is kept so that the other controls line up from task to task.
+    statusActions(task).length ? menuToggle(task) : h('span', { className: 'no-menu' }));
+
+  const pills = h('div', { className: 'pills' },
+    task.needsApproval ? approvalPill(task) : null,
+    label('project', task.project),
+    task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null,
+    task.plan ? pill('plan', 'Op plan', task.plan, task.id) : null,
+    // An open task lists the resources themselves.
+    !open && task.resources.length
+      ? h('span', { className: 'pill resources', role: 'img', title: 'Resources', 'aria-label': `Resources: ${task.resources.length}` }, String(task.resources.length))
+      : null);
+
+  // The part that opens and closes the task. The labels move out of it when the task is open.
+  const row = h('div', { className: 'row', onclick: toggle }, title, controls, open ? null : pills);
 
   return h('li', { className: ['task', open && 'open', checkable && 'checkable', completed && 'done', arrived === task.id && 'arrived'].filter(Boolean).join(' '), 'data-task': task.id },
-    h('div', { className: 'main' }, check || null, row, open ? taskDetails(task) : null, open ? section('Labels', foot) : foot),
+    h('div', { className: 'main' }, check || null, row, open ? taskDetails(task) : null, open ? section('Labels', pills) : null),
     open ? taskAbout(task) : null,
     discussing.has(task.id) ? discussion(task) : null);
 }

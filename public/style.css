@@ -119,11 +119,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 @keyframes arrive { from, 40% { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); } }
 
 .main { position: relative; }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(45%); align-items: start; cursor: pointer; }
-#list .task:not(.open) .foot { cursor: pointer; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }
 /* The task lights up only where a click would open or close it, not over its links and buttons */
 .task:not(.open) > .main:hover:not(:has(a:hover, button:not(.title):hover, .check:hover)),
-.open .row:hover:not(:has(.claim:hover)) { background: var(--hover); }
+.open .row:hover:not(:has(button:not(.title):hover)) { background: var(--hover); }
 li { --indent: 16px; }
 li.checkable { --indent: 52px; }
 /* Fills the left edge of the task, so the box sits halfway down and is easy to hit */
@@ -150,25 +149,29 @@ li.checkable { --indent: 52px; }
 .title .pill { display: inline-block; padding-block: 1px; overflow: visible; }
 .title div b { margin-right: 10px; }
 .owner, .title .summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.title .summary { max-width: 86%; color: var(--soft); font-size: 14px; font-weight: 400; }
+.title .summary { color: var(--soft); font-size: 14px; font-weight: 400; }
+/* Beside the whole task when it is closed, and beside its title when it is open */
+.controls { display: flex; grid-area: 1 / 2 / span 2; align-items: center; gap: 8px; padding-right: 16px; }
+.open .controls { grid-row: 1; padding-block: 8px 4px; }
+.controls > * { flex: none; }
+.controls .comment-toggle { min-width: 50px; }
+.no-menu { width: 34px; }
 .owner {
-  margin: 11px 16px 0 0;
-  padding: 2px 9px;
+  max-width: 140px;
+  padding: 0 10px;
   border: 1px solid var(--field);
   border-radius: 6px;
-  font: 600 12px/18px var(--mono);
+  font: 600 12px/30px var(--mono);
   letter-spacing: 0.02em;
 }
 .mine { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .claim { position: relative; min-height: 0; border: 1.5px dotted var(--accent); background: none; color: var(--soft); overflow: visible; }
 .claim:hover { background: var(--waiting-bg); color: var(--ink); }
-.claim::after { content: ""; position: absolute; inset: -10px -12px; } /* easier to tap */
+.claim::after { content: ""; position: absolute; inset: -4px; } /* easier to tap */
 .done .title b { color: var(--soft); text-decoration: line-through; }
 
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-.foot { display: flex; align-items: flex-end; gap: 12px; padding: 1px 16px 12px var(--indent); }
-.foot .pills { flex: 1; }
-.foot .actions { flex: none; gap: 6px; }
+.row .pills { padding: 1px 16px 12px var(--indent); }
 .pill {
   max-width: 100%;
   padding: 3px 10px;
@@ -240,7 +243,6 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 /* Open tasks: each part has its name on the left */
 .section { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 16px; margin: 0 16px 0 var(--indent); padding: 9px 0; }
 .section h4 { margin: 0; color: var(--soft); font-size: 13px; font-weight: 600; line-height: 24px; }
-.section .foot { padding: 0; align-items: center; }
 .details p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .about .actions { margin-top: 16px; }
 
@@ -479,7 +481,11 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
   .icon { min-width: 40px; min-height: 40px; }
   .timeline { --slant: 6px; }
   .timeline li { padding: 0 calc(var(--slant) + 1px); }
-  .title .summary { max-width: none; }
+  /* Under the task instead, as a title needs the whole width */
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .controls, .open .controls { grid-area: auto; order: 1; justify-content: flex-end; padding-block: 0 12px; }
+  .owner { line-height: 38px; }
+  .no-menu { width: 40px; }
   .section { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   dialog { padding: 18px; }
   .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }

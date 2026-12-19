@@ -41,7 +41,7 @@ Labels are the rounded pills on each task. **A label with a ↗ arrow is a link*
 | `OP PLAN` | Orange | The operation plan |
 | A number, or a page name | Teal | Resource links: a count on a closed task, the links themselves on an open one |
 
-The box at the top right of a task shows who has claimed it:
+The box on the right of a task shows who has claimed it:
 
 | Box | Meaning |
 |---|---|

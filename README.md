@@ -17,7 +17,7 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 ## Using the page
 
 - **Create Task** opens a form. Fields marked `*` are required. Clicking outside the form closes it but keeps what you typed, in your browser, until you add the task or press **Clear**.
-- **Click a task** to open it and see its description, resources, labels and progress.
+- **Click a task** to open it and see its description, resources, labels, progress and comments.
 - **CLAIM** puts your name on a task. The **⋮** menu has the other status changes.
 - **Search** looks through every status at once: titles, descriptions, people, projects, tickets, labels, links and comments.
 - **Group By** starts as **Status**, which shows every status at once: two by two in a wide window, or one below another in a narrower one. **Completed** is folded away at the bottom until you click it. You can also group by project, priority, claimer or ticket, or choose **None**, to see one status at a time.
@@ -132,6 +132,7 @@ Going backwards removes the steps it undid. A task that is claimed and then uncl
 
 ## Comments
 
+- Comments are part of the open task. The speech bubble on a task shows how many there are. Click it to go straight to them, and again to write one.
 - Comments and descriptions can have bold, italics, underline, strikethrough, lists and links. Ctrl or Cmd + Enter sends a comment.
 - You can reply to any comment, including replies.
 - Deleting a comment that has replies leaves "Comment deleted" in its place, so the replies still make sense.

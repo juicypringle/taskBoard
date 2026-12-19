@@ -42,7 +42,6 @@ let loadCount = 0;
 let editing = null; // the task being edited, or null when adding
 let confirmingDelete = null;
 const expanded = new Set();
-const discussing = new Set(); // tasks with their comments open
 const replying = new Set(); // comments with a reply box open
 const addingResource = new Set(); // tasks with the add-resource box open
 const composers = new Map(); // reused between renders, so nobody loses what they are typing
@@ -415,6 +414,16 @@ function fillMenu(task) {
 
 /* ---------- comments ---------- */
 
+// Opens the task at its comments, or goes to the box for adding one if it is already open.
+function showComments(task) {
+  const opened = expanded.has(task.id);
+  if (!opened) toggleExpanded(task.id);
+  const comments = list.querySelector(`[data-task="${task.id}"] .comments`);
+  const target = opened ? comments.lastChild : comments;
+  if (opened) target.querySelector('.editor-box').focus({ preventScroll: true });
+  target.scrollIntoView({ block: 'nearest', behavior: scrolling() });
+}
+
 function commentToggle(task) {
   const count = (task.comments ?? []).filter((comment) => !comment.deletedAt).length;
   return h('button', {
@@ -422,13 +431,9 @@ function commentToggle(task) {
     className: 'icon comment-toggle',
     title: 'Comments',
     'aria-label': `Comments (${count}): ${task.name}`,
-    'aria-expanded': String(discussing.has(task.id)),
     'data-focus': `comments-${task.id}`,
-    onclick: () => {
-      if (!discussing.delete(task.id)) discussing.add(task.id);
-      render();
-    },
-  }, count ? String(count) : '');
+    onclick: () => showComments(task),
+  }, String(count));
 }
 
 const EMOJIS = ['👍', '❤️', '😂', '🎉', '👀', '✅', '🙏', '🚀', '🤔', '👎'];
@@ -665,7 +670,7 @@ function taskItem(task) {
   return h('li', { className: ['task', open && 'open', checkable && 'checkable', completed && 'done', arrived === task.id && 'arrived'].filter(Boolean).join(' '), 'data-task': task.id },
     h('div', { className: 'main' }, check || null, row, open ? taskDetails(task) : null, open ? section('Labels', pills) : null),
     open ? taskAbout(task) : null,
-    discussing.has(task.id) ? discussion(task) : null);
+    open ? section('Comments', discussion(task)) : null);
 }
 
 /* ---------- grouping and sorting ---------- */
@@ -864,6 +869,8 @@ $('source-form').addEventListener('submit', (event) => {
 });
 $('source-cancel').addEventListener('click', () => $('source').close(''));
 
+const scrolling = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+
 let arrived = null; // a task that was just moved, highlighted for a moment
 
 // Goes to wherever a task is now listed, so whoever moved it doesn't lose sight of it.
@@ -878,7 +885,7 @@ function follow(task) {
   card.querySelector('.title').focus({ preventScroll: true });
   card.scrollIntoView({
     block: card.offsetHeight < innerHeight ? 'center' : 'start',
-    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    behavior: scrolling(),
   });
 }
 

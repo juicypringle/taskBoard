@@ -1075,7 +1075,8 @@ function choose(id, value) {
   if ([...$(id).options].some((option) => option.value === value)) $(id).value = value;
   remembered.set(id, $(id).value);
 }
-for (const id of ['group', 'sort', 'f-priority', 'f-approval']) createSelect($(id));
+for (const id of ['group', 'sort']) createSelect($(id), { labelInside: true });
+for (const id of ['f-priority', 'f-approval']) createSelect($(id));
 createSuggestions($('f-project'), () => [...new Set((tasks ?? []).map(({ project }) => project))].sort());
 
 for (const id of ['group', 'sort']) {

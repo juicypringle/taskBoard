@@ -82,8 +82,8 @@ textarea { display: block; resize: vertical; }
 
 /* Group and sort */
 .view { display: flex; justify-content: center; gap: 16px; margin-top: 14px; }
-.view label { display: block; margin-bottom: 4px; color: var(--soft); font-size: 14px; text-align: center; }
-.view .select { width: 170px; min-height: 36px; padding-block: 5px; font-size: 14px; }
+.view .select { width: 208px; min-height: 36px; padding-block: 5px; font-size: 14px; }
+.view .select span { color: var(--soft); }
 
 /* Tabs */
 .bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 20px 0 28px; border-bottom: 1px solid var(--line); }
@@ -466,8 +466,9 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 
 @media (max-width: 560px) {
   .bar button { width: 100%; }
-  .view { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .view .select { width: 100%; min-height: 44px; font-size: 16px; }
+  .view { gap: 10px; }
+  .view > div { flex: 1; }
+  .view .select { width: 100%; min-height: 44px; }
   nav { gap: 18px; }
   .comments { padding-left: 16px; }
   .branches > li { padding-left: 18px; }
@@ -480,4 +481,9 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
   dialog { padding: 18px; }
   .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pair > :first-child { grid-column: 1 / -1; }
+}
+
+/* Side by side, the longest choices would be cut off */
+@media (max-width: 440px) {
+  .view { flex-direction: column; gap: 8px; }
 }

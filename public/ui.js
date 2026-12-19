@@ -85,7 +85,8 @@ export function createPopover(element) {
 
 // Puts a dropdown in the page's own style in place of a <select>. The select stays, hidden, and
 // keeps the value, so other code reads, sets and resets it and hears its change events as usual.
-export function createSelect(select) {
+// With labelInside, the label is shown in the button, like "Sort By: Priority".
+export function createSelect(select, { labelInside = false } = {}) {
   const popover = h('div', { className: 'popover options', popover: 'auto', role: 'listbox' });
   const { toggleButton, close } = createPopover(popover);
   const label = document.querySelector(`label[for="${select.id}"]`);
@@ -96,7 +97,7 @@ export function createSelect(select) {
     id: `${select.id}-button`,
     className: 'select',
     'aria-haspopup': 'listbox',
-    'aria-labelledby': `${label.id} ${select.id}-button`,
+    ...(!labelInside && { 'aria-labelledby': `${label.id} ${select.id}-button` }),
     onkeydown: (event) => {
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
@@ -117,9 +118,16 @@ export function createSelect(select) {
       },
     }, option.text)));
   });
-  label.htmlFor = button.id;
+  // A label inside the button is already part of its name, and pointing at it would hide the choice.
+  if (labelInside) label.removeAttribute('for');
+  else label.htmlFor = button.id;
 
-  const show = () => { button.textContent = select.selectedOptions[0]?.text ?? ''; };
+  label.hidden = labelInside;
+
+  const show = () => {
+    const chosen = select.selectedOptions[0]?.text ?? '';
+    button.replaceChildren(...(labelInside ? [h('span', {}, `${label.textContent}: `), chosen] : [chosen]));
+  };
   const { get, set } = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
   Object.defineProperty(select, 'value', { get, set(value) { set.call(this, value); show(); } });
   select.form?.addEventListener('reset', () => setTimeout(show));

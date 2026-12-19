@@ -20,8 +20,8 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 - **Click a task** to open it and see its description, resources, labels and progress.
 - **CLAIM** puts your name on a task. The **⋮** menu has the other status changes.
 - **Search** looks through every status at once: titles, descriptions, people, projects, tickets, labels, links and comments.
-- **Group by** project, priority, claimer, ticket or status. Grouping by status shows every tab on one page.
-- **Sort by** priority, last updated or date created.
+- **Group By** project, priority, claimer, ticket or status. Grouping by status shows every tab on one page.
+- **Sort By** priority, last updated or date created.
 
 When you change a task's status, the page follows it to its new tab. Most changes can be undone from the message that appears.
 

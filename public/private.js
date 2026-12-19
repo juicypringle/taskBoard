@@ -4,8 +4,13 @@ import { createEditor, richText } from './rich.js';
 import { createPopover, createSelect, h, onPressOutside } from './ui.js';
 
 const STATUSES = { todo: 'To-Do', 'in-progress': 'In-Progress', 'on-hold': 'On-Hold', completed: 'Completed' };
-// What the menu calls moving a task to each status.
-const MOVES = { todo: 'Move to To-Do', 'in-progress': 'Start', 'on-hold': 'On-Hold', completed: 'Completed' };
+// What the menu offers in each status: where each choice leads, and what it is called.
+const MOVES = {
+  todo: { 'in-progress': 'Start', 'on-hold': 'On-Hold', completed: 'Completed' },
+  'in-progress': { todo: 'Stop', 'on-hold': 'On-Hold', completed: 'Completed' },
+  'on-hold': { 'in-progress': 'Resume', todo: 'Stop', completed: 'Completed' },
+  completed: { todo: 'Move to To-Do', 'in-progress': 'Start', 'on-hold': 'On-Hold' },
+};
 const NOT_SAVED = 'That couldn’t be saved in this browser.';
 
 // Tasks used to have only a text and a completed time.
@@ -139,7 +144,7 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     className: 'icon more',
     title: 'Change status',
     'aria-label': `Change status: ${task.title}`,
-  }, () => menu.replaceChildren(...Object.entries(MOVES).filter(([id]) => id !== task.status).map(([id, label]) => h('button', {
+  }, () => menu.replaceChildren(...Object.entries(MOVES[task.status]).map(([id, label]) => h('button', {
     type: 'button',
     role: 'menuitem',
     onclick: () => { statusMenu.close(); move(task, id); },
@@ -174,12 +179,12 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
           h('button', { type: 'button', className: 'title', 'aria-expanded': String(open), 'data-focus': `title-${task.id}` },
             h('b', {}, task.title),
             task.description && !open ? h('span', { className: 'summary' }, task.description) : null),
-          h('div', { className: 'controls' }, menuToggle(task))),
+          h('div', { className: 'controls' }, h('span', { className: `pill ${task.status}` }, STATUSES[task.status]), menuToggle(task))),
         open ? details(task) : null));
   }
 
   const rows = (tasks) => h('ul', {}, ...tasks.map(row));
-  const heading = (id, tasks) => [STATUSES[id], h('span', {}, `(${tasks.length})`)];
+  const heading = (label, tasks) => [label, h('span', {}, `(${tasks.length})`)];
   const empty = (title, hint) => h('div', { className: 'empty' }, h('b', {}, title), hint);
 
   function render() {
@@ -191,16 +196,13 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     }
     const focused = list.contains(document.activeElement) && document.activeElement.dataset.focus;
     const newest = (a, b) => (b.completedAt ?? b.createdAt).localeCompare(a.completedAt ?? a.createdAt);
-    const inStatus = (id) => tasks.filter((task) => task.status === id).sort(newest);
-    const [todo, completed] = [inStatus('todo'), inStatus('completed')];
-    // To-Do and Completed are always there. The others appear once they have a task.
-    const started = ['in-progress', 'on-hold'].map((id) => [id, inStatus(id)]).filter(([, items]) => items.length);
+    const unfinished = tasks.filter(({ status }) => status !== 'completed').sort(newest);
+    const completed = tasks.filter(({ status }) => status === 'completed').sort(newest);
 
     list.replaceChildren(
       h('section', {},
-        h('h2', {}, ...heading('todo', todo)),
-        todo.length ? rows(todo) : empty('Nothing to do', 'Choose Create Task to add one.')),
-      ...started.map(([id, items]) => h('section', {}, h('h2', {}, ...heading(id, items)), rows(items))),
+        h('h2', {}, ...heading('Tasks', unfinished)),
+        unfinished.length ? rows(unfinished) : empty('Nothing to do', 'Choose Create Task to add one.')),
       h('section', {},
         h('h2', {}, h('button', {
           type: 'button',
@@ -208,7 +210,7 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
           'aria-expanded': String(showCompleted),
           'data-focus': 'fold-private',
           onclick: () => { showCompleted = !showCompleted; render(); },
-        }, ...heading('completed', completed))),
+        }, ...heading('Completed', completed))),
         ...(!showCompleted ? [] : [completed.length ? rows(completed) : empty('Nothing completed yet', 'Tasks you check off will appear here.')])));
 
     // What had focus may be gone, or folded away with the completed tasks.

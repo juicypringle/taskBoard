@@ -471,9 +471,15 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 .private-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
 .private-bar .hint { max-width: 520px; margin: 0; }
 .private-bar button { flex: none; }
-#private-view .row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } /* on phones too, as there is only one small button */
 #private-view .title { padding-bottom: 11px; }
-#private-view .controls { grid-area: 1 / 2; padding-block: 4px; }
+@media (min-width: 561px) {
+  #private-view .row { align-items: center; }
+  #private-view .controls { grid-area: 1 / 2; padding-block: 4px; }
+}
+.todo { background: var(--project-bg); color: var(--ink); }
+.in-progress { background: var(--jira-bg); color: var(--jira); }
+.on-hold { background: var(--medium-bg); color: var(--medium); }
+.completed { background: var(--approved-bg); color: var(--approved); }
 .private-details { padding: 0 16px 14px var(--indent); }
 .private-details .actions { margin-top: 12px; }
 .private-details > .actions:first-child { margin-top: 0; }

@@ -32,11 +32,19 @@ When you change a task's status, the page follows it to its new place. Most chan
 
 ![The individual list, with an open task and the completed tasks folded away](docs/individual.png)
 
-**Individual** is a simple list of your own, without claiming, approval, labels, progress or comments.
+**Individual** is a simple list of your own, without claiming, approval, projects, progress or comments. The newest tasks are first.
 
 - **Create Task** asks for a title and, if you like, a description with formatting and a status.
 - **Click a task** to read its description, edit it or delete it.
-- **The ⋮ menu** moves a task to any other status: **Move to To-Do**, **Start** (In-Progress), **On-Hold** or **Completed**. In-Progress and On-Hold are shown once they have a task.
+- **The label on the right** is the task's status, and **the ⋮ menu** beside it changes it:
+
+  | Status | Color | Menu |
+  |---|---|---|
+  | `TO-DO` | Gray | **Start**, **On-Hold**, **Completed** |
+  | `IN-PROGRESS` | Blue | **Stop**, which returns it to To-Do, **On-Hold**, **Completed** |
+  | `ON-HOLD` | Yellow | **Resume**, **Stop**, **Completed** |
+  | `COMPLETED` | Green | **Move to To-Do**, **Start**, **On-Hold** |
+
 - **Tick a task** to complete it. Completed tasks are folded away at the bottom until you click there. Unticking one returns it to To-Do.
 - Moving and deleting can be undone from the message that appears.
 - Nobody else on the team can see your individual tasks, not even admins, because they never leave your browser.

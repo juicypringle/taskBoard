@@ -2,7 +2,7 @@
 
 A small web page where a team keeps its shared tasks: who has claimed what, what is waiting for approval, and what is done. Changes show up for everyone straight away, without refreshing.
 
-![The To-Do tab, listing tasks with their labels](docs/list.png)
+![Tasks grouped by status, two by two, with the completed ones folded away](docs/list.png)
 
 ## Contents
 
@@ -20,10 +20,11 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 - **Click a task** to open it and see its description, resources, labels and progress.
 - **CLAIM** puts your name on a task. The **⋮** menu has the other status changes.
 - **Search** looks through every status at once: titles, descriptions, people, projects, tickets, labels, links and comments.
-- **Group By** project, priority, claimer, ticket or status. Grouping by status shows every tab on one page.
+- **Group By** starts as **Status**, which shows every status at once: two by two in a wide window, or one below another in a narrower one. **Completed** is folded away at the bottom until you click it. You can also group by project, priority, claimer or ticket, or choose **None**, to see one status at a time.
+- **The tabs** show a single status. To get back to all of them, choose **Group By: Status**.
 - **Sort By** priority, last updated or date created. **Default** sorts by priority too, but lists claimed tasks before unclaimed ones in To-Do.
 
-When you change a task's status, the page follows it to its new tab. Most changes can be undone from the message that appears.
+When you change a task's status, the page follows it to its new place. Most changes can be undone from the message that appears.
 
 ## Labels
 
@@ -51,7 +52,7 @@ The box on the right of a task shows who has claimed it:
 
 ## Statuses
 
-Each status is a tab.
+Each status has its own tab, and its own section when grouping by status.
 
 | Status | Meaning | Ways out |
 |---|---|---|

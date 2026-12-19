@@ -713,6 +713,29 @@ function groupedTasks(items) {
   ]);
 }
 
+// Grouping by status: the open statuses two by two, if there is room, and the completed tasks folded away below.
+let showCompleted = false;
+const statusTitle = (label, items) => [label, h('span', {}, `(${items.length})`)];
+const statusSection = ({ label, items, empty: message }) => h('section', {},
+  h('h2', {}, ...statusTitle(label, items)),
+  ...(items.length ? groupedTasks(items) : [empty(...message)]));
+
+function board(sections) {
+  const { label, items } = sections.find(({ id }) => id === 'completed');
+  return [
+    h('div', { className: 'board' }, ...sections.filter(({ id }) => id !== 'completed').map(statusSection)),
+    h('section', {},
+      h('h2', {}, h('button', {
+        type: 'button',
+        className: 'fold',
+        'aria-expanded': String(showCompleted),
+        'data-focus': 'fold-completed',
+        onclick: () => { showCompleted = !showCompleted; render(); },
+      }, ...statusTitle(label, items))),
+      ...(showCompleted ? groupedTasks(items) : [])),
+  ];
+}
+
 const empty = (title, hint) => h('div', { className: 'empty' }, h('b', {}, title), hint);
 
 function render() {
@@ -742,14 +765,11 @@ function render() {
   }
 
   let content;
-  if (everywhere) {
-    content = sections
-      .filter(({ items }) => items.length)
-      .map(({ label, items }) => h('section', {}, h('h2', {}, label, h('span', {}, String(items.length))), ...groupedTasks(items)));
-    if (!content.length) {
-      content = [searching ? empty('No matching tasks', 'Try a name, project, person or ticket ID.') : empty(...STATUSES[0].empty)];
-    }
-  } else {
+  if (searching) {
+    content = sections.filter(({ items }) => items.length).map(statusSection);
+    if (!content.length) content = [empty('No matching tasks', 'Try a name, project, person or ticket ID.')];
+  } else if (everywhere) content = board(sections);
+  else {
     const { items, empty: message } = sections.find(({ id }) => id === current.id);
     content = items.length ? groupedTasks(items) : [empty(...message)];
   }
@@ -1068,12 +1088,13 @@ for (const { id } of STATUSES) {
   // Choosing a tab leaves the views that look across all of them, even if that tab was already open.
   $(`tab-${id}`).addEventListener('click', () => {
     search.value = '';
-    if ($('group').value === 'status') choose('group', 'none');
+    if ($('group').value === 'status') choose('group', 'ungrouped');
     render();
   });
 }
 
-// The grouping and sorting are remembered in this browser.
+// The grouping and sorting are remembered in this browser. Not grouping used to be the default and was saved
+// as 'none', so it is now 'ungrouped': browsers with the old default get the new one.
 function choose(id, value) {
   if ([...$(id).options].some((option) => option.value === value)) $(id).value = value;
   remembered.set(id, $(id).value);

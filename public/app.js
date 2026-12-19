@@ -931,8 +931,9 @@ function resetForm() {
 }
 
 // What is in the form, to keep as a draft and to tell whether anything was changed.
-const FIELDS = ['f-name', 'f-project', 'f-priority', 'f-approval', 'f-jira', 'f-plan', 'f-resources'];
-const formState = () => JSON.stringify([...FIELDS.map((id) => $(id).value), description.html()]);
+const approvalChoice = $('form').elements.approval; // both radio buttons, with one value between them
+const FIELDS = [$('f-name'), $('f-project'), $('f-priority'), approvalChoice, $('f-jira'), $('f-plan'), $('f-resources')];
+const formState = () => JSON.stringify([...FIELDS.map(({ value }) => value), description.html()]);
 const blankForm = formState();
 const draftKey = testUser ? `draft-${testUser.toLowerCase()}` : 'draft';
 let openedWith = blankForm;
@@ -947,7 +948,7 @@ function saveDraft() {
 function restoreDraft() {
   try {
     const values = JSON.parse(remembered.get(draftKey));
-    FIELDS.forEach((id, i) => { $(id).value = values[i]; });
+    FIELDS.forEach((field, i) => { field.value = values[i]; });
     description.set({ html: values[FIELDS.length] });
   } catch { /* no draft */ }
 }
@@ -965,7 +966,7 @@ function openForm(task = null) {
     description.set({ html: task.descriptionHtml, text: task.description });
     $('f-project').value = task.project;
     $('f-priority').value = priorityOf(task);
-    $('f-approval').value = task.needsApproval ? 'yes' : 'no';
+    approvalChoice.value = task.needsApproval ? 'yes' : 'no';
     $('f-jira').value = task.jira;
     $('f-plan').value = task.plan;
     $('f-resources').value = task.resources.join('\n');
@@ -1014,7 +1015,7 @@ $('form').addEventListener('submit', async (event) => {
     descriptionHtml: description.html(),
     project: $('f-project').value,
     priority: $('f-priority').value,
-    needsApproval: $('f-approval').value === 'yes',
+    needsApproval: approvalChoice.value === 'yes',
     jira: $('f-jira').value,
     plan: $('f-plan').value,
     resources: $('f-resources').value.split(/\s+/).filter(Boolean),
@@ -1080,7 +1081,7 @@ function choose(id, value) {
   remembered.set(id, $(id).value);
 }
 for (const id of ['group', 'sort']) createSelect($(id), { labelInside: true });
-for (const id of ['f-priority', 'f-approval']) createSelect($(id));
+createSelect($('f-priority'));
 createSuggestions($('f-project'), () => [...new Set((tasks ?? []).map(({ project }) => project))].sort());
 
 for (const id of ['group', 'sort']) {

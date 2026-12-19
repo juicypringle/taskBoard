@@ -62,7 +62,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 button.primary:hover { opacity: 0.88; }
 
-input:not([type="checkbox"]), textarea, .select {
+input:not([type="checkbox"], [type="radio"]), textarea, .select {
   width: 100%;
   min-height: 44px;
   padding: 9px 12px;
@@ -397,6 +397,9 @@ dialog h2 { margin-bottom: 4px; }
 form label, form .label { display: block; margin: 14px 0 5px; font-size: 14px; font-weight: 600; }
 form label small, .label small { color: var(--soft); font-size: 13px; font-weight: 400; }
 .pair { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; }
+.radios { display: flex; gap: 20px; }
+.radios label { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; font-size: 16px; font-weight: 400; cursor: pointer; }
+.radios input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 /* Description editor */
 .editor { border: 1px solid var(--field); border-radius: 8px; background: var(--panel); overflow: hidden; }
 .editor:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -78,11 +78,11 @@
         </select>
       </div>
       <div>
-        <label for="f-approval">Requires Approval <span class="star" aria-hidden="true">*</span></label>
-        <select id="f-approval" required>
-          <option value="no" selected>No</option>
-          <option value="yes">Yes</option>
-        </select>
+        <span class="label" id="approval-label">Requires Approval <span class="star" aria-hidden="true">*</span></span>
+        <div class="radios" role="radiogroup" aria-labelledby="approval-label" aria-required="true">
+          <label><input type="radio" name="approval" value="no" checked>No</label>
+          <label><input type="radio" name="approval" value="yes">Yes</label>
+        </div>
       </div>
     </div>
 

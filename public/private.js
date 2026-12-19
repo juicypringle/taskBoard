@@ -9,7 +9,7 @@ const MOVES = {
   todo: { 'in-progress': 'Start', 'on-hold': 'On-Hold', completed: 'Completed' },
   'in-progress': { todo: 'Stop', 'on-hold': 'On-Hold', completed: 'Completed' },
   'on-hold': { 'in-progress': 'Resume', todo: 'Stop', completed: 'Completed' },
-  completed: { todo: 'Restart' },
+  completed: { todo: 'Retask' },
 };
 const NOT_SAVED = 'That couldn’t be saved in this browser.';
 

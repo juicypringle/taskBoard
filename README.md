@@ -43,7 +43,7 @@ When you change a task's status, the page follows it to its new place. Most chan
   | `TO-DO` | Gray | **Start**, **On-Hold**, **Completed** |
   | `IN-PROGRESS` | Blue | **Stop**, which returns it to To-Do, **On-Hold**, **Completed** |
   | `ON-HOLD` | Yellow | **Resume**, **Stop**, **Completed** |
-  | `COMPLETED` | Green | **Restart**, which returns it to To-Do |
+  | `COMPLETED` | Green | **Retask**, which returns it to To-Do |
 
 - **Tick a task** to complete it. Completed tasks are folded away at the bottom until you click there. Unticking one returns it to To-Do.
 - Moving and deleting can be undone from the message that appears.

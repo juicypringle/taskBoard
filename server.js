@@ -167,7 +167,7 @@ async function act(task, user, { action, approved, source, version }) {
 
 // Anyone can add a resource, like a comment. Removing one is for those who can edit the task.
 function removeResource(task, user, { url }) {
-  requireManager(task, user, 'remove resources from');
+  requireEditor(task, user, 'remove resources from');
   const resources = task.resources ?? [];
   if (!resources.includes(url)) throw new HttpError(404, 'That resource was already removed.');
   return save({ ...task, resources: resources.filter((href) => href !== url) });
@@ -254,9 +254,14 @@ const bad = (message) => new HttpError(400, message);
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const isAdmin = (user) => ADMINS.some((admin) => same(admin, user));
 
-function requireManager(task, user, doing) {
-  if (!same(task.createdBy, user) && !isAdmin(user)) {
-    throw new HttpError(403, `Only ${task.createdBy} or an admin can ${doing} this task.`);
+// Only the creator or an admin can delete a task. Whoever has claimed it can edit it too.
+const requireManager = (task, user, doing) => requireOneOf([task.createdBy], user, doing);
+const requireEditor = (task, user, doing) => requireOneOf([task.createdBy, task.claimedBy], user, doing);
+
+function requireOneOf(people, user, doing) {
+  const names = people.filter((name, i) => name && !people.slice(0, i).some((earlier) => same(earlier, name)));
+  if (!names.some((name) => same(name, user)) && !isAdmin(user)) {
+    throw new HttpError(403, `Only ${names.join(', ')} or an admin can ${doing} this task.`);
   }
 }
 
@@ -418,8 +423,9 @@ async function handle(req, res) {
     const result = await change(async () => {
       const current = tasks.get(id);
       if (!current) throw new HttpError(404, 'That task no longer exists.');
-      requireManager(current, user, body ? 'edit' : 'delete');
-      if (!body) {
+      if (body) requireEditor(current, user, 'edit');
+      else {
+        requireManager(current, user, 'delete');
         await remove(id);
         return { ok: true };
       }

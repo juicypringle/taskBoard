@@ -91,6 +91,7 @@ function setMe(name) {
 }
 let admin = false;
 const canManage = (task) => admin || isMe(task.createdBy);
+const canEdit = (task) => canManage(task) || isMe(task.claimedBy);
 const needsApprovalNow = (task) => task.needsApproval && !task.approval;
 const canUnclaim = (task) => Boolean(task.claimedBy) && task.status !== 'completed' && (admin || isMe(task.claimedBy));
 const isMe = (name) => Boolean(me) && name?.toLowerCase() === me.toLowerCase();
@@ -153,7 +154,7 @@ function taskDetails(task) {
     section('Resources', h('div', { className: 'pills' },
       ...task.resources.map((href, i) => h('span', { className: 'resource' },
         pill('resources', resourceTitle(href), href, `${task.id}-${i}`),
-        canManage(task) ? h('button', {
+        canEdit(task) ? h('button', {
           type: 'button',
           className: 'remove',
           title: 'Remove resource',
@@ -354,7 +355,7 @@ function timeline(task) {
 function taskAbout(task) {
   const confirming = confirmingDelete === task.id;
   const buttons = [
-    canManage(task) && h('button', { type: 'button', 'data-focus': `edit-${task.id}`, onclick: () => openForm(task) }, 'Edit'),
+    canEdit(task) && h('button', { type: 'button', 'data-focus': `edit-${task.id}`, onclick: () => openForm(task) }, 'Edit'),
     canManage(task) && h('button', {
       type: 'button',
       className: confirming ? 'danger' : '',
@@ -651,15 +652,12 @@ function taskItem(task) {
     statusActions(task).length ? menuToggle(task) : null,
     owner);
 
+  // A closed task keeps to the approval and project.
   const pills = h('div', { className: 'pills' },
     task.needsApproval ? approvalPill(task) : null,
     label('project', task.project),
-    task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null,
-    task.plan ? pill('plan', 'Op plan', task.plan, task.id) : null,
-    // An open task lists the resources themselves.
-    !open && task.resources.length
-      ? h('span', { className: 'pill resources', role: 'img', title: 'Resources', 'aria-label': `Resources: ${task.resources.length}` }, String(task.resources.length))
-      : null);
+    open && task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null,
+    open && task.plan ? pill('plan', 'Op plan', task.plan, task.id) : null);
 
   // The part that opens and closes the task. The labels move out of it when the task is open.
   const row = h('div', { className: 'row', onclick: toggle }, title, controls, open ? null : pills);

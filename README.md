@@ -27,7 +27,7 @@ When you change a task's status, the page follows it to its new tab. Most change
 
 ## Labels
 
-Labels are the rounded pills on each task. **A label with a ↗ arrow is a link** and opens in a new tab.
+Labels are the rounded pills on each task. **A label with a ↗ arrow is a link** and opens in a new tab. A closed task shows only its priority, approval and project; open it to see the rest.
 
 | Label | Color | Meaning |
 |---|---|---|
@@ -39,7 +39,7 @@ Labels are the rounded pills on each task. **A label with a ↗ arrow is a link*
 | Project, like `BILLING` | Gray | The project the task belongs to |
 | Ticket, like `CIV-142` | Blue | The Jira ticket |
 | `OP PLAN` | Orange | The operation plan |
-| A number, or a page name | Teal | Resource links: a count on a closed task, the links themselves on an open one |
+| A page name | Teal | A resource link |
 
 The box on the right of a task shows who has claimed it:
 
@@ -119,8 +119,8 @@ Going backwards removes the steps it undid. A task that is claimed and then uncl
 | Add a resource link | ✓ | ✓ | ✓ | ✓ |
 | Take ownership of someone else's task | ✓ | – | ✓ | ✓ |
 | Unclaim | – | ✓ | – | ✓ |
-| Edit or delete the task | – | – | ✓ | ✓ |
-| Remove a resource link | – | – | ✓ | ✓ |
+| Edit the task, remove a resource link | – | ✓ | ✓ | ✓ |
+| Delete the task | – | – | ✓ | ✓ |
 | Edit or delete a comment | – | – | – | ✓ |
 
 - Whoever wrote a comment can also edit and delete it. A task's creator has no say over other people's comments.

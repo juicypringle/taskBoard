@@ -470,8 +470,8 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 /* Private list */
 #private-form { display: flex; gap: 8px; }
 #private-form button { flex: none; min-height: 44px; }
-#private .hint { margin-bottom: 28px; }
-#private .task + .task { margin-top: 8px; }
+#private-view .hint { margin-bottom: 28px; }
+#private-view .task + .task { margin-top: 8px; }
 .item { display: flex; align-items: center; padding-right: 10px; }
 .item .title, .item textarea { flex: 1; padding: 11px 12px 11px var(--indent); font-size: 16px; font-weight: 600; line-height: 1.4; }
 .item .title { cursor: text; }
@@ -484,7 +484,7 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 /* Grouped by status */
 .board, .columns > div { display: grid; align-content: start; gap: 40px 24px; }
 #list .board section { margin: 0; }
-main:has(#public:not([hidden]) .columns) { max-width: 1320px; }
+main:has(#public-view:not([hidden]) .columns) { max-width: 1320px; }
 .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .board + section { margin-top: 40px; }
 .board .empty { padding: 24px 16px; }

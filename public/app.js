@@ -754,6 +754,7 @@ const empty = (title, hint) => h('div', { className: 'empty' }, h('b', {}, title
 /* ---------- team (public) or individual (private) ---------- */
 
 // The private list has its own address, so it survives a refresh and the back button works.
+// No element may have the id "private", or the browser would scroll to it.
 const isPrivate = () => location.hash === '#private';
 const privateList = createPrivateList({
   form: $('private-form'),
@@ -764,8 +765,8 @@ const privateList = createPrivateList({
 
 function showList() {
   const hidden = isPrivate();
-  $('public').hidden = hidden;
-  $('private').hidden = !hidden;
+  $('public-view').hidden = hidden;
+  $('private-view').hidden = !hidden;
   $(hidden ? 'show-private' : 'show-public').setAttribute('aria-current', 'page');
   $(hidden ? 'show-public' : 'show-private').removeAttribute('aria-current');
   if (hidden) {

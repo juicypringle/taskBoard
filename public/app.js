@@ -677,8 +677,12 @@ const updatedAt = (task) => task.updatedAt ?? [
 
 // Newest first, except that priority puts the most urgent first and then the newest.
 const newest = (a, b) => (b.completedAt ?? b.createdAt).localeCompare(a.completedAt ?? a.createdAt);
+const byPriority = (a, b) => priorityRank(a) - priorityRank(b) || newest(a, b);
 const SORTS = {
-  priority: (a, b) => priorityRank(a) - priorityRank(b) || newest(a, b),
+  // To-Do puts claimed tasks first. A list only ever holds one status, so checking one task is enough.
+  default: (a, b) => (a.status === 'todo' && !a.claimedBy - !b.claimedBy) || byPriority(a, b),
+  // Not called 'priority': browsers saved that as the old default, and it should now mean the new one.
+  'by-priority': byPriority,
   updated: (a, b) => updatedAt(b).localeCompare(updatedAt(a)),
   created: (a, b) => b.createdAt.localeCompare(a.createdAt),
 };

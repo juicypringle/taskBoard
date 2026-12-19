@@ -21,7 +21,7 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 - **CLAIM** puts your name on a task. The **⋮** menu has the other status changes.
 - **Search** looks through every status at once: titles, descriptions, people, projects, tickets, labels, links and comments.
 - **Group By** project, priority, claimer, ticket or status. Grouping by status shows every tab on one page.
-- **Sort By** priority, last updated or date created.
+- **Sort By** priority, last updated or date created. **Default** sorts by priority too, but lists claimed tasks before unclaimed ones in To-Do.
 
 When you change a task's status, the page follows it to its new tab. Most changes can be undone from the message that appears.
 

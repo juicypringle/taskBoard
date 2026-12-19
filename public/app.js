@@ -733,7 +733,7 @@ function render() {
 
   for (const { id, items } of sections) {
     const tab = $(`tab-${id}`);
-    tab.querySelector('span').textContent = items.length;
+    tab.querySelector('span').textContent = `(${items.length})`;
     if (id === current.id && !everywhere) {
       if (!tab.hasAttribute('aria-current')) tab.scrollIntoView({ block: 'nearest', inline: 'center' });
       tab.setAttribute('aria-current', 'page');

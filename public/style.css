@@ -426,7 +426,7 @@ form label small, .label small { color: var(--soft); font-size: 13px; font-weigh
 .form-error { min-height: 24px; margin: 10px 0; color: var(--danger); font-size: 15px; }
 .star { color: var(--danger); }
 .hint { margin: 8px 0 20px; color: var(--soft); font-size: 14px; }
-.required-hint { margin: 0; font-size: 13px; }
+.required-hint { margin: 12px 0 0; font-size: 13px; }
 #approve { width: min(400px, calc(100vw - 24px)); }
 #approve > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 46px; margin-bottom: 8px; }
 #approve small { color: var(--soft); font-size: 14px; font-weight: 400; }

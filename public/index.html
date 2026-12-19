@@ -56,7 +56,6 @@
 <dialog id="dialog" aria-labelledby="dialog-title">
   <form id="form" novalidate>
     <h2 id="dialog-title">New task</h2>
-    <p class="hint required-hint"><span class="star" aria-hidden="true">*</span> Required</p>
 
     <label for="f-name">Task Title <span class="star" aria-hidden="true">*</span></label>
     <input id="f-name" required maxlength="200" autocomplete="off">
@@ -95,6 +94,7 @@
     <label for="f-resources">Resource Links <small>optional, one per line</small></label>
     <textarea id="f-resources" rows="2" placeholder="https://…"></textarea>
 
+    <p class="hint required-hint"><span class="star" aria-hidden="true">*</span> Required</p>
     <p id="form-error" class="form-error" role="alert"></p>
     <footer>
       <button id="clear" type="button">Clear</button>

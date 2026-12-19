@@ -36,7 +36,7 @@ When you change a task's status, the page follows it to its new place. Most chan
 
 - **Create Task** asks for a title and, if you like, a description with formatting and a status.
 - **Click a task** to read its description, edit it or delete it.
-- **The ⋮ menu** moves a task to any other status: **To-Do**, **In-Progress**, **On-Hold** or **Completed**. In-Progress and On-Hold are shown once they have a task.
+- **The ⋮ menu** moves a task to any other status: **Move to To-Do**, **Start** (In-Progress), **On-Hold** or **Completed**. In-Progress and On-Hold are shown once they have a task.
 - **Tick a task** to complete it. Completed tasks are folded away at the bottom until you click there. Unticking one returns it to To-Do.
 - Moving and deleting can be undone from the message that appears.
 - Nobody else on the team can see your individual tasks, not even admins, because they never leave your browser.

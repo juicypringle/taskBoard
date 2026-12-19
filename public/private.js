@@ -4,6 +4,8 @@ import { createEditor, richText } from './rich.js';
 import { createPopover, createSelect, h, onPressOutside } from './ui.js';
 
 const STATUSES = { todo: 'To-Do', 'in-progress': 'In-Progress', 'on-hold': 'On-Hold', completed: 'Completed' };
+// What the menu calls moving a task to each status.
+const MOVES = { todo: 'Move to To-Do', 'in-progress': 'Start', 'on-hold': 'On-Hold', completed: 'Completed' };
 const NOT_SAVED = 'That couldn’t be saved in this browser.';
 
 // Tasks used to have only a text and a completed time.
@@ -137,11 +139,11 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     className: 'icon more',
     title: 'Change status',
     'aria-label': `Change status: ${task.title}`,
-  }, () => menu.replaceChildren(...Object.keys(STATUSES).filter((id) => id !== task.status).map((id) => h('button', {
+  }, () => menu.replaceChildren(...Object.entries(MOVES).filter(([id]) => id !== task.status).map(([id, label]) => h('button', {
     type: 'button',
     role: 'menuitem',
     onclick: () => { statusMenu.close(); move(task, id); },
-  }, `Move to ${STATUSES[id]}`))));
+  }, label))));
 
   function toggle(id) {
     if (!expanded.delete(id)) expanded.add(id);

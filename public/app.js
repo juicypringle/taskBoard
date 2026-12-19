@@ -813,10 +813,8 @@ function ask(dialog) {
   });
 }
 
-function askApproved(task) {
-  $('approve').querySelector('.hint b').textContent = task.name;
-  return ask($('approve'));
-}
+// Resolves to 'yes', 'no', or '' if the person decides not to claim it.
+const askApproved = () => ask($('approve'));
 $('approve').addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (button) $('approve').close(button.value);
@@ -865,7 +863,7 @@ async function act(task, action, version) {
     if (!me && !(await askName('Who’s making this change?'))) return render(); // resets the checkbox
     let approved;
     if (action === 'claim' && needsApprovalNow(task)) {
-      const answer = await askApproved(task);
+      const answer = await askApproved();
       if (!answer) return;
       approved = answer === 'yes';
     }

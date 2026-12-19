@@ -431,9 +431,9 @@ form label small, .label small { color: var(--soft); font-size: 13px; font-weigh
 .hint { margin: 8px 0 20px; color: var(--soft); font-size: 14px; }
 .required-hint { margin: 12px 0 0; font-size: 13px; }
 #approve { width: min(400px, calc(100vw - 24px)); }
-#approve > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 46px; margin-bottom: 8px; }
-#approve small { color: var(--soft); font-size: 14px; font-weight: 400; }
-#approve footer { margin-top: 12px; }
+#approve h2 { margin-bottom: 18px; text-align: center; text-transform: uppercase; }
+#approve button { width: 100%; min-height: 46px; }
+#approve button + button { margin-top: 8px; }
 #source { width: min(460px, calc(100vw - 24px)); }
 #source .hint { margin-bottom: 0; }
 #who { width: min(400px, calc(100vw - 24px)); }

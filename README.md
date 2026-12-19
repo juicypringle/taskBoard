@@ -35,7 +35,9 @@ When you change a task's status, the page follows it to its new place. Most chan
 **Individual** is a simple list of your own, without claiming, approval, projects, progress or comments. The newest tasks are first.
 
 - **Create Task** asks for a title and, if you like, a description with formatting and a status.
-- **Recurring** makes a task come back: every so many days, weeks, months or years. When you complete it, it waits under Completed, which says when it returns. It goes back to To-Do at the start of that day, counted from the day you completed it.
+- **Recurring** makes a task come back: every so many days, weeks, months or years. When you complete it, it waits under Completed, which says when it returns. It goes back to To-Do at the start of that day.
+  - The wait is counted from the day you complete it, unless you choose **fixed days**: one or more weekdays for weeks, or a day of the month, such as the 1st or the last day, for months.
+  - On fixed days, completing a task late doesn't move its schedule. It returns on the next chosen day.
 - **Click a task** to read its description, edit it or delete it.
 - **The label on the right** is the task's status, and **the ⋮ menu** beside it changes it:
 

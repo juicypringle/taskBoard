@@ -484,7 +484,14 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 .recurring { margin-top: 10px; }
 #private-frequency .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #private-frequency label { margin-top: 2px; }
+#private-frequency #private-week, #private-frequency #private-month { margin-top: 14px; }
 #private-frequency .hint { margin-bottom: 0; }
+#private-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+#private-weekdays label { position: relative; margin: 0; border: 1px solid var(--field); border-radius: 8px; background: var(--panel); font-size: 13px; line-height: 36px; text-align: center; cursor: pointer; }
+#private-weekdays label:hover { background: var(--hover); }
+#private-weekdays label:has(:checked) { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+#private-weekdays label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+#private-weekdays input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 @media (min-width: 561px) {
   #private-view .row { align-items: center; }
   #private-view .controls { grid-area: 1 / 2; padding-block: 4px; }

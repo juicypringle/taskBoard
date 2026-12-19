@@ -158,7 +158,15 @@
           </select>
         </div>
       </div>
-      <p class="hint">Once completed, it returns to To-Do after this long.</p>
+      <div id="private-week">
+        <span class="label" id="private-weekdays-label">On <small>optional</small></span>
+        <div id="private-weekdays" role="group" aria-labelledby="private-weekdays-label"></div>
+      </div>
+      <div id="private-month">
+        <label for="private-monthday">On</label>
+        <select id="private-monthday"></select>
+      </div>
+      <p id="private-hint" class="hint"></p>
     </div>
 
     <p id="private-error" class="form-error" role="alert"></p>

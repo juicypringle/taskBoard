@@ -24,16 +24,45 @@ const upgrade = ({ text, ...task }) => ({
 });
 
 const plural = (count, word) => (count === 1 ? word : `${word}s`);
-const frequency = ({ every, unit }) => `Every ${every === 1 ? '' : `${every} `}${plural(every, unit)}`;
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']; // as Date counts them
+const WEEK = [1, 2, 3, 4, 5, 6, 0]; // weeks start on Monday
+const LAST_DAY = 31; // in shorter months it means their last day
+const ordinal = (day) => `${day}${(day < 11 || day > 13) && ['', 'st', 'nd', 'rd'][day % 10] || 'th'}`;
 
-// When a completed recurring task returns: at the start of the day, counted from the day it was completed.
-function returnsAt({ completedAt, repeat: { every, unit } }) {
-  const done = new Date(completedAt);
-  const [year, month, day] = [done.getFullYear(), done.getMonth(), done.getDate()];
-  if (unit === 'day' || unit === 'week') return new Date(year, month, day + every * (unit === 'week' ? 7 : 1));
-  const months = month + every * (unit === 'year' ? 12 : 1);
-  // Day 0 is the last day of the month before, so January 31 is followed by the end of February.
-  return new Date(year, months, Math.min(day, new Date(year, months + 1, 0).getDate()));
+function frequency({ every, unit, on }) {
+  const days = !on ? ''
+    : unit === 'month' ? ` on the ${on === LAST_DAY ? 'last day' : ordinal(on)}`
+    : ` on ${on.length === 1 ? WEEKDAYS[on[0]] : on.map((day) => WEEKDAYS[day].slice(0, 3)).join(', ')}`;
+  return `Every ${every === 1 ? '' : `${every} `}${plural(every, unit)}${days}`;
+}
+
+const dayOf = (time) => {
+  const date = new Date(time);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+};
+const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+// A day the month doesn't have becomes its last day, so January 31 is followed by the end of February.
+function addMonths(date, months, day) {
+  const [year, month] = [date.getFullYear(), date.getMonth() + months];
+  return new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate()));
+}
+
+// When a completed recurring task returns: always at the start of a day.
+function returnsAt({ completedAt, returnedAt, repeat: { every, unit, on } }) {
+  const done = dayOf(completedAt);
+  if (!on) {
+    if (unit === 'day' || unit === 'week') return addDays(done, every * (unit === 'week' ? 7 : 1));
+    return addMonths(done, every * (unit === 'year' ? 12 : 1), done.getDate());
+  }
+  // On fixed days, the weeks or months are counted from when it last returned, so completing
+  // it late doesn't move the schedule. It skips any days that have passed.
+  const from = dayOf(returnedAt ?? completedAt);
+  const monday = addDays(from, -WEEK.indexOf(from.getDay()));
+  for (let passed = 0; ; passed += every) {
+    const days = unit === 'month' ? [addMonths(from, passed, on)] : on.map((day) => addDays(monday, passed * 7 + WEEK.indexOf(day)));
+    const next = days.find((day) => day > done);
+    if (next) return next;
+  }
 }
 
 const isWaiting = (task) => task.status === 'completed' && Boolean(task.repeat);
@@ -48,7 +77,8 @@ const formatDate = (date) => date.toLocaleDateString(undefined, {
 });
 
 // Tasks are { id, title, description, descriptionHtml, status, repeat, createdAt, completedAt, returnedAt }.
-// repeat is { every, unit }, like { every: 2, unit: 'week' }, or null. returnedAt is when a recurring one last came back.
+// repeat is null, or { every, unit, on }, like { every: 2, unit: 'week', on: [1, 5] } for Monday and Friday. With months,
+// on is a day, like 15. Without it, the wait is counted from completing the task. returnedAt is when it last came back.
 // key is where they are saved. toast(message, undo) shows a message, with an Undo button if undo is given.
 export function createPrivateList({ list, dialog, createButton, key, toast }) {
   const expanded = new Set();
@@ -99,11 +129,25 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
 
   const $ = (id) => document.getElementById(`private-${id}`);
   const form = $('form');
-  const [title, status, recurring, every, unit, error] = ['title', 'status', 'recurring', 'every', 'unit', 'error'].map($);
+  const [title, status, recurring, every, unit, monthday, error] =
+    ['title', 'status', 'recurring', 'every', 'unit', 'monthday', 'error'].map($);
+  const weekdays = WEEK.map((day) => h('input', { type: 'checkbox', value: String(day), 'aria-label': WEEKDAYS[day] }));
+  $('weekdays').append(...weekdays.map((box) => h('label', {}, box, WEEKDAYS[box.value].slice(0, 3))));
+  monthday.append(
+    h('option', { value: '' }, 'The day it was completed'),
+    ...Array.from({ length: LAST_DAY }, (_, i) => h('option', { value: String(i + 1) }, i + 1 === LAST_DAY ? 'The last day' : `The ${ordinal(i + 1)}`)));
   const description = createEditor({ label: 'Description' });
   $('description').replaceWith(description.element);
   createSelect(status);
   createSelect(unit);
+  createSelect(monthday);
+
+  // The fixed days that were chosen, if any.
+  const chosenDays = () => {
+    if (unit.value === 'month') return Number(monthday.value) || null;
+    const days = unit.value === 'week' ? weekdays.filter(({ checked }) => checked).map(({ value }) => Number(value)) : [];
+    return days.length ? days : null;
+  };
 
   function showFrequency() {
     $('frequency').hidden = !recurring.checked;
@@ -112,13 +156,16 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
       option.text = plural(Number(every.value), word);
     }
     unit.value = unit.value; // shows the new wording
+    $('week').hidden = unit.value !== 'week';
+    $('month').hidden = unit.value !== 'month';
+    $('hint').textContent = `Once completed, it returns to To-Do ${chosenDays() ? 'on the next chosen day' : 'after this long'}.`;
   }
-  recurring.addEventListener('change', showFrequency);
+  for (const field of [recurring, unit, monthday, ...weekdays]) field.addEventListener('change', showFrequency);
   every.addEventListener('input', showFrequency);
 
   let editing = null; // the task in the form, or null for a new one
   let openedWith = '';
-  const formState = () => JSON.stringify([title.value, status.value, description.html(), recurring.checked, every.value, unit.value]);
+  const formState = () => JSON.stringify([title.value, status.value, description.html(), recurring.checked, every.value, unit.value, chosenDays()]);
 
   function openForm(task = null) {
     editing = task;
@@ -130,6 +177,9 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     recurring.checked = Boolean(task?.repeat);
     every.value = task?.repeat?.every ?? 1;
     unit.value = task?.repeat?.unit ?? 'week';
+    const on = task?.repeat?.on;
+    for (const box of weekdays) box.checked = Array.isArray(on) && on.includes(Number(box.value));
+    monthday.value = Number.isInteger(on) ? String(on) : '';
     showFrequency();
     description.set({ html: task?.descriptionHtml, text: task?.description });
     openedWith = formState();
@@ -163,7 +213,7 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
       error.textContent = 'Repeat every 1 to 365, as a whole number.';
       return every.focus();
     }
-    content.repeat = recurring.checked ? { every: times, unit: unit.value } : null;
+    content.repeat = recurring.checked ? { every: times, unit: unit.value, on: chosenDays() } : null;
     const blank = {
       // Not crypto.randomUUID(), which browsers only offer on https and localhost.
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,

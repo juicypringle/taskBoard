@@ -12,7 +12,7 @@ $('description-editor').replaceWith(description.element);
 
 // The ids match the tab links (#todo) and the status values the server stores.
 const STATUSES = [
-  { id: 'todo', label: 'To-Do', empty: ['Nothing to do', 'Choose New task to add one.'] },
+  { id: 'todo', label: 'To-Do', empty: ['Nothing to do', 'Choose Create Task to add one.'] },
   { id: 'needs-approval', label: 'Needs Approval', empty: ['Nothing waiting for approval', 'Claimed tasks that still need approval will appear here.'] },
   { id: 'in-progress', label: 'In-Progress', empty: ['Nothing in progress', 'Claimed tasks appear here once they are marked In-Progress.'] },
   { id: 'on-hold', label: 'On-Hold', empty: ['Nothing on hold', 'Tasks that are paused will appear here.'] },
@@ -951,7 +951,7 @@ function restoreDraft() {
 function openForm(task = null) {
   resetForm();
   editing = task;
-  $('dialog-title').textContent = task ? 'Edit task' : 'New task';
+  $('dialog-title').textContent = task ? 'Edit Task' : 'Create New Task';
   $('submit').textContent = task ? 'Save changes' : 'Add task';
   $('clear').hidden = Boolean(task);
   $('form-error').textContent = '';

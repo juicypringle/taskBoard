@@ -16,7 +16,7 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 
 ## Using the page
 
-- **New task** opens a form. Fields marked `*` are required. Clicking outside the form closes it but keeps what you typed, in your browser, until you add the task or press **Clear**.
+- **Create Task** opens a form. Fields marked `*` are required. Clicking outside the form closes it but keeps what you typed, in your browser, until you add the task or press **Clear**.
 - **Click a task** to open it and see its description, resources, labels and progress.
 - **CLAIM** puts your name on a task. The **⋮** menu has the other status changes.
 - **Search** looks through every status at once: titles, descriptions, people, projects, tickets, labels, links and comments.

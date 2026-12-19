@@ -313,7 +313,8 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .icon[aria-expanded="true"] { border-color: var(--field); background: var(--hover); }
 
 .comments { padding-bottom: 7px; font-size: 15px; }
-.thread { margin-bottom: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.boxed { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.thread { margin-bottom: 12px; }
 .comment-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
 .comment-head b { font-weight: 600; overflow-wrap: anywhere; }
 .comment-head time { flex: none; color: var(--soft); font-size: 13px; }

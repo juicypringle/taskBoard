@@ -147,9 +147,9 @@ const section = (title, ...content) => h('div', { className: 'section' }, h('h4'
 function taskDetails(task) {
   const adding = addingResource.has(task.id);
   return h('div', { className: 'details' },
-    task.description ? section('Description', task.descriptionHtml
+    task.description ? section('Description', h('div', { className: 'boxed' }, task.descriptionHtml
       ? h('div', { className: 'rich' }, richText(task.descriptionHtml))
-      : h('p', {}, task.description)) : null,
+      : h('p', {}, task.description))) : null,
     section('Resources', h('div', { className: 'pills' },
       ...task.resources.map((href, i) => h('span', { className: 'resource' },
         pill('resources', resourceTitle(href), href, `${task.id}-${i}`),
@@ -602,7 +602,7 @@ function replies(task, parent, depth = 1) {
 // Each conversation is its own box.
 const discussion = (task) => h('div', { className: 'comments' },
   ...(task.comments ?? []).filter((comment) => !comment.parentId).map((root) =>
-    h('div', { className: 'thread' }, commentBody(task, root), replies(task, root))),
+    h('div', { className: 'thread boxed' }, commentBody(task, root), replies(task, root))),
   commentWriter(task));
 
 /* ---------- tasks ---------- */

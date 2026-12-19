@@ -434,6 +434,7 @@ form label small, .label small { color: var(--soft); font-size: 13px; font-weigh
 #approve h2 { margin-bottom: 18px; text-align: center; text-transform: uppercase; }
 #approve button { width: 100%; min-height: 46px; }
 #approve button + button { margin-top: 8px; }
+#approve button:hover { border-color: var(--accent); background: var(--waiting-bg); color: var(--waiting); }
 #source { width: min(460px, calc(100vw - 24px)); }
 #source .hint { margin-bottom: 0; }
 #who { width: min(400px, calc(100vw - 24px)); }

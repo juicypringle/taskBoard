@@ -35,9 +35,8 @@ When you change a task's status, the page follows it to its new place. Most chan
 **Individual** is a simple list of your own, without claiming, approval, projects, progress or comments. The most urgent tasks are first, and then the newest.
 
 - **Create Task** asks for a title and, if you like, a description with formatting, a priority and a status. Priorities look the same as on the [team's tasks](#labels).
-- **Recurring** makes a task come back: every so many days, weeks, months or years. When you complete it, it waits under Completed, which says when it returns. It goes back to To-Do at the start of that day.
-  - The wait is counted from the day you complete it, unless you choose **fixed days**: one or more weekdays for weeks, or a day of the month, such as the 1st or the last day, for months.
-  - On fixed days, completing a task late doesn't move its schedule. It returns on the next chosen day.
+- **Recurring** puts a task back in To-Do on a schedule, whatever its status is at that time: every day, week, month or year at a time you choose, or a [custom schedule](#custom-schedules). The form shows the next two times before you save, and the task always shows the next one.
+- If the page is closed at that time, the task is back in To-Do when you next open it.
 - **Click a task** to read its description, edit it or delete it.
 - **The label on the right** is the task's status, and **the ⋮ menu** beside it changes it:
 
@@ -52,6 +51,22 @@ When you change a task's status, the page follows it to its new place. Most chan
 - Moving and deleting can be undone from the message that appears.
 - Nobody else on the team can see your individual tasks, not even admins, because they never leave your browser.
 - For the same reason they don't follow you to another browser or computer, and clearing the browser's data deletes them. Anyone using the same browser profile can see them.
+
+### Custom schedules
+
+**Custom** takes a schedule written like cron, in your computer's time zone. It has five parts: minute, hour, day of the month, month and day of the week.
+
+| Schedule | Meaning |
+|---|---|
+| `0 9 * * 1-5` | 9:00 on weekdays |
+| `*/30 8-17 * * *` | Every half hour from 8:00 to 17:30 |
+| `0 9 1,15 * *` | 9:00 on the 1st and the 15th |
+| `0 17 L * *` | 17:00 on the last day of the month |
+| `0 9 1 JAN,APR,JUL,OCT *` | 9:00 on the first day of each quarter |
+
+- `*` means every, `-` is a range, `,` makes a list and `/` is a step. Weekdays count from 0, Sunday, and can be names, like `MON`.
+- If both the day of the month and the day of the week are set, either one is enough, as in cron.
+- A month without the chosen day, like the 31st, is skipped. Use `L` for the last day.
 
 ## Labels
 

@@ -483,9 +483,12 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 }
 .recurring { margin-top: 10px; }
 #private-form .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#private-frequency label { margin-top: 2px; }
-#private-frequency #private-week, #private-frequency #private-month { margin-top: 14px; }
-#private-frequency .hint { margin-bottom: 0; }
+#private-schedule label { margin-top: 2px; }
+#private-schedule #private-week, #private-schedule #private-date { margin-top: 14px; }
+#private-schedule .hint { margin-bottom: 0; }
+#private-schedule code, #private-cron { font-family: var(--mono); font-size: 14px; }
+/* The time is typed, as the browser's own picker wouldn't match the page */
+#private-time::-webkit-calendar-picker-indicator { display: none; }
 #private-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 #private-weekdays label { position: relative; margin: 0; border: 1px solid var(--field); border-radius: 8px; background: var(--panel); font-size: 13px; line-height: 36px; text-align: center; cursor: pointer; }
 #private-weekdays label:hover { background: var(--hover); }

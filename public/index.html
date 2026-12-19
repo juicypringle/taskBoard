@@ -154,31 +154,43 @@
     <div class="radios recurring">
       <label><input id="private-recurring" type="checkbox">Recurring</label>
     </div>
-    <div id="private-frequency" hidden>
+    <div id="private-schedule" hidden>
       <div class="pair">
         <div>
-          <label for="private-every">Repeat Every</label>
-          <input id="private-every" type="number" min="1" max="365" step="1" value="1">
-        </div>
-        <div>
-          <label for="private-unit">Period</label>
-          <select id="private-unit">
-            <option value="day">Day</option>
-            <option value="week" selected>Week</option>
-            <option value="month">Month</option>
-            <option value="year">Year</option>
+          <label for="private-kind">Repeats</label>
+          <select id="private-kind">
+            <option value="day">Every day</option>
+            <option value="week" selected>Every week</option>
+            <option value="month">Every month</option>
+            <option value="year">Every year</option>
+            <option value="custom">Custom</option>
           </select>
         </div>
+        <div id="private-time-field">
+          <label for="private-time">Time</label>
+          <input id="private-time" type="time">
+        </div>
+        <div id="private-cron-field">
+          <label for="private-cron">Schedule</label>
+          <input id="private-cron" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="0 9 * * 1-5" aria-describedby="private-cron-hint">
+        </div>
       </div>
+      <p id="private-cron-hint" class="hint">Written like cron: minute, hour, day, month, weekday. For example, <code>0 9 * * 1-5</code> is 9:00 on weekdays.</p>
       <div id="private-week">
-        <span class="label" id="private-weekdays-label">On <small>optional</small></span>
+        <span class="label" id="private-weekdays-label">On</span>
         <div id="private-weekdays" role="group" aria-labelledby="private-weekdays-label"></div>
       </div>
-      <div id="private-month">
-        <label for="private-monthday">On</label>
-        <select id="private-monthday"></select>
+      <div id="private-date" class="pair">
+        <div id="private-month-field">
+          <label for="private-month">Month</label>
+          <select id="private-month"></select>
+        </div>
+        <div>
+          <label for="private-monthday">On</label>
+          <select id="private-monthday"></select>
+        </div>
       </div>
-      <p id="private-hint" class="hint"></p>
+      <p id="private-next" class="hint"></p>
     </div>
 
     <p id="private-error" class="form-error" role="alert"></p>

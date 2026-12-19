@@ -38,6 +38,7 @@ Settings are environment variables:
 | `seed.js` | Sample tasks, saved as `sample-01.json` and so on |
 | `public/index.html` | The page, its dialogs and the editor template |
 | `public/app.js` | Drawing the list, tasks, comments and the form |
+| `public/cron.js` | Reading cron schedules and finding their times, for recurring private tasks |
 | `public/private.js` | The private to-do list, called Individual on the page |
 | `public/rich.js` | The text editor, and cleaning formatted text |
 | `public/ui.js` | Building elements (`h`), popovers, dropdowns and suggestions |
@@ -52,7 +53,7 @@ A new file in `public/` must also be added to `STATIC` in `server.js`.
 - **Storage:** one JSON file per task, `data/tasks/<id>.json`. This is meant to move to a bucket, one object per task. Only `store.js` should need to change. The server loads everything at startup, so only one copy can run at a time.
 - **Saving:** every change goes through `change()`, which runs them one at a time, and then `save()`, which writes to storage before updating memory.
 - **Live updates:** `save()` notifies every open page through `/api/events`, and each page fetches the tasks again.
-- **Private tasks:** called Individual on the page, as the public ones are called Team. Kept in the browser's `localStorage`, and never sent to the server. It trusts whatever name it is given, so anything stored there could be read by anyone. They use the address `#private`, and each test user has a list of their own. Tasks have `id`, `title`, `description`, `descriptionHtml`, `priority`, `status`, `repeat`, `createdAt`, `completedAt` and, once a recurring one has come back, `returnedAt`. Nothing runs while the page is closed, so `returnIfDue()` returns recurring tasks to To-Do whenever the list is read. `upgrade()` in `private.js` fills in what older ones lack.
+- **Private tasks:** called Individual on the page, as the public ones are called Team. Kept in the browser's `localStorage`, and never sent to the server. It trusts whatever name it is given, so anything stored there could be read by anyone. They use the address `#private`, and each test user has a list of their own. Tasks have `id`, `title`, `description`, `descriptionHtml`, `priority`, `status`, `repeat`, `scheduledAt`, `createdAt`, `completedAt` and `returnedAt`. `repeat` is always a cron schedule: the choices in the form are written as one, and `readSchedule()` reads them back. Nothing runs while the page is closed, so `resetIfDue()` puts recurring tasks back in To-Do whenever the list is read. `upgrade()` in `private.js` fills in what older ones lack.
 - **Workflow:** `ACTIONS` in `server.js` lists each action, the statuses it is allowed from and where it leads. `statusActions()` in `app.js` decides which ones the menu offers. Change both together.
 - **Approval:** `settle()` runs on every save. It keeps a claimed task that isn't approved in `needs-approval`, however it got that way. Don't set that status anywhere else.
 - **Progress bar:** tasks keep a full `history`. `currentSteps()` reduces it to the steps that still stand, and `nextStep()` names what comes next.

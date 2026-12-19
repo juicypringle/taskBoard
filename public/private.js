@@ -1,5 +1,6 @@
 // The private list, called Individual on the page: a to-do list kept in this browser.
 // Nothing here is ever sent to the server.
+import { latestTime, nextTime, parseCron } from './cron.js';
 import { createEditor, richText } from './rich.js';
 import { createPopover, createSelect, h, onPressOutside } from './ui.js';
 
@@ -14,80 +15,99 @@ const MOVES = {
 };
 const NOT_SAVED = 'That couldn’t be saved in this browser.';
 
-// Tasks used to have only a text and a completed time.
-const upgrade = ({ text, ...task }) => ({
-  title: text,
-  description: '',
-  descriptionHtml: '',
-  status: task.completedAt ? 'completed' : 'todo',
-  priority: 'medium',
-  repeat: null,
-  ...task,
-});
-
-const plural = (count, word) => (count === 1 ? word : `${word}s`);
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']; // as Date counts them
 const WEEK = [1, 2, 3, 4, 5, 6, 0]; // weeks start on Monday
-const LAST_DAY = 31; // in shorter months it means their last day
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const ordinal = (day) => `${day}${(day < 11 || day > 13) && ['', 'st', 'nd', 'rd'][day % 10] || 'th'}`;
 
-function frequency({ every, unit, on }) {
-  const days = !on ? ''
-    : unit === 'month' ? ` on the ${on === LAST_DAY ? 'last day' : ordinal(on)}`
-    : ` on ${on.length === 1 ? WEEKDAYS[on[0]] : on.map((day) => WEEKDAYS[day].slice(0, 3)).join(', ')}`;
-  return `Every ${every === 1 ? '' : `${every} `}${plural(every, unit)}${days}`;
-}
-
-const dayOf = (time) => {
-  const date = new Date(time);
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-};
-const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-// A day the month doesn't have becomes its last day, so January 31 is followed by the end of February.
-function addMonths(date, months, day) {
-  const [year, month] = [date.getFullYear(), date.getMonth() + months];
-  return new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate()));
-}
-
-// When a completed recurring task returns: always at the start of a day.
-function returnsAt({ completedAt, returnedAt, repeat: { every, unit, on } }) {
-  const done = dayOf(completedAt);
-  if (!on) {
-    if (unit === 'day' || unit === 'week') return addDays(done, every * (unit === 'week' ? 7 : 1));
-    return addMonths(done, every * (unit === 'year' ? 12 : 1), done.getDate());
+// Tasks used to have only a text and a completed time.
+function upgrade({ text, ...task }) {
+  const upgraded = {
+    title: text,
+    description: '',
+    descriptionHtml: '',
+    status: task.completedAt ? 'completed' : 'todo',
+    priority: 'medium',
+    repeat: null,
+    ...task,
+  };
+  // Recurring used to be a number of days, weeks, months or years, with or without fixed days.
+  // Cron has no "every 2 weeks", so that becomes every week.
+  if (upgraded.repeat && typeof upgraded.repeat === 'object') {
+    const { every, unit, on } = upgraded.repeat;
+    upgraded.scheduledAt = task.completedAt ?? task.returnedAt ?? task.createdAt;
+    const from = new Date(upgraded.scheduledAt);
+    const step = (max) => (every === 1 ? '*' : `*/${Math.min(every, max)}`);
+    upgraded.repeat = {
+      day: `0 0 ${step(31)} * *`,
+      week: `0 0 * * ${on ?? from.getDay()}`,
+      month: `0 0 ${on === 31 ? 'L' : on ?? from.getDate()} ${step(12)} *`,
+      year: `0 0 ${from.getDate()} ${from.getMonth() + 1} *`,
+    }[unit];
   }
-  // On fixed days, the weeks or months are counted from when it last returned, so completing
-  // it late doesn't move the schedule. It skips any days that have passed.
-  const from = dayOf(returnedAt ?? completedAt);
-  const monday = addDays(from, -WEEK.indexOf(from.getDay()));
-  for (let passed = 0; ; passed += every) {
-    const days = unit === 'month' ? [addMonths(from, passed, on)] : on.map((day) => addDays(monday, passed * 7 + WEEK.indexOf(day)));
-    const next = days.find((day) => day > done);
-    if (next) return next;
-  }
+  return upgraded;
 }
 
-const isWaiting = (task) => task.status === 'completed' && Boolean(task.repeat);
+// The choices in the form are ways of writing a schedule, and this reads them back.
+// Anything they can't write is custom.
+function readSchedule(repeat) {
+  const [minute, hour, day, month, weekday] = repeat.split(' ');
+  const plain = /^\d+$/;
+  if (!plain.test(minute) || !plain.test(hour)) return { kind: 'custom' };
+  const time = `${hour.padStart(2, '0')}:${minute.padStart(2, '0')}`;
+  const isDay = day === 'L' || plain.test(day);
+  if (day === '*' && month === '*') {
+    if (weekday === '*') return { kind: 'day', time };
+    if (/^[0-6](,[0-6])*$/.test(weekday)) return { kind: 'week', time, weekdays: weekday.split(',').map(Number) };
+  }
+  if (isDay && weekday === '*') {
+    if (month === '*') return { kind: 'month', time, day };
+    if (plain.test(month)) return { kind: 'year', time, day, month };
+  }
+  return { kind: 'custom' };
+}
 
-// Nothing runs while the page is closed, so a task that is due is returned when it is read.
-const returnIfDue = (task) => (isWaiting(task) && returnsAt(task) <= Date.now()
-  ? { ...task, status: 'todo', completedAt: null, returnedAt: returnsAt(task).toISOString() }
-  : task);
-
+const formatTime = (date) => date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 const formatDate = (date) => date.toLocaleDateString(undefined, {
-  day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
+  weekday: 'short', day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
 });
 
-// Tasks are { id, title, description, descriptionHtml, priority, status, repeat, createdAt, completedAt, returnedAt }.
-// repeat is null, or { every, unit, on }, like { every: 2, unit: 'week', on: [1, 5] } for Monday and Friday. With months,
-// on is a day, like 15. Without it, the wait is counted from completing the task. returnedAt is when it last came back.
+function describe(repeat) {
+  const { kind, time, weekdays, day, month } = readSchedule(repeat);
+  if (kind === 'custom') return `Custom (${repeat})`;
+  const onDay = day === 'L' ? 'the last day' : `the ${ordinal(Number(day))}`;
+  const days = {
+    day: () => 'Every day',
+    week: () => `Every ${weekdays.length === 1 ? WEEKDAYS[weekdays[0]] : weekdays.map((id) => WEEKDAYS[id].slice(0, 3)).join(', ')}`,
+    month: () => `Every month on ${onDay}`,
+    year: () => `Every year on ${onDay} of ${MONTHS[month - 1]}`,
+  }[kind]();
+  return `${days} at ${formatTime(new Date(2000, 0, 1, ...time.split(':')))}`;
+}
+
+const nextReset = (task) => nextTime(parseCron(task.repeat), new Date());
+
+// At each scheduled time a recurring task goes back to To-Do, whatever its status. Nothing runs while
+// the page is closed, so this happens when the task is read. Only times since the last one count, and
+// since the schedule was set, so that a new schedule doesn't act on the past.
+function resetIfDue(task) {
+  if (!task.repeat) return task;
+  const since = Math.max(new Date(task.scheduledAt), new Date(task.returnedAt ?? 0));
+  const due = latestTime(parseCron(task.repeat), since, new Date());
+  return due ? { ...task, status: 'todo', completedAt: null, returnedAt: due.toISOString() } : task;
+}
+
+// Tasks are { id, title, description, descriptionHtml, priority, status, repeat, scheduledAt, createdAt, completedAt, returnedAt }.
+// repeat is null or a schedule for cron.js, like '0 9 * * 1' for Mondays at 9:00. scheduledAt is when it was set,
+// and returnedAt is the last time it was due.
 // key is where they are saved. toast(message, undo) shows a message, with an Undo button if undo is given.
 export function createPrivateList({ list, dialog, createButton, key, toast }) {
   const expanded = new Set();
   let showCompleted = false;
-  let nextReturn = Infinity; // when the next completed recurring task is due
+  let nextDue = Infinity; // when the next recurring task goes back to To-Do
+  let timer;
 
-  const read = () => JSON.parse(localStorage.getItem(key) ?? '[]').map(upgrade).map(returnIfDue);
+  const read = () => JSON.parse(localStorage.getItem(key) ?? '[]').map(upgrade).map(resetIfDue);
 
   // Starts from what is saved, not what is shown, so two tabs don't overwrite each other.
   // Returns whether it was saved, as the browser can be full or block storage.
@@ -111,9 +131,8 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
   function move(task, status) {
     const set = (change) => update((tasks) => tasks.map((item) => (item.id === task.id ? change(item) : item)));
     if (!set((item) => withStatus(item, status))) return toast(NOT_SAVED);
-    const moved = withStatus(task, status);
     const what = status !== 'completed' ? `Moved to ${STATUSES[status]}:`
-      : task.repeat ? `Completed until ${formatDate(returnsAt(moved))}:` : 'Completed';
+      : task.repeat ? `Completed until ${formatDate(nextReset(task))}:` : 'Completed';
     toast(`${what} “${task.title}”`, () => {
       if (!set((item) => ({ ...item, status: task.status, completedAt: task.completedAt }))) toast(NOT_SAVED);
     });
@@ -131,44 +150,82 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
 
   const $ = (id) => document.getElementById(`private-${id}`);
   const form = $('form');
-  const [title, priority, status, recurring, every, unit, monthday, error] =
-    ['title', 'priority', 'status', 'recurring', 'every', 'unit', 'monthday', 'error'].map($);
+  const [title, priority, status, recurring, kind, time, month, monthday, cron, error] =
+    ['title', 'priority', 'status', 'recurring', 'kind', 'time', 'month', 'monthday', 'cron', 'error'].map($);
   const weekdays = WEEK.map((day) => h('input', { type: 'checkbox', value: String(day), 'aria-label': WEEKDAYS[day] }));
   $('weekdays').append(...weekdays.map((box) => h('label', {}, box, WEEKDAYS[box.value].slice(0, 3))));
+  month.append(...MONTHS.map((name, i) => h('option', { value: String(i + 1) }, name)));
   monthday.append(
-    h('option', { value: '' }, 'The day it was completed'),
-    ...Array.from({ length: LAST_DAY }, (_, i) => h('option', { value: String(i + 1) }, i + 1 === LAST_DAY ? 'The last day' : `The ${ordinal(i + 1)}`)));
+    ...Array.from({ length: 31 }, (_, i) => h('option', { value: String(i + 1) }, `The ${ordinal(i + 1)}`)),
+    h('option', { value: 'L' }, 'The last day'));
   const description = createEditor({ label: 'Description' });
   $('description').replaceWith(description.element);
-  createSelect(priority);
-  createSelect(status);
-  createSelect(unit);
-  createSelect(monthday);
+  for (const select of [priority, status, kind, month, monthday]) createSelect(select);
 
-  // The fixed days that were chosen, if any.
-  const chosenDays = () => {
-    if (unit.value === 'month') return Number(monthday.value) || null;
-    const days = unit.value === 'week' ? weekdays.filter(({ checked }) => checked).map(({ value }) => Number(value)) : [];
-    return days.length ? days : null;
-  };
-
-  function showFrequency() {
-    $('frequency').hidden = !recurring.checked;
-    for (const option of unit.options) {
-      const word = option.value[0].toUpperCase() + option.value.slice(1);
-      option.text = plural(Number(every.value), word);
+  // The schedule in the form as { repeat }, or { problem, field } if it isn't finished.
+  function chosenSchedule() {
+    if (kind.value === 'custom') {
+      const repeat = cron.value.trim().toUpperCase().split(/\s+/).join(' ');
+      const parsed = parseCron(repeat);
+      if (!parsed) return { problem: 'Use five parts: minute, hour, day, month and weekday.', field: cron };
+      return nextTime(parsed, new Date()) ? { repeat } : { problem: 'That date never happens.', field: cron };
     }
-    unit.value = unit.value; // shows the new wording
-    $('week').hidden = unit.value !== 'week';
-    $('month').hidden = unit.value !== 'month';
-    $('hint').textContent = `Once completed, it returns to To-Do ${chosenDays() ? 'on the next chosen day' : 'after this long'}.`;
+    if (!time.value) return { problem: 'Choose a time.', field: time };
+    const [hour, minute] = time.value.split(':').map(Number);
+    const days = weekdays.filter(({ checked }) => checked).map(({ value }) => value);
+    if (kind.value === 'week' && !days.length) return { problem: 'Choose at least one weekday.', field: weekdays[0] };
+    const repeat = `${minute} ${hour} ${{
+      day: '* * *',
+      week: `* * ${days}`,
+      month: `${monthday.value} * *`,
+      year: `${monthday.value} ${month.value} *`,
+    }[kind.value]}`;
+    return nextTime(parseCron(repeat), new Date()) ? { repeat } : { problem: 'That date never happens.', field: $('monthday-button') };
   }
-  for (const field of [recurring, unit, monthday, ...weekdays]) field.addEventListener('change', showFrequency);
-  every.addEventListener('input', showFrequency);
+
+  function showSchedule() {
+    $('schedule').hidden = !recurring.checked;
+    const is = (...kinds) => kinds.includes(kind.value);
+    const shown = {
+      'time-field': !is('custom'), 'cron-field': is('custom'), 'cron-hint': is('custom'), week: is('week'), date: is('month', 'year'), 'month-field': is('year'),
+    };
+    for (const [id, show] of Object.entries(shown)) $(id).hidden = !show;
+    const { repeat, problem } = chosenSchedule();
+    const first = repeat && nextTime(parseCron(repeat), new Date());
+    const times = first && [first, nextTime(parseCron(repeat), first)].map((date) => `${formatDate(date)}, ${formatTime(date)}`);
+    $('next').textContent = problem ?? `Goes back to To-Do, whatever its status, on ${times[0]}, then ${times[1]}.`;
+  }
+
+  // Custom starts from what was already chosen, which also shows how it is written.
+  let lastRepeat = '';
+  function scheduleChanged({ target }) {
+    if (kind.value !== 'custom') lastRepeat = chosenSchedule().repeat ?? lastRepeat;
+    else if (target === kind) cron.value = lastRepeat;
+    showSchedule();
+  }
+  for (const field of [recurring, kind, month, monthday, ...weekdays]) field.addEventListener('change', scheduleChanged);
+  for (const field of [time, cron]) field.addEventListener('input', scheduleChanged);
+
+  function fillSchedule(repeat) {
+    const now = new Date();
+    const chosen = repeat ? readSchedule(repeat) : { kind: 'week' };
+    recurring.checked = Boolean(repeat);
+    kind.value = chosen.kind;
+    time.value = chosen.time ?? '09:00';
+    for (const box of weekdays) box.checked = (chosen.weekdays ?? [now.getDay()]).includes(Number(box.value));
+    monthday.value = chosen.day ?? String(now.getDate());
+    month.value = chosen.month ?? String(now.getMonth() + 1);
+    cron.value = repeat ?? '';
+    lastRepeat = repeat ?? chosenSchedule().repeat;
+    showSchedule();
+  }
 
   let editing = null; // the task in the form, or null for a new one
   let openedWith = '';
-  const formState = () => JSON.stringify([title.value, priority.value, status.value, description.html(), recurring.checked, every.value, unit.value, chosenDays()]);
+  const formState = () => JSON.stringify([
+    title.value, priority.value, status.value, description.html(),
+    recurring.checked && (chosenSchedule().repeat ?? 'unfinished'),
+  ]);
 
   function openForm(task = null) {
     editing = task;
@@ -178,13 +235,7 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     title.value = task?.title ?? '';
     priority.value = task?.priority ?? 'medium';
     status.value = task?.status ?? 'todo';
-    recurring.checked = Boolean(task?.repeat);
-    every.value = task?.repeat?.every ?? 1;
-    unit.value = task?.repeat?.unit ?? 'week';
-    const on = task?.repeat?.on;
-    for (const box of weekdays) box.checked = Array.isArray(on) && on.includes(Number(box.value));
-    monthday.value = Number.isInteger(on) ? String(on) : '';
-    showFrequency();
+    fillSchedule(task?.repeat);
     description.set({ html: task?.descriptionHtml, text: task?.description });
     openedWith = formState();
     dialog.showModal();
@@ -217,12 +268,11 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
       error.textContent = 'Add a task title.';
       return title.focus();
     }
-    const times = Number(every.value);
-    if (recurring.checked && !(Number.isInteger(times) && times >= 1 && times <= 365)) {
-      error.textContent = 'Repeat every 1 to 365, as a whole number.';
-      return every.focus();
+    const { repeat = null, problem, field } = recurring.checked ? chosenSchedule() : {};
+    if (problem) {
+      error.textContent = problem;
+      return field.focus();
     }
-    content.repeat = recurring.checked ? { every: times, unit: unit.value, on: chosenDays() } : null;
     const blank = {
       // Not crypto.randomUUID(), which browsers only offer on https and localhost.
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -232,7 +282,9 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     const saved = update((tasks) => {
       // The latest copy, or the one that was opened if another tab has deleted it since.
       const current = editing ? tasks.find(({ id }) => id === editing.id) ?? editing : blank;
-      const task = withStatus({ ...current, ...content }, status.value);
+      // It may have gone back to To-Do while the form was open, which stands unless the status was changed here.
+      const task = withStatus({ ...current, ...content }, status.value === editing?.status ? current.status : status.value);
+      if (repeat !== (current.repeat ?? null)) Object.assign(task, { repeat, scheduledAt: new Date().toISOString() });
       return tasks.some(({ id }) => id === task.id) ? tasks.map((item) => (item.id === task.id ? task : item)) : [...tasks, task];
     });
     if (!saved) {
@@ -296,9 +348,12 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
         open ? details(task) : null));
   }
 
-  // Says how often it repeats, and when a completed one comes back.
-  const repeats = (task) => h('span', { className: 'repeats' },
-    [frequency(task.repeat), isWaiting(task) && `returns ${formatDate(returnsAt(task))}`].filter(Boolean).join(', '));
+  // Says when it repeats, and when that is next. A custom schedule doesn't say the time itself.
+  function repeats(task) {
+    const next = nextReset(task);
+    const custom = readSchedule(task.repeat).kind === 'custom';
+    return h('span', { className: 'repeats' }, `${describe(task.repeat)}, next ${formatDate(next)}${custom ? `, ${formatTime(next)}` : ''}`);
+  }
 
   const rows = (tasks) => h('ul', {}, ...tasks.map(row));
   const heading = (label, tasks) => [label, h('span', {}, `(${tasks.length})`)];
@@ -314,7 +369,8 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     const focused = list.contains(document.activeElement) && document.activeElement.dataset.focus;
     const since = (task) => task.completedAt ?? task.returnedAt ?? task.createdAt;
     const newest = (a, b) => since(b).localeCompare(since(a));
-    nextReturn = Math.min(...tasks.filter(isWaiting).map(returnsAt)); // Infinity if there are none
+    nextDue = Math.min(...tasks.filter(({ repeat }) => repeat).map(nextReset)); // Infinity if there are none
+    waitForNext();
     const urgency = ({ priority }) => Object.keys(PRIORITIES).indexOf(priority);
     const unfinished = tasks.filter(({ status }) => status !== 'completed').sort((a, b) => urgency(a) - urgency(b) || newest(a, b));
     const completed = tasks.filter(({ status }) => status === 'completed').sort(newest);
@@ -347,14 +403,18 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     render();
   });
 
-  // Returns recurring tasks while the page stays open, and after the computer was asleep.
-  function checkReturns() {
-    if (Date.now() < nextReturn) return;
+  // Resets recurring tasks on time while the page stays open. Timers stop while a computer sleeps,
+  // so this looks at the clock at least once a minute, and when someone returns to the page.
+  function waitForNext() {
+    clearTimeout(timer);
+    if (nextDue < Infinity) timer = setTimeout(checkSchedules, Math.min(Math.max(nextDue - Date.now(), 0), 60_000));
+  }
+  function checkSchedules() {
+    if (Date.now() < nextDue) return waitForNext();
     statusMenu.close();
     render();
   }
-  setInterval(checkReturns, 60_000);
-  document.addEventListener('visibilitychange', checkReturns);
+  document.addEventListener('visibilitychange', checkSchedules);
 
   return { render };
 }

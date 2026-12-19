@@ -80,7 +80,7 @@ textarea { display: block; resize: vertical; }
 #test-user { margin: 0; padding: 8px 16px; background: var(--accent); color: var(--on-accent); font-size: 14px; text-align: center; }
 #test-user a { margin-left: 8px; color: inherit; }
 
-/* Public or private */
+/* Team or individual */
 .switch { justify-content: center; gap: 4px; width: max-content; margin: 0 auto 20px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .switch a { margin: 0; padding: 5px 20px; border: 0; border-radius: 7px; font-size: 15px; }
 .switch a[aria-current] { background: var(--waiting-bg); color: var(--waiting); }

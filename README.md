@@ -1,13 +1,13 @@
 # Civ Tasks
 
-A small web page where a team keeps its shared tasks: who has claimed what, what is waiting for approval, and what is done. Everyone also has a private to-do list. Changes to shared tasks show up for everyone straight away, without refreshing.
+A small web page where a team keeps its shared tasks: who has claimed what, what is waiting for approval, and what is done. Everyone also has an individual to-do list that only they can see. Changes to shared tasks show up for everyone straight away, without refreshing.
 
 ![Tasks grouped by status, two by two, with the completed ones folded away](docs/list.png)
 
 ## Contents
 
 - [Using the page](#using-the-page)
-- [Private tasks](#private-tasks)
+- [Individual tasks](#individual-tasks)
 - [Labels](#labels)
 - [Statuses](#statuses)
 - [Approval](#approval)
@@ -17,7 +17,7 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 
 ## Using the page
 
-- **Public** and **Private**, at the top, switch between the team's tasks and your own [private tasks](#private-tasks). Everything else here is about the public ones.
+- **Team** and **Individual**, at the top, switch between the team's tasks and your own [individual tasks](#individual-tasks). Everything else here is about the team's.
 - **Create Task** opens a form. Fields marked `*` are required. Clicking outside the form closes it but keeps what you typed, in your browser, until you add the task or press **Clear**.
 - **Click a task** to open it and see its description, resources, labels, progress and comments.
 - **CLAIM** puts your name on a task. The **⋮** menu has the other status changes.
@@ -28,15 +28,15 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 
 When you change a task's status, the page follows it to its new place. Most changes can be undone from the message that appears.
 
-## Private tasks
+## Individual tasks
 
-![The private list, with to-dos at the top and completed tasks below](docs/private.png)
+![The individual list, with to-dos at the top and completed tasks below](docs/individual.png)
 
-**Private** is a plain to-do list of your own, without claiming, statuses, approval, progress or comments.
+**Individual** is a plain to-do list of your own, without claiming, statuses, approval, progress or comments.
 
 - Type a task and press Enter to add it. Click its text to change it, and **×** to delete it.
 - Tick a task to move it to **Completed**, which is folded away at the bottom until you click it. Untick it to move it back. Ticking and deleting can be undone from the message that appears.
-- Nobody else on the team can see private tasks, not even admins, because they never leave your browser.
+- Nobody else on the team can see your individual tasks, not even admins, because they never leave your browser.
 - For the same reason they don't follow you to another browser or computer, and clearing the browser's data deletes them. Anyone using the same browser profile can see them.
 
 ## Labels

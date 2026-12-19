@@ -1,4 +1,4 @@
-// The private list: a plain to-do list kept in this browser. Nothing here is ever sent to the server.
+// The private list, called Individual on the page: a plain to-do list kept in this browser. Nothing here is ever sent to the server.
 import { h } from './ui.js';
 
 const MAX_LENGTH = 500;
@@ -114,7 +114,7 @@ export function createPrivateList({ form, list, key, toast }) {
     try {
       items = read();
     } catch {
-      return list.replaceChildren(empty('Your private tasks can’t be shown', 'This browser is blocking saved data for this page.'));
+      return list.replaceChildren(empty('Your tasks can’t be shown', 'This browser is blocking saved data for this page.'));
     }
     const focused = list.contains(document.activeElement) && document.activeElement.dataset.focus;
     const newest = (field) => (a, b) => b[field].localeCompare(a[field]);
@@ -124,7 +124,7 @@ export function createPrivateList({ form, list, key, toast }) {
     list.replaceChildren(
       h('section', {},
         h('h2', {}, ...heading('To-Do', todo)),
-        todo.length ? rows(todo) : empty('Nothing to do', 'Type above to add a private task.')),
+        todo.length ? rows(todo) : empty('Nothing to do', 'Type above to add a task.')),
       h('section', {},
         h('h2', {}, h('button', {
           type: 'button',

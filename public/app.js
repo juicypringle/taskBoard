@@ -751,7 +751,7 @@ function board(sections) {
 
 const empty = (title, hint) => h('div', { className: 'empty' }, h('b', {}, title), hint);
 
-/* ---------- public or private ---------- */
+/* ---------- team (public) or individual (private) ---------- */
 
 // The private list has its own address, so it survives a refresh and the back button works.
 const isPrivate = () => location.hash === '#private';

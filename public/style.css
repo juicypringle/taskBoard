@@ -462,20 +462,16 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 #toast button { flex: none; min-height: 36px; border: 0; background: none; color: inherit; text-decoration: underline; }
 
 /* Grouped by status */
-.board { display: grid; gap: 40px 24px; }
-#list .board > section { margin: 0; }
+.board, .columns > div { display: grid; align-content: start; gap: 40px 24px; }
+#list .board section { margin: 0; }
+main:has(.columns) { max-width: 1320px; }
+.columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .board + section { margin-top: 40px; }
 .board .empty { padding: 24px 16px; }
 .board .empty b { font-size: 16px; }
 .fold { display: flex; align-items: center; width: 100%; min-height: 48px; border-radius: 12px; font: inherit; letter-spacing: inherit; text-align: left; }
 .fold::before { content: ""; width: 7px; height: 7px; margin: 0 14px 0 2px; border: solid var(--soft); border-width: 0 2px 2px 0; rotate: -45deg; }
 .fold[aria-expanded="true"]::before { rotate: 45deg; }
-
-/* Two columns only when most tasks fit their title and buttons on one row */
-@media (min-width: 1200px) {
-  main:has(.board) { max-width: 1320px; }
-  .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 
 /* Five tabs and the button no longer fit on one row */
 @media (max-width: 860px) {

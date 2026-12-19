@@ -715,6 +715,9 @@ function groupedTasks(items) {
 
 // Grouping by status: the open statuses two by two, if there is room, and the completed tasks folded away below.
 let showCompleted = false;
+// Two columns only when most tasks fit their title and buttons on one row.
+const wide = matchMedia('(min-width: 1200px)');
+wide.addEventListener('change', render);
 const statusTitle = (label, items) => [label, h('span', {}, `(${items.length})`)];
 const statusSection = ({ label, items, empty: message }) => h('section', {},
   h('h2', {}, ...statusTitle(label, items)),
@@ -722,8 +725,12 @@ const statusSection = ({ label, items, empty: message }) => h('section', {},
 
 function board(sections) {
   const { label, items } = sections.find(({ id }) => id === 'completed');
+  const [todo, needsApproval, inProgress, onHold] = sections.filter(({ id }) => id !== 'completed').map(statusSection);
   return [
-    h('div', { className: 'board' }, ...sections.filter(({ id }) => id !== 'completed').map(statusSection)),
+    // Each column stacks on its own, so a long list only pushes down what is under it.
+    wide.matches
+      ? h('div', { className: 'board columns' }, h('div', {}, todo, inProgress), h('div', {}, needsApproval, onHold))
+      : h('div', { className: 'board' }, todo, needsApproval, inProgress, onHold),
     h('section', {},
       h('h2', {}, h('button', {
         type: 'button',

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>CIV TASKS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%236d35d9'/%3E%3Cpath d='M4.5 8.2l2.4 2.4 4.6-5' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" type="module"></script>
+</head>
+<body>
+<p id="test-user" hidden>Testing as <b></b> in this tab only. <a href="/">Stop testing</a></p>
+<main>
+  <h1>CIV TASKS</h1>
+
+  <input id="search" type="search" placeholder="Search all tasks" aria-label="Search all tasks" autocomplete="off">
+
+  <div class="view">
+    <div>
+      <label for="group">Group by</label>
+      <select id="group">
+        <option value="none">None</option>
+        <option value="project">Project</option>
+        <option value="priority">Priority</option>
+        <option value="claimed">Claimed by</option>
+        <option value="ticket">Ticket</option>
+        <option value="status">Status</option>
+      </select>
+    </div>
+    <div>
+      <label for="sort">Sort by</label>
+      <select id="sort">
+        <option value="priority">Priority</option>
+        <option value="updated">Last updated</option>
+        <option value="created">Date created</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="bar">
+    <nav aria-label="Task status">
+      <a id="tab-todo" href="#todo">To-Do <span></span></a>
+      <a id="tab-needs-approval" href="#needs-approval">Needs Approval <span></span></a>
+      <a id="tab-in-progress" href="#in-progress">In-Progress <span></span></a>
+      <a id="tab-on-hold" href="#on-hold">On-Hold <span></span></a>
+      <a id="tab-completed" href="#completed">Completed <span></span></a>
+    </nav>
+    <button id="new" class="primary" type="button">New task</button>
+  </div>
+
+  <p id="notice" role="status" hidden></p>
+  <div id="list"></div>
+</main>
+
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <form id="form" novalidate>
+    <h2 id="dialog-title">New task</h2>
+    <p class="hint required-hint"><span class="star" aria-hidden="true">*</span> Required</p>
+
+    <label for="f-name">Task Title <span class="star" aria-hidden="true">*</span></label>
+    <input id="f-name" required maxlength="200" autocomplete="off">
+
+    <span class="label" id="description-label">Description <span class="star" aria-hidden="true">*</span></span>
+    <div id="description-editor"></div>
+
+    <div class="pair">
+      <div>
+        <label for="f-project">Project <span class="star" aria-hidden="true">*</span></label>
+        <input id="f-project" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      </div>
+      <div>
+        <label for="f-priority">Priority <span class="star" aria-hidden="true">*</span></label>
+        <select id="f-priority" required>
+          <option value="high">High</option>
+          <option value="medium" selected>Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-approval">Requires Approval <span class="star" aria-hidden="true">*</span></label>
+        <select id="f-approval" required>
+          <option value="no" selected>No</option>
+          <option value="yes">Yes</option>
+        </select>
+      </div>
+    </div>
+
+    <label for="f-jira">Jira Ticket <small>optional</small></label>
+    <input id="f-jira" inputmode="url" autocomplete="off" placeholder="https://…/browse/ABC-123">
+
+    <label for="f-plan">Operation Plan <small>optional</small></label>
+    <input id="f-plan" inputmode="url" autocomplete="off" placeholder="https://…">
+
+    <label for="f-resources">Resource Links <small>optional, one per line</small></label>
+    <textarea id="f-resources" rows="2" placeholder="https://…"></textarea>
+
+    <p id="form-error" class="form-error" role="alert"></p>
+    <footer>
+      <button id="clear" type="button">Clear</button>
+      <button id="cancel" type="button">Cancel</button>
+      <button id="submit" class="primary" type="submit">Add task</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="who" aria-labelledby="who-title">
+  <form id="who-form" novalidate>
+    <h2 id="who-title">Who’s claiming?</h2>
+    <label for="who-name">Your first name</label>
+    <input id="who-name" maxlength="80" autocomplete="given-name">
+    <p class="hint">Shown on tasks you create or claim and on your comments. Remembered in this browser.</p>
+    <footer>
+      <button id="who-cancel" type="button">Cancel</button>
+      <button class="primary" type="submit">Save name</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="approve" aria-labelledby="approve-title">
+  <h2 id="approve-title">Has this been approved?</h2>
+  <p class="hint"><b></b> needs approval.</p>
+  <button type="button" value="yes">Yes <small>Claim it and mark it approved</small></button>
+  <button type="button" value="no">Not yet <small>Claim it and wait</small></button>
+  <footer><button type="button" value="">Cancel</button></footer>
+</dialog>
+
+<dialog id="source" aria-labelledby="source-title">
+  <form id="source-form" novalidate>
+    <h2 id="source-title">Is there a source of approval?</h2>
+    <p class="hint">Link to where <b></b> was approved, such as a ticket, message or document.</p>
+    <label for="source-link">Approval link <small>optional</small></label>
+    <input id="source-link" inputmode="url" autocomplete="off" placeholder="https://…">
+    <p id="source-error" class="form-error" role="alert"></p>
+    <footer>
+      <button id="source-cancel" type="button">Cancel</button>
+      <button class="primary" type="submit">Mark Approved</button>
+    </footer>
+  </form>
+</dialog>
+
+<template id="editor">
+  <div class="editor">
+    <div class="toolbar" role="toolbar" aria-label="Formatting">
+      <button type="button" data-command="bold" title="Bold" aria-label="Bold"><b>B</b></button>
+      <button type="button" data-command="italic" title="Italic" aria-label="Italic"><i>I</i></button>
+      <button type="button" data-command="underline" title="Underline" aria-label="Underline"><u>U</u></button>
+      <button type="button" data-command="strikeThrough" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button>
+      <button type="button" data-command="insertUnorderedList" title="Bulleted list" aria-label="Bulleted list"><svg viewBox="0 0 16 16"><path d="M6 4h8M6 8h8M6 12h8"/><path class="dots" d="M2.5 4h.01M2.5 8h.01M2.5 12h.01"/></svg></button>
+      <button type="button" data-command="insertOrderedList" title="Numbered list" aria-label="Numbered list"><svg viewBox="0 0 16 16"><path d="M7 4h7M7 8h7M7 12h7M2 3l1-.6V6M1.8 10.4c.5-.9 2-.7 1.9.3 0 .6-1.9 1.9-1.9 2.3h2"/></svg></button>
+      <button type="button" class="link-open" title="Link" aria-label="Link" aria-expanded="false"><svg viewBox="0 0 16 16"><path d="M6.7 9.3a2.6 2.6 0 0 0 3.7 0l2.1-2.1a2.6 2.6 0 0 0-3.7-3.7l-.9.9M9.3 6.7a2.6 2.6 0 0 0-3.7 0L3.500 8.800a2.6 2.6 0 0 0 3.700 3.700l.9-.9"/></svg></button>
+    </div>
+    <div class="link-row" hidden>
+      <input class="link-input" inputmode="url" autocomplete="off" placeholder="https://…" aria-label="Link address">
+      <button type="button" class="link-apply">Apply</button>
+    </div>
+    <div class="editor-box rich" contenteditable="true" role="textbox" aria-multiline="true"></div>
+  </div>
+</template>
+
+<div id="menu" class="popover" popover role="menu"></div>
+<div id="reactions" class="popover" popover role="menu" aria-label="Reactions"></div>
+
+<div id="tip" role="tooltip" hidden></div>
+
+<div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
+</body>
+</html>

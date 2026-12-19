@@ -1,0 +1,13 @@
+{
+  "name": "team-tasks",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "TEST_USERS=1 ADMINS=${ADMINS:-Admin} node server.js",
+    "seed": "node seed.js"
+  }
+}

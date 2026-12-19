@@ -1,0 +1,1089 @@
+import { createEditor, richText } from './rich.js';
+import { createPopover, createSelect, createSuggestions, h } from './ui.js';
+
+const $ = (id) => document.getElementById(id);
+const list = $('list');
+const search = $('search');
+const dialog = $('dialog');
+const description = createEditor({ label: 'Description' });
+description.box.id = 'f-description';
+description.box.setAttribute('aria-required', 'true');
+$('description-editor').replaceWith(description.element);
+
+// The ids match the tab links (#todo) and the status values the server stores.
+const STATUSES = [
+  { id: 'todo', label: 'To-Do', empty: ['Nothing to do', 'Choose New task to add one.'] },
+  { id: 'needs-approval', label: 'Needs Approval', empty: ['Nothing waiting for approval', 'Claimed tasks that still need approval will appear here.'] },
+  { id: 'in-progress', label: 'In-Progress', empty: ['Nothing in progress', 'Claimed tasks appear here once they are marked In-Progress.'] },
+  { id: 'on-hold', label: 'On-Hold', empty: ['Nothing on hold', 'Tasks that are paused will appear here.'] },
+  { id: 'completed', label: 'Completed', empty: ['Nothing completed yet', 'Tasks you check off will appear here.'] },
+];
+
+// What each button says, and what the message says afterwards.
+const ACTIONS = {
+  claim: ['', 'You claimed'],
+  'take-over': ['Take Ownership', 'You took ownership of'],
+  unclaim: ['Unclaim', 'Moved to To-Do:'],
+  start: ['Mark In-Progress', 'Moved to In-Progress:'],
+  hold: ['Put On Hold', 'Put on hold:'],
+  resume: ['Resume', 'Resumed'],
+  approve: ['Mark Approved', 'Marked approved:'],
+  'remove-approval': ['Remove Approval', 'Approval removed from'],
+  complete: ['', 'Completed'],
+  reopen: ['Reopen', 'Reopened'],
+};
+
+const PRIORITIES = { high: 'High', medium: 'Medium', low: 'Low' }; // most urgent first
+const priorityOf = (task) => task.priority ?? 'medium'; // older tasks have none saved
+const priorityRank = (task) => Object.keys(PRIORITIES).indexOf(priorityOf(task));
+
+let tasks = null; // null until the first load succeeds
+let loadCount = 0;
+let editing = null; // the task being edited, or null when adding
+let confirmingDelete = null;
+const expanded = new Set();
+const discussing = new Set(); // tasks with their comments open
+const replying = new Set(); // comments with a reply box open
+const addingResource = new Set(); // tasks with the add-resource box open
+const composers = new Map(); // reused between renders, so nobody loses what they are typing
+const busy = new Set(); // tasks with an action on its way, so a double click counts once
+
+/* ---------- helpers ---------- */
+
+// Storage can be blocked by the browser; the app works without it.
+const remembered = {
+  get(key) { try { return localStorage.getItem(key) ?? ''; } catch { return ''; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* not remembered */ } },
+};
+
+async function api(method, path, body) {
+  let response;
+  try {
+    response = await fetch(path, {
+      method,
+      headers: { 'X-User': encodeURIComponent(me), ...(body && { 'Content-Type': 'application/json' }) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error("Can't reach the server. Check your connection and try again.");
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error ?? 'Something went wrong. Try again.');
+  return data;
+}
+
+// /as/maya makes this tab act as Maya. It is never remembered, so each tab can be someone else.
+const testUser = decode(location.pathname.match(/^\/as\/([^/]+)$/)?.[1] ?? '').trim().split(/\s+/)[0]
+  .replace(/^./u, (letter) => letter.toUpperCase());
+if (testUser) {
+  $('test-user').hidden = false;
+  $('test-user').querySelector('b').textContent = testUser;
+  document.title = `${testUser} - ${document.title}`;
+}
+
+let me = testUser || remembered.get('firstName');
+function setMe(name) {
+  if (testUser) return;
+  me = name.trim().split(/\s+/)[0];
+  remembered.set('firstName', me);
+  load(); // being an admin depends on the name
+  render();
+}
+let admin = false;
+const canManage = (task) => admin || isMe(task.createdBy);
+const needsApprovalNow = (task) => task.needsApproval && !task.approval;
+const canUnclaim = (task) => Boolean(task.claimedBy) && task.status !== 'completed' && (admin || isMe(task.claimedBy));
+const isMe = (name) => Boolean(me) && name?.toLowerCase() === me.toLowerCase();
+
+function notice(message) {
+  $('notice').textContent = message;
+  $('notice').hidden = !message;
+}
+
+const formatTime = (iso) =>
+  new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+/* ---------- links ---------- */
+
+function decode(value) {
+  try { return decodeURIComponent(value.replaceAll('+', ' ')); } catch { return value; }
+}
+
+function jiraId(href) {
+  const url = new URL(href);
+  const source = url.searchParams.get('selectedIssue') ?? url.pathname;
+  return source.match(/[a-z][a-z0-9_]*-\d+(?=\/?$)/i)?.[0].toUpperCase() ?? 'Jira';
+}
+
+// Wiki links usually end in the page title: /pages/12345/Release+checklist. For others, the site's
+// name says more than an ID would.
+function resourceTitle(href) {
+  const last = new URL(href).pathname.split('/').filter(Boolean).at(-1) ?? '';
+  return !last || /^\d+$/.test(last) || /\.action$/.test(last) ? new URL(href).hostname.replace(/^www\./, '') : decode(last);
+}
+
+const pill = (kind, label, href, id) =>
+  h('a', { className: `pill ${kind}`, href, target: '_blank', rel: 'noopener noreferrer', title: href, 'data-focus': `${kind}-${id}` }, label);
+
+/* ---------- list ---------- */
+
+function matches(task, words) {
+  const haystack = [
+    task.name, task.description, task.project, task.createdBy, task.claimedBy, task.jira, task.plan,
+    `${priorityOf(task)} priority`,
+    task.approval?.source,
+    ...(task.needsApproval ? [task.approval ? 'approved' : 'needs approval'] : []),
+    ...(task.jira ? [jiraId(task.jira)] : []),
+    ...(task.plan ? ['operation plan'] : []),
+    ...(task.comments ?? []).map(({ text }) => text),
+    ...task.resources.flatMap((href) => [href, resourceTitle(href)]),
+  ].join('\n').toLowerCase();
+  return words.every((word) => haystack.includes(word));
+}
+
+// One labelled part of an open task.
+const section = (title, ...content) => h('div', { className: 'section' }, h('h4', {}, title), h('div', {}, ...content));
+
+function taskDetails(task) {
+  const adding = addingResource.has(task.id);
+  return h('div', { className: 'details' },
+    task.description ? section('Description', task.descriptionHtml
+      ? h('div', { className: 'rich' }, richText(task.descriptionHtml))
+      : h('p', {}, task.description)) : null,
+    section('Resources', h('div', { className: 'pills' },
+      ...task.resources.map((href, i) => h('span', { className: 'resource' },
+        pill('resources', resourceTitle(href), href, `${task.id}-${i}`),
+        canManage(task) ? h('button', {
+          type: 'button',
+          className: 'remove',
+          title: 'Remove resource',
+          'aria-label': `Remove resource: ${resourceTitle(href)}`,
+          'data-focus': `remove-${i}-${task.id}`,
+          onclick: () => removeResource(task, href),
+        }) : null)),
+      h('button', {
+        type: 'button',
+        className: 'pill add',
+        title: adding ? 'Cancel' : 'Add a resource',
+        'aria-label': adding ? 'Cancel adding a resource' : 'Add a resource',
+        'aria-expanded': String(adding),
+        'data-focus': `add-resource-${task.id}`,
+        'data-resource': task.id,
+        onclick: () => toggleResourceForm(task.id),
+      })),
+    adding ? resourceForm(task) : null));
+}
+
+async function removeResource(task, url) {
+  const path = `/api/tasks/${task.id}/resources`;
+  try {
+    await api('DELETE', path, { url });
+    toast(`Removed “${resourceTitle(url)}”`, async () => {
+      try { await api('POST', path, { url }); await load(); } catch (error) { toast(error.message); }
+    });
+  } catch (error) {
+    toast(error.message);
+  }
+  await load();
+}
+
+function toggleResourceForm(id) {
+  const opening = !addingResource.delete(id);
+  if (opening) addingResource.add(id);
+  render();
+  if (opening) composers.get(`resource-${id}`).querySelector('input').focus();
+  else list.querySelector(`[data-focus="add-resource-${id}"]`)?.focus();
+}
+
+// Leaving the add-resource box closes it. Anything typed is still there if it is opened again.
+function closeResourceForms(target) {
+  if (!addingResource.size || target.closest?.('dialog, #toast')) return;
+  const keep = target.closest?.('[data-resource]')?.dataset.resource;
+  const before = addingResource.size;
+  for (const id of addingResource) if (id !== keep) addingResource.delete(id);
+  if (addingResource.size !== before) render();
+}
+addEventListener('click', (event) => closeResourceForms(event.target));
+addEventListener('keyup', (event) => event.key === 'Tab' && closeResourceForms(document.activeElement));
+
+function resourceForm(task) {
+  const key = `resource-${task.id}`;
+  if (composers.has(key)) return composers.get(key);
+
+  const box = h('input', {
+    inputMode: 'url',
+    autocomplete: 'off',
+    placeholder: 'https://…',
+    'aria-label': `Resource link for ${task.name}`,
+    'data-focus': key,
+    onkeydown: (event) => { if (event.key === 'Escape') toggleResourceForm(task.id); },
+  });
+  const submit = h('button', { type: 'submit' }, 'Add');
+  const form = h('form', {
+    className: 'resource-form',
+    'data-resource': task.id,
+    noValidate: true,
+    onsubmit: async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      if (!box.value.trim()) return box.focus();
+      if (!me && !(await askName('Who’s adding this?'))) return;
+      submit.disabled = true;
+      try {
+        await api('POST', `/api/tasks/${task.id}/resources`, { url: box.value });
+        box.value = '';
+        addingResource.delete(task.id);
+        await load();
+        render();
+      } catch (error) {
+        toast(error.message); // the link stays in the box
+      } finally {
+        submit.disabled = false;
+      }
+    },
+  }, box, submit);
+  composers.set(key, form);
+  return form;
+}
+
+/* ---------- timeline ---------- */
+
+// What each step of the progress bar is called.
+const STEPS = {
+  created: 'Created',
+  claimed: 'Claimed',
+  approved: 'Approved',
+  started: 'In-Progress',
+  held: 'On Hold',
+  completed: 'Completed',
+};
+
+// The steps that still stand. Going backwards removes the steps it undid, so a task that is
+// claimed and then unclaimed is back to just being created.
+function currentSteps(task) {
+  let early = []; // claims and approval, in the order they happened
+  let started = null;
+  let held = null;
+  let completed = null;
+  for (const event of task.history ?? []) {
+    switch (event.type) {
+      case 'claimed': early.push(event); break;
+      case 'unclaimed': early = early.filter(({ type }) => type !== 'claimed'); started = held = completed = null; break;
+      case 'approved': early.push(event); break;
+      case 'unapproved': early = early.filter(({ type }) => type !== 'approved'); break;
+      case 'started': started = event; held = completed = null; break;
+      case 'held': held = event; break;
+      case 'resumed': held = null; break;
+      case 'completed': completed = event; break;
+      case 'reopened': completed = null; break;
+    }
+  }
+  if (!task.approval) early = early.filter(({ type }) => type !== 'approved');
+  // Claiming used to start the work too, so older tasks have no separate start.
+  if (['todo', 'needs-approval'].includes(task.status)) started = held = completed = null;
+  else if (!started) {
+    const claim = early.findLast(({ type }) => type === 'claimed');
+    started = { type: 'started', by: claim?.by ?? task.claimedBy, at: claim?.at };
+  }
+  return [{ type: 'created', by: task.createdBy, at: task.createdAt }, ...early, started, held, completed].filter(Boolean);
+}
+
+// What the task is waiting for next. A completed task isn't waiting for anything.
+function nextStep(task) {
+  if (task.status === 'completed') return null;
+  if (!task.claimedBy) return needsApprovalNow(task) ? 'Needs Claimed and Approval' : 'Needs Claimed';
+  if (needsApprovalNow(task)) return 'Pending Approval';
+  return { todo: 'Pending Start', 'in-progress': 'Pending Completion', 'on-hold': 'Pending Resume' }[task.status];
+}
+
+// Details shown when pointing at something, or moving to it with the keyboard.
+const tip = $('tip');
+const tips = new WeakMap(); // element -> its lines, the first in bold
+let tipFor = null;
+
+function showTip(target) {
+  const element = target?.closest?.('[data-tip]') ?? null;
+  if (element === tipFor) return;
+  tipFor = element;
+  tip.hidden = !element;
+  if (!element) return;
+  const [title, ...lines] = tips.get(element);
+  tip.replaceChildren(h('b', {}, title), ...lines.map((line) => h('span', {}, line)));
+  const at = element.getBoundingClientRect();
+  const left = at.left + at.width / 2 - tip.offsetWidth / 2;
+  tip.style.left = `${Math.min(Math.max(8, left), innerWidth - tip.offsetWidth - 8)}px`;
+  const above = at.top - tip.offsetHeight - 6;
+  tip.style.top = `${above >= 8 ? above : at.bottom + 6}px`;
+}
+addEventListener('mouseover', (event) => showTip(event.target));
+addEventListener('focusin', (event) => showTip(event.target));
+addEventListener('focusout', () => showTip(null));
+addEventListener('scroll', () => showTip(null), { passive: true });
+addEventListener('keydown', (event) => event.key === 'Escape' && showTip(null));
+
+// The steps so far, the last one being where the task is now, and then the next one. Always on
+// one line: steps shrink to fit, so their names and details are in the tooltip.
+function timeline(task) {
+  const when = (at) => (at ? new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Time not recorded');
+  const done = currentSteps(task);
+  const next = nextStep(task);
+  const steps = [
+    ...done.map(({ type, by, at }, i) => ({
+      label: STEPS[type],
+      lines: [by ? `By ${by}` : null, when(at)].filter(Boolean),
+      current: i === done.length - 1,
+    })),
+    ...(next ? [{ label: next, lines: [], ahead: true }] : []),
+  ];
+
+  return h('ol', { className: steps.length > 10 ? 'timeline many' : 'timeline', 'aria-label': 'Progress' },
+    ...steps.map(({ label, lines, current, ahead }, i) => {
+      const step = h('li', {
+        className: ahead ? 'ahead' : '',
+        ...(current && { 'aria-current': 'step' }),
+        'aria-label': [label, ...lines].join(', '),
+        // Nothing has happened yet in the next step, so there is nothing more to say about it.
+        ...(!ahead && { tabIndex: 0, 'data-tip': '', 'data-focus': `step-${i}-${task.id}` }),
+      }, h('b', {}, label));
+      tips.set(step, [label, ...lines]);
+      return step;
+    }));
+}
+
+// The timeline, and the buttons for managing the task.
+function taskAbout(task) {
+  const confirming = confirmingDelete === task.id;
+  const buttons = [
+    canManage(task) && h('button', { type: 'button', 'data-focus': `edit-${task.id}`, onclick: () => openForm(task) }, 'Edit'),
+    canManage(task) && h('button', {
+      type: 'button',
+      className: confirming ? 'danger' : '',
+      'data-focus': `delete-${task.id}`,
+      onclick: () => (confirming ? remove(task) : (confirmingDelete = task.id, render())),
+    }, confirming ? 'Delete for everyone?' : 'Delete'),
+  ].filter(Boolean);
+  return h('div', { className: 'about' }, section('Progress',
+    timeline(task),
+    buttons.length ? h('div', { className: 'actions' }, ...buttons) : null));
+}
+
+function toggleExpanded(id) {
+  addingResource.delete(id);
+  if (!expanded.delete(id)) expanded.add(id);
+  confirmingDelete = null;
+  render();
+}
+
+const label = (kind, text) => h('span', { className: `pill ${kind}` }, text);
+
+/* ---------- status menu ---------- */
+
+function statusActions(task) {
+  const claim = [...(isMe(task.claimedBy) ? [] : ['take-over']), ...(canUnclaim(task) ? ['unclaim'] : [])];
+  const approval = !task.needsApproval ? [] : [task.approval ? 'remove-approval' : 'approve'];
+  switch (task.status) {
+    // Claiming is the button beside the title.
+    case 'todo': return [...(task.claimedBy ? ['start', ...claim] : []), ...approval];
+    case 'in-progress': return ['hold', ...claim, ...approval];
+    case 'needs-approval': return [...approval, ...claim];
+    case 'on-hold': return ['resume', ...claim, ...approval];
+    default: return ['reopen', ...approval];
+  }
+}
+
+const menu = $('menu');
+const statusMenu = createPopover(menu);
+
+const menuToggle = (task) => statusMenu.toggleButton(`menu-${task.id}`, {
+  className: 'icon more',
+  title: 'Change status',
+  'aria-label': `Change status: ${task.name}`,
+}, () => fillMenu(task));
+
+// Says whose claim is being removed, as an admin can also clear someone else's.
+const actionLabel = (task, action) =>
+  (action === 'unclaim' && !isMe(task.claimedBy) ? `Remove ${task.claimedBy}’s Claim` : ACTIONS[action][0]);
+
+function fillMenu(task) {
+  menu.replaceChildren(...statusActions(task).map((action) => h('button', {
+    type: 'button',
+    role: 'menuitem',
+    onclick: () => { statusMenu.close(); act(task, action); },
+  }, actionLabel(task, action))));
+}
+
+/* ---------- comments ---------- */
+
+function commentToggle(task) {
+  const count = (task.comments ?? []).filter((comment) => !comment.deletedAt).length;
+  return h('button', {
+    type: 'button',
+    className: 'icon comment-toggle',
+    title: 'Comments',
+    'aria-label': `Comments (${count}): ${task.name}`,
+    'aria-expanded': String(discussing.has(task.id)),
+    'data-focus': `comments-${task.id}`,
+    onclick: () => {
+      if (!discussing.delete(task.id)) discussing.add(task.id);
+      render();
+    },
+  }, count ? String(count) : '');
+}
+
+const EMOJIS = ['👍', '❤️', '😂', '🎉', '👀', '✅', '🙏', '🚀', '🤔', '👎'];
+const MAX_DEPTH = 4; // replies nested deeper than this line up with the ones above them
+const editingComments = new Set();
+let confirmingComment = null;
+const reactionPicker = createPopover($('reactions'));
+
+// Sends a change to a comment, then shows the result. Returns whether it worked.
+async function sendComment(method, path, body) {
+  if (!me && !(await askName('Who’s commenting?'))) return false;
+  try {
+    await api(method, `/api/tasks/${path}`, body);
+    await load();
+    render();
+    return true;
+  } catch (error) {
+    await load();
+    toast(error.message);
+    return false;
+  }
+}
+
+// A box for writing a comment, a reply or an edit. Kept until it is sent or cancelled.
+function writer({ key, label, button, value = {}, send }) {
+  if (composers.has(key)) return composers.get(key);
+  const editor = createEditor({ label, placeholder: label });
+  editor.set(value);
+  editor.box.dataset.focus = `write-${key}`;
+  editor.linkInput.dataset.focus = `link-${key}`;
+  editor.box.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+  const submit = h('button', { type: 'submit', className: 'primary' }, button);
+  let sending = false;
+  const update = () => { submit.disabled = sending || editor.isEmpty(); };
+  editor.box.addEventListener('input', update);
+  update();
+  editor.element.append(h('div', { className: 'send' }, submit));
+  const form = h('form', {
+    className: 'composer',
+    onsubmit: async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const text = editor.text();
+      if (!text) return editor.box.focus();
+      sending = true;
+      update();
+      await send({ text, html: editor.html() }, () => composers.delete(key)); // if it fails, the text stays in the box
+      sending = false;
+      update();
+    },
+  }, editor.element);
+  composers.set(key, form);
+  return form;
+}
+
+const focusWriter = (key) => composers.get(key)?.querySelector('.editor-box').focus();
+
+const commentWriter = (task, parent = null) => writer({
+  key: parent?.id ?? task.id,
+  label: parent ? `Reply to ${parent.by}` : 'Add a comment',
+  button: parent ? 'Reply' : 'Comment',
+  async send(content, done) {
+    if (!(await sendComment('POST', `${task.id}/comments`, { ...content, parentId: parent?.id }))) return;
+    done();
+    if (parent) replying.delete(parent.id);
+    render();
+    if (!parent) focusWriter(task.id);
+  },
+});
+
+const commentEditor = (task, comment) => writer({
+  key: `edit-${comment.id}`,
+  label: 'Edit comment',
+  button: 'Save',
+  value: comment,
+  async send(content, done) {
+    if (!(await sendComment('PATCH', `${task.id}/comments/${comment.id}`, content))) return;
+    done();
+    editingComments.delete(comment.id);
+    render();
+  },
+});
+
+const react = (task, comment, emoji) => sendComment('POST', `${task.id}/comments/${comment.id}/reactions`, { emoji });
+
+function commentActions(task, comment) {
+  const textButton = (action, label, name, onclick, className = 'text') =>
+    h('button', { type: 'button', className, 'aria-label': name, 'data-focus': `${action}-${comment.id}`, onclick }, label);
+  const replyOpen = replying.has(comment.id);
+  const editOpen = editingComments.has(comment.id);
+  const confirming = confirmingComment === comment.id;
+  const mine = admin || isMe(comment.by);
+
+  return h('div', { className: 'comment-actions' },
+    ...Object.entries(comment.reactions ?? {}).map(([emoji, people]) => h('button', {
+      type: 'button',
+      className: 'reaction',
+      title: people.join(', '),
+      'aria-label': `${emoji} ${people.length}: ${people.join(', ')}`,
+      'aria-pressed': String(people.some(isMe)),
+      'data-focus': `react-${emoji}-${comment.id}`,
+      onclick: () => react(task, comment, emoji),
+    }, emoji, h('span', {}, String(people.length)))),
+    reactionPicker.toggleButton(`react-${comment.id}`, {
+      className: 'reaction add-reaction',
+      title: 'Add a reaction',
+      'aria-label': `React to ${comment.by}’s comment`,
+    }, () => $('reactions').replaceChildren(...EMOJIS.map((emoji) => h('button', {
+      type: 'button',
+      role: 'menuitem',
+      onclick: () => { reactionPicker.close(); react(task, comment, emoji); },
+    }, emoji)))),
+    textButton('reply', replyOpen ? 'Cancel reply' : 'Reply', replyOpen ? 'Cancel reply' : `Reply to ${comment.by}`, () => {
+      if (!replying.delete(comment.id)) replying.add(comment.id);
+      render();
+      if (!replyOpen) focusWriter(comment.id);
+    }),
+    mine ? textButton('edit-comment', editOpen ? 'Cancel edit' : 'Edit', editOpen ? 'Cancel edit' : `Edit ${comment.by}’s comment`, () => {
+      composers.delete(`edit-${comment.id}`); // always starts from the saved text
+      if (!editingComments.delete(comment.id)) editingComments.add(comment.id);
+      render();
+      if (!editOpen) focusWriter(`edit-${comment.id}`);
+    }) : null,
+    mine ? textButton('delete-comment', confirming ? 'Delete comment?' : 'Delete', `${confirming ? 'Confirm deleting' : 'Delete'} ${comment.by}’s comment`, () => {
+      confirmingComment = confirming ? null : comment.id;
+      if (confirming) sendComment('DELETE', `${task.id}/comments/${comment.id}`);
+      else render();
+    }, confirming ? 'text sure' : 'text') : null);
+}
+
+// replyTo names the comment being answered where the lines alone can't show it.
+function commentBody(task, comment, replyTo = null) {
+  if (comment.deletedAt) return h('div', { className: 'comment deleted' }, 'Comment deleted');
+  const edited = comment.editedAt && `edited${comment.editedBy.toLowerCase() === comment.by.toLowerCase() ? '' : ` by ${comment.editedBy}`}`;
+  return h('div', { className: 'comment' },
+    h('div', { className: 'comment-head' },
+      h('b', {}, comment.by),
+      replyTo ? h('span', {}, `to ${replyTo.by}`) : null,
+      h('time', { dateTime: comment.createdAt }, formatTime(comment.createdAt)),
+      edited ? h('span', { title: new Date(comment.editedAt).toLocaleString() }, edited) : null),
+    editingComments.has(comment.id) ? commentEditor(task, comment) : comment.html ? h('div', { className: 'rich' }, richText(comment.html)) : h('p', {}, comment.text),
+    commentActions(task, comment));
+}
+
+// The replies to a comment, joined to it by lines, and the replies to those.
+function replies(task, parent, depth = 1) {
+  const to = (id) => task.comments.filter((comment) => comment.parentId === id);
+  const everyReply = (comment) => [comment, ...to(comment.id).flatMap(everyReply)];
+  const deepest = depth === MAX_DEPTH;
+  const rows = (deepest ? to(parent.id).flatMap(everyReply) : to(parent.id)).flatMap((comment) => {
+    const replyTo = deepest && comment.parentId !== parent.id ? task.comments.find(({ id }) => id === comment.parentId) : null;
+    return [
+      h('li', {}, commentBody(task, comment, replyTo), deepest ? null : replies(task, comment, depth + 1)),
+      ...(deepest && replying.has(comment.id) ? [h('li', {}, commentWriter(task, comment))] : []),
+    ];
+  });
+  if (replying.has(parent.id)) rows.push(h('li', {}, commentWriter(task, parent)));
+  return rows.length ? h('ul', { className: 'branches' }, ...rows) : null;
+}
+
+// Each conversation is its own box.
+const discussion = (task) => h('div', { className: 'comments' },
+  ...(task.comments ?? []).filter((comment) => !comment.parentId).map((root) =>
+    h('div', { className: 'thread' }, commentBody(task, root), replies(task, root))),
+  commentWriter(task));
+
+/* ---------- tasks ---------- */
+
+// Links to where the approval was given, if that was recorded.
+function approvalPill(task) {
+  if (!task.approval) return label('waiting', 'Needs Approval');
+  return task.approval.source
+    ? pill('approved', 'Approved', task.approval.source, task.id)
+    : label('approved', 'Approved');
+}
+
+function taskItem(task) {
+  const open = expanded.has(task.id);
+  const completed = task.status === 'completed';
+  // Only work that has been claimed and is under way can be checked off.
+  const checkable = completed || task.status === 'in-progress';
+  const owner = task.status === 'todo' && !task.claimedBy
+    ? h('button', {
+      type: 'button',
+      className: 'owner claim',
+      'aria-label': `Claim: ${task.name}`,
+      'data-focus': `claim-${task.id}`,
+      onclick: () => act(task, 'claim'),
+    }, 'CLAIM')
+    : h('span', {
+      className: `owner ${isMe(task.claimedBy) ? 'mine' : ''}`,
+      title: task.claimedBy ? `Claimed by ${task.claimedBy}` : 'Nobody claimed this',
+    }, (task.claimedBy || 'Unclaimed').toUpperCase());
+  const priority = priorityOf(task);
+  const toggle = (event) => {
+    if (!event.target.closest('a, .claim, .foot button')) toggleExpanded(task.id);
+  };
+
+  const check = checkable && h('label', { className: 'check' },
+    h('input', {
+      type: 'checkbox',
+      checked: completed,
+      'aria-label': `Completed: ${task.name}`,
+      'data-focus': `check-${task.id}`,
+      onchange: (event) => act(task, event.target.checked ? 'complete' : 'reopen'),
+    }));
+
+  const row = h('div', { className: 'row', onclick: toggle },
+    h('button', { type: 'button', className: 'title', 'aria-expanded': String(open), 'data-focus': `title-${task.id}` },
+      h('div', {}, h('b', {}, task.name),
+        h('span', { className: `pill ${priority}`, title: `${PRIORITIES[priority]} priority` }, PRIORITIES[priority])),
+      // Expanded tasks show the whole description below instead.
+      task.description && !open ? h('span', { className: 'summary' }, task.description) : null),
+    owner);
+
+  const foot = h('div', { className: 'foot', onclick: open ? null : toggle },
+    h('div', { className: 'pills' },
+      task.needsApproval
+        ? approvalPill(task)
+        : null,
+      label('project', task.project),
+      task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null,
+      task.plan ? pill('plan', 'Op plan', task.plan, task.id) : null,
+      // An open task lists the resources themselves.
+      !open && task.resources.length
+        ? h('span', { className: 'pill resources', role: 'img', title: 'Resources', 'aria-label': `Resources: ${task.resources.length}` }, String(task.resources.length))
+        : null),
+    h('div', { className: 'actions' }, commentToggle(task), statusActions(task).length ? menuToggle(task) : null));
+
+  return h('li', { className: ['task', open && 'open', checkable && 'checkable', completed && 'done', arrived === task.id && 'arrived'].filter(Boolean).join(' '), 'data-task': task.id },
+    h('div', { className: 'main' }, check || null, row, open ? taskDetails(task) : null, open ? section('Labels', foot) : foot),
+    open ? taskAbout(task) : null,
+    discussing.has(task.id) ? discussion(task) : null);
+}
+
+/* ---------- grouping and sorting ---------- */
+
+// Tasks saved before updates were recorded use the latest thing known to have happened.
+const updatedAt = (task) => task.updatedAt ?? [
+  task.createdAt, task.completedAt, ...(task.history ?? []).map(({ at }) => at), ...(task.comments ?? []).map((comment) => comment.createdAt),
+].filter(Boolean).sort().at(-1);
+
+// Newest first, except that priority puts the most urgent first and then the newest.
+const newest = (a, b) => (b.completedAt ?? b.createdAt).localeCompare(a.completedAt ?? a.createdAt);
+const SORTS = {
+  priority: (a, b) => priorityRank(a) - priorityRank(b) || newest(a, b),
+  updated: (a, b) => updatedAt(b).localeCompare(updatedAt(a)),
+  created: (a, b) => b.createdAt.localeCompare(a.createdAt),
+};
+
+// Each returns the name of a task's group, or '' for the group at the end.
+const GROUPS = {
+  project: { of: (task) => task.project },
+  priority: { of: (task) => PRIORITIES[priorityOf(task)], order: Object.values(PRIORITIES) },
+  claimed: { of: (task) => (task.claimedBy ?? '').toUpperCase(), rest: 'Unclaimed' },
+  ticket: { of: (task) => (task.jira ? jiraId(task.jira) : ''), rest: 'No ticket' },
+};
+
+const taskList = (items) => h('ul', {}, ...items.sort(SORTS[$('sort').value]).map(taskItem));
+
+function groupedTasks(items) {
+  const group = GROUPS[$('group').value];
+  if (!group) return [taskList(items)]; // not grouped, or by status, which render() takes care of
+  const groups = new Map();
+  for (const task of items) {
+    const name = group.of(task);
+    groups.set(name, [...(groups.get(name) ?? []), task]);
+  }
+  const compare = (a, b) => (!a - !b)
+    || (group.order ? group.order.indexOf(a) - group.order.indexOf(b) : a.localeCompare(b, undefined, { numeric: true }));
+  return [...groups.keys()].sort(compare).flatMap((name) => [
+    h('h3', {}, name || group.rest, h('span', {}, String(groups.get(name).length))),
+    taskList(groups.get(name)),
+  ]);
+}
+
+const empty = (title, hint) => h('div', { className: 'empty' }, h('b', {}, title), hint);
+
+function render() {
+  if (!tasks) return;
+  // Read first: building the new list moves open comment boxes, which drops their focus.
+  const active = list.contains(document.activeElement) ? document.activeElement : null;
+  const focusKey = active?.dataset.focus;
+  const selection = active?.selectionStart != null ? [active.selectionStart, active.selectionEnd] : null; // text boxes only
+  const { anchorNode, anchorOffset, focusNode, focusOffset } = getSelection(); // the same for formatted text
+
+  const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const searching = words.length > 0;
+  // Searching and grouping by status both look across every tab.
+  const everywhere = searching || $('group').value === 'status';
+  const found = searching ? tasks.filter((task) => matches(task, words)) : tasks;
+  const current = STATUSES.find(({ id }) => location.hash === `#${id}`) ?? STATUSES[0];
+  const sections = STATUSES.map((status) => ({ ...status, items: found.filter((task) => task.status === status.id) }));
+
+  for (const { id, items } of sections) {
+    const tab = $(`tab-${id}`);
+    tab.querySelector('span').textContent = items.length;
+    if (id === current.id && !everywhere) {
+      if (!tab.hasAttribute('aria-current')) tab.scrollIntoView({ block: 'nearest', inline: 'center' });
+      tab.setAttribute('aria-current', 'page');
+    }
+    else tab.removeAttribute('aria-current');
+  }
+
+  let content;
+  if (everywhere) {
+    content = sections
+      .filter(({ items }) => items.length)
+      .map(({ label, items }) => h('section', {}, h('h2', {}, label, h('span', {}, String(items.length))), ...groupedTasks(items)));
+    if (!content.length) {
+      content = [searching ? empty('No matching tasks', 'Try a name, project, person or ticket ID.') : empty(...STATUSES[0].empty)];
+    }
+  } else {
+    const { items, empty: message } = sections.find(({ id }) => id === current.id);
+    content = items.length ? groupedTasks(items) : [empty(...message)];
+  }
+
+  list.replaceChildren(...content);
+  if (tipFor && !tipFor.isConnected) showTip(null);
+  // An open menu follows live changes to its task, such as someone else claiming it first.
+  const menuTask = tasks.find(({ id }) => statusMenu.key() === `menu-${id}`);
+  if (menuTask && list.querySelector(`[data-focus="menu-${menuTask.id}"]`)) {
+    const inMenu = menu.contains(document.activeElement);
+    fillMenu(menuTask);
+    if (inMenu) menu.firstChild.focus({ preventScroll: true });
+  } else statusMenu.close();
+  if (!list.querySelector(`[data-focus="${reactionPicker.key()}"]`)) reactionPicker.close();
+  if (focusKey) {
+    const target = list.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`);
+    target?.focus({ preventScroll: true });
+    if (selection) target?.setSelectionRange(...selection);
+    else if (target?.isContentEditable && target.contains(anchorNode)) {
+      getSelection().setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
+    }
+  }
+}
+
+/* ---------- data ---------- */
+
+async function load() {
+  const current = ++loadCount;
+  try {
+    const data = await api('GET', '/api/tasks');
+    if (current !== loadCount) return; // a newer load is on its way
+    const changed = data.admin !== admin || JSON.stringify(data.tasks) !== JSON.stringify(tasks);
+    admin = data.admin;
+    tasks = data.tasks;
+    $('f-jira').placeholder = data.jiraIds ? 'ABC-123 or a full link' : 'https://…/browse/ABC-123';
+    notice('');
+    if (changed) render();
+  } catch (error) {
+    if (current === loadCount) notice(error.message);
+  }
+}
+
+let toastTimer;
+function toast(message, undo) {
+  clearTimeout(toastTimer);
+  $('toast').querySelector('span').textContent = message;
+  $('toast').querySelector('button').hidden = !undo;
+  $('toast').querySelector('button').onclick = () => { $('toast').hidden = true; undo(); };
+  $('toast').hidden = false;
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 6000);
+}
+
+// Opens a dialog. Resolves to the value it closes with, or '' if the person cancels.
+function ask(dialog) {
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true });
+  });
+}
+
+function askApproved(task) {
+  $('approve').querySelector('.hint b').textContent = task.name;
+  return ask($('approve'));
+}
+$('approve').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (button) $('approve').close(button.value);
+});
+
+// Resolves to the link, '' if there isn't one, or null if the person cancels.
+async function askSource(task) {
+  $('source-form').reset();
+  $('source-error').textContent = '';
+  $('source').querySelector('.hint b').textContent = task.name;
+  return (await ask($('source'))) ? $('source-link').value.trim() : null;
+}
+$('source-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const link = $('source-link').value.trim();
+  if (link && !(URL.canParse(link) && /^https?:$/.test(new URL(link).protocol))) {
+    $('source-error').textContent = 'Use a full link starting with https://, or leave it empty.';
+    return $('source-link').focus();
+  }
+  $('source').close('done');
+});
+$('source-cancel').addEventListener('click', () => $('source').close(''));
+
+let arrived = null; // a task that was just moved, highlighted for a moment
+
+// Goes to wherever a task is now listed, so whoever moved it doesn't lose sight of it.
+function follow(task) {
+  arrived = task.id;
+  setTimeout(() => { if (arrived === task.id) arrived = null; }, 1500);
+  // Searching and grouping by status already show every status.
+  if (!search.value.trim() && $('group').value !== 'status') location.hash = `#${task.status}`;
+  render();
+  const card = list.querySelector(`[data-task="${task.id}"]`);
+  if (!card) return;
+  card.querySelector('.title').focus({ preventScroll: true });
+  card.scrollIntoView({
+    block: card.offsetHeight < innerHeight ? 'center' : 'start',
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+  });
+}
+
+async function act(task, action, version) {
+  if (busy.has(task.id)) return;
+  busy.add(task.id);
+  try {
+    if (!me && !(await askName('Who’s making this change?'))) return render(); // resets the checkbox
+    let approved;
+    if (action === 'claim' && needsApprovalNow(task)) {
+      const answer = await askApproved(task);
+      if (!answer) return;
+      approved = answer === 'yes';
+    }
+    let source;
+    if (action === 'approve' || approved) {
+      source = await askSource(task);
+      if (source === null) return;
+    }
+    // Where it is now, not where it was drawn: an undo starts from the new spot. Read before
+    // sending, because the live update can arrive ahead of the reply.
+    const before = tasks.find(({ id }) => id === task.id)?.status;
+    const moved = await api('POST', `/api/tasks/${task.id}/actions`, { action, approved, source, version });
+    if (action !== 'undo') toast(`${ACTIONS[action][1]} “${task.name}”`, () => act(task, 'undo', moved.version));
+    tasks = tasks.map((item) => (item.id === moved.id ? moved : item));
+    if (moved.status === before) render();
+    else follow(moved);
+    await load();
+  } catch (error) {
+    // Someone may have got there first, so show the task as it is now.
+    await load();
+    render();
+    toast(error.message);
+  } finally {
+    busy.delete(task.id);
+  }
+}
+
+async function remove(task) {
+  confirmingDelete = null;
+  try {
+    await api('DELETE', `/api/tasks/${task.id}`);
+    await load();
+  } catch (error) {
+    await load();
+    render();
+    toast(error.message);
+  }
+}
+
+/* ---------- name ---------- */
+
+// Resolves to the name, or '' if the person cancels.
+function askName(title) {
+  $('who-title').textContent = title;
+  $('who-name').value = me;
+  const answer = ask($('who'));
+  $('who-name').select();
+  return answer;
+}
+
+$('who-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const name = $('who-name').value.trim();
+  if (!name) return $('who-name').focus();
+  setMe(name);
+  $('who').close(me);
+});
+$('who-cancel').addEventListener('click', () => $('who').close(''));
+
+/* ---------- form ---------- */
+
+function resetForm() {
+  $('form').reset();
+  description.set();
+}
+
+// What is in the form, to keep as a draft and to tell whether anything was changed.
+const FIELDS = ['f-name', 'f-project', 'f-priority', 'f-approval', 'f-jira', 'f-plan', 'f-resources'];
+const formState = () => JSON.stringify([...FIELDS.map((id) => $(id).value), description.html()]);
+const blankForm = formState();
+const draftKey = testUser ? `draft-${testUser.toLowerCase()}` : 'draft';
+let openedWith = blankForm;
+
+// A new task that isn't finished is kept in this browser until it is added or cleared.
+function saveDraft() {
+  if (editing) return;
+  const state = formState();
+  remembered.set(draftKey, state === blankForm ? '' : state);
+}
+
+function restoreDraft() {
+  try {
+    const values = JSON.parse(remembered.get(draftKey));
+    FIELDS.forEach((id, i) => { $(id).value = values[i]; });
+    description.set({ html: values[FIELDS.length] });
+  } catch { /* no draft */ }
+}
+
+function openForm(task = null) {
+  resetForm();
+  editing = task;
+  $('dialog-title').textContent = task ? 'Edit task' : 'New task';
+  $('submit').textContent = task ? 'Save changes' : 'Add task';
+  $('clear').hidden = Boolean(task);
+  $('form-error').textContent = '';
+
+  if (task) {
+    $('f-name').value = task.name;
+    description.set({ html: task.descriptionHtml, text: task.description });
+    $('f-project').value = task.project;
+    $('f-priority').value = priorityOf(task);
+    $('f-approval').value = task.needsApproval ? 'yes' : 'no';
+    $('f-jira').value = task.jira;
+    $('f-plan').value = task.plan;
+    $('f-resources').value = task.resources.join('\n');
+  } else restoreDraft();
+  openedWith = formState();
+
+  dialog.showModal();
+  $('f-name').focus();
+}
+
+for (const type of ['input', 'change']) $('form').addEventListener(type, saveDraft);
+dialog.addEventListener('close', saveDraft);
+
+$('clear').addEventListener('click', () => {
+  resetForm();
+  $('form-error').textContent = '';
+  saveDraft();
+  $('f-name').focus();
+});
+
+// Clicking outside the window closes it. The press has to start outside too, so selecting text
+// and letting go outside doesn't count, and neither does closing an open dropdown.
+let pressedOutside = false;
+const isOutside = ({ target, clientX, clientY }) => {
+  const box = dialog.getBoundingClientRect();
+  return target === dialog && (clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom);
+};
+dialog.addEventListener('pointerdown', (event) => {
+  pressedOutside = isOutside(event) && !dialog.querySelector('.options:popover-open');
+});
+dialog.addEventListener('click', (event) => {
+  if (!pressedOutside || !isOutside(event)) return;
+  // Edits have no draft, so they aren't thrown away by a stray click.
+  if (editing && formState() !== openedWith) {
+    $('form-error').textContent = 'You have unsaved changes. Save them, or choose Cancel to discard them.';
+    return;
+  }
+  dialog.close();
+});
+
+$('form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const body = {
+    name: $('f-name').value,
+    description: description.text(),
+    descriptionHtml: description.html(),
+    project: $('f-project').value,
+    priority: $('f-priority').value,
+    needsApproval: $('f-approval').value === 'yes',
+    jira: $('f-jira').value,
+    plan: $('f-plan').value,
+    resources: $('f-resources').value.split(/\s+/).filter(Boolean),
+  };
+  // Priority and approval always have a value, so only these can be missing.
+  const missing = [
+    [!body.name.trim(), $('f-name'), 'Add a task title.'],
+    [!body.description, description.box, 'Add a description.'],
+    [!body.project, $('f-project'), 'Add a project.'],
+  ].find(([empty]) => empty);
+  if (missing) {
+    $('form-error').textContent = missing[2];
+    return missing[1].focus();
+  }
+  if (!me && !(await askName('Who’s adding this task?'))) return;
+
+  $('form-error').textContent = '';
+  $('submit').disabled = true;
+  try {
+    if (editing) {
+      await api('PATCH', `/api/tasks/${editing.id}`, body);
+    } else {
+      await api('POST', '/api/tasks', body);
+      search.value = '';
+      location.hash = '#todo';
+    }
+    resetForm();
+    dialog.close();
+    await load();
+  } catch (error) {
+    $('form-error').textContent = error.message;
+  } finally {
+    $('submit').disabled = false;
+  }
+});
+
+/* ---------- start ---------- */
+
+$('new').addEventListener('click', () => openForm());
+$('cancel').addEventListener('click', () => dialog.close());
+search.addEventListener('input', render);
+$('f-project').addEventListener('input', ({ target }) => {
+  // Projects are stored in capitals without spaces, so show that while typing.
+  const tidy = (value) => value.replace(/\s+/g, '').toUpperCase();
+  if (target.value === tidy(target.value)) return;
+  const caret = tidy(target.value.slice(0, target.selectionStart)).length;
+  target.value = tidy(target.value);
+  target.setSelectionRange(caret, caret);
+});
+addEventListener('hashchange', render);
+for (const { id } of STATUSES) {
+  // Choosing a tab leaves the views that look across all of them, even if that tab was already open.
+  $(`tab-${id}`).addEventListener('click', () => {
+    search.value = '';
+    if ($('group').value === 'status') choose('group', 'none');
+    render();
+  });
+}
+
+// The grouping and sorting are remembered in this browser.
+function choose(id, value) {
+  if ([...$(id).options].some((option) => option.value === value)) $(id).value = value;
+  remembered.set(id, $(id).value);
+}
+for (const id of ['group', 'sort', 'f-priority', 'f-approval']) createSelect($(id));
+createSuggestions($('f-project'), () => [...new Set((tasks ?? []).map(({ project }) => project))].sort());
+
+for (const id of ['group', 'sort']) {
+  choose(id, remembered.get(id));
+  $(id).addEventListener('change', () => { choose(id, $(id).value); render(); });
+}
+
+load();
+const events = new EventSource('/api/events');
+events.onmessage = load; // someone changed a task
+events.onopen = load; // also catches up after a dropped connection

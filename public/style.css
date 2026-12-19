@@ -86,8 +86,9 @@ textarea { display: block; resize: vertical; }
 .view .select span { color: var(--soft); }
 
 /* Tabs */
-.bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 20px 0 28px; border-bottom: 1px solid var(--line); }
-.bar button { flex: none; margin-bottom: 8px; }
+/* The button moves above the tabs if they don't fit beside it. The rows are reversed, so the start is the bottom. */
+.bar { display: flex; flex-wrap: wrap-reverse; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 20px 0 28px; border-bottom: 1px solid var(--line); }
+.bar button { flex: none; margin: 0 0 8px auto; }
 nav { display: flex; gap: 22px; }
 nav a {
   flex: none;
@@ -473,9 +474,8 @@ main:has(.columns) { max-width: 1320px; }
 .fold::before { content: ""; width: 7px; height: 7px; margin: 0 14px 0 2px; border: solid var(--soft); border-width: 0 2px 2px 0; rotate: -45deg; }
 .fold[aria-expanded="true"]::before { rotate: 45deg; }
 
-/* Five tabs and the button no longer fit on one row */
+/* The tabs scroll sideways if they don't fit even on a row of their own */
 @media (max-width: 860px) {
-  .bar { flex-wrap: wrap-reverse; justify-content: flex-end; }
   nav { width: 100%; overflow-x: auto; scrollbar-width: none; }
   nav a { margin-bottom: 0; }
 }

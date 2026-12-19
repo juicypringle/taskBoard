@@ -761,10 +761,11 @@ function render() {
   const current = STATUSES.find(({ id }) => location.hash === `#${id}`) ?? STATUSES[0];
   const sections = STATUSES.map((status) => ({ ...status, items: found.filter((task) => task.status === status.id) }));
 
-  for (const { id, items } of sections) {
+  const chosen = searching ? '' : everywhere ? 'all' : current.id;
+  for (const { id, items } of [{ id: 'all', items: found }, ...sections]) {
     const tab = $(`tab-${id}`);
     tab.querySelector('span').textContent = `(${items.length})`;
-    if (id === current.id && !everywhere) {
+    if (id === chosen) {
       if (!tab.hasAttribute('aria-current')) tab.scrollIntoView({ block: 'nearest', inline: 'center' });
       tab.setAttribute('aria-current', 'page');
     }
@@ -1091,6 +1092,11 @@ $('f-project').addEventListener('input', ({ target }) => {
   target.setSelectionRange(caret, caret);
 });
 addEventListener('hashchange', render);
+$('tab-all').addEventListener('click', () => {
+  search.value = '';
+  choose('group', 'status');
+  render();
+});
 for (const { id } of STATUSES) {
   // Choosing a tab leaves the views that look across all of them, even if that tab was already open.
   $(`tab-${id}`).addEventListener('click', () => {

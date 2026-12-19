@@ -1,0 +1,28 @@
+{
+  "id": "sample-11",
+  "name": "Renew the analytics contract",
+  "description": "Finance has the quote and needs to approve the new price.",
+  "descriptionHtml": "",
+  "project": "REPORTS",
+  "priority": "medium",
+  "needsApproval": true,
+  "jira": "",
+  "plan": "",
+  "resources": [],
+  "status": "needs-approval",
+  "claimedBy": "Ana",
+  "approval": null,
+  "comments": [],
+  "history": [
+    {
+      "type": "claimed",
+      "by": "Ana",
+      "at": null
+    }
+  ],
+  "createdBy": "Maya",
+  "createdAt": "2026-12-17T09:55:08.444Z",
+  "updatedAt": "2026-12-19T08:54:46.969Z",
+  "completedAt": null,
+  "version": 3
+}

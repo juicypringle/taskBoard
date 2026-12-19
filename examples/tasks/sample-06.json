@@ -1,0 +1,28 @@
+{
+  "id": "sample-06",
+  "name": "Fix timezone shown on invoices",
+  "description": "Invoices show UTC instead of the customer’s local time.",
+  "descriptionHtml": "",
+  "project": "BILLING",
+  "priority": "medium",
+  "needsApproval": true,
+  "jira": "https://jira.example.com/browse/CIV-149",
+  "plan": "",
+  "resources": [],
+  "status": "needs-approval",
+  "claimedBy": "Maya",
+  "approval": null,
+  "comments": [],
+  "history": [
+    {
+      "type": "claimed",
+      "by": "Maya",
+      "at": null
+    }
+  ],
+  "createdBy": "Ana",
+  "createdAt": "2026-12-18T02:55:08.443Z",
+  "updatedAt": "2026-12-19T08:54:46.966Z",
+  "completedAt": null,
+  "version": 3
+}

@@ -1,0 +1,42 @@
+{
+  "id": "sample-12",
+  "name": "Patch the login servers",
+  "description": "",
+  "descriptionHtml": "",
+  "project": "SECURITY",
+  "priority": "high",
+  "needsApproval": true,
+  "jira": "https://jira.example.com/browse/CIV-125",
+  "plan": "https://ops.example.com/plans/72",
+  "resources": [],
+  "status": "completed",
+  "claimedBy": "Maya",
+  "approval": {
+    "by": "Sam",
+    "at": "2026-12-17T06:55:08.444Z",
+    "source": ""
+  },
+  "comments": [],
+  "history": [
+    {
+      "type": "claimed",
+      "by": "Maya",
+      "at": null
+    },
+    {
+      "type": "approved",
+      "by": "Sam",
+      "at": "2026-12-17T06:55:08.444Z"
+    },
+    {
+      "type": "completed",
+      "by": "Maya",
+      "at": "2026-12-18T10:55:08.444Z"
+    }
+  ],
+  "createdBy": "Sam",
+  "createdAt": "2026-12-15T02:55:08.444Z",
+  "updatedAt": "2026-12-18T10:55:08.444Z",
+  "completedAt": "2026-12-18T10:55:08.444Z",
+  "version": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "05d66fd9-8c23-4dde-b901-12a59219aa17",
+  "name": "task1",
+  "description": "this is a very long task desc since I am trying to see if it gets cut off as it supposed to. this is a very this lis ao vnegr yt alsokn gdthis  iets asa csv kes ridyne cslthis ecois   naIs g iv anetmcrathis  eysits   kar Ilv y oedianrenmgysg   c ttl traosoysni ikgnsn  cegdtee ea  tssIiock f   a ssdmieie tenst  ccrgie yef sit Iinsi ng tac c metug  otetI  tr sosyaef imefcn   ugtiat rfs ty  ooiiif nttfsg   e gsaeteus otp i spifs ot ecs ieuest tdu i  pgfotpe footif.sst  e  adcgs ue tttio st.o   fcsfuu tpa psoo fsifet d a sstu opi.pt o sseudp ptoos.e d to. this is a very long task desc since I am trying to see if it gets cut off as it supposed to.",
+  "descriptionHtml": "",
+  "project": "PIZZAFREELO123",
+  "priority": "medium",
+  "needsApproval": false,
+  "jira": "https://jira.com/ABC-1234",
+  "plan": "https://link.op.plan/1023123",
+  "resources": [],
+  "status": "todo",
+  "claimedBy": "",
+  "approval": null,
+  "comments": [
+    {
+      "id": "68e3f518-a105-44b9-b828-fb2d083cdbbb",
+      "parentId": null,
+      "by": "Cam",
+      "text": "comment",
+      "html": "",
+      "reactions": {},
+      "createdAt": "2026-12-19T06:23:06.651Z"
+    },
+    {
+      "id": "e710a980-16f8-40c3-a9dc-8a9c251d0771",
+      "parentId": "68e3f518-a105-44b9-b828-fb2d083cdbbb",
+      "by": "Cam",
+      "text": "reply to cam's comment",
+      "html": "",
+      "reactions": {},
+      "createdAt": "2026-12-19T06:23:38.580Z"
+    },
+    {
+      "id": "2c3d5249-a63d-4a3a-9c6d-a2b32a7901bf",
+      "parentId": null,
+      "by": "Cam",
+      "text": "this is another comment",
+      "html": "",
+      "reactions": {},
+      "createdAt": "2026-12-19T06:23:48.772Z"
+    }
+  ],
+  "history": [],
+  "createdBy": "Cam",
+  "createdAt": "2026-12-19T06:01:31.873Z",
+  "updatedAt": "2026-12-19T06:23:48.772Z",
+  "completedAt": null,
+  "version": 17
+}

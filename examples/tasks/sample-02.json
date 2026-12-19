@@ -1,0 +1,22 @@
+{
+  "id": "sample-02",
+  "name": "Order replacement badge readers",
+  "description": "",
+  "descriptionHtml": "",
+  "project": "FACILITIES",
+  "priority": "low",
+  "needsApproval": true,
+  "jira": "",
+  "plan": "",
+  "resources": [],
+  "status": "todo",
+  "claimedBy": "",
+  "approval": null,
+  "comments": [],
+  "history": [],
+  "createdBy": "Ana",
+  "createdAt": "2026-12-16T08:55:08.442Z",
+  "updatedAt": "2026-12-16T08:55:08.442Z",
+  "completedAt": null,
+  "version": 5
+}

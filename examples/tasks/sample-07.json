@@ -1,0 +1,37 @@
+{
+  "id": "sample-07",
+  "name": "Clean up unused feature flags",
+  "description": "",
+  "descriptionHtml": "",
+  "project": "WEB",
+  "priority": "low",
+  "needsApproval": true,
+  "jira": "",
+  "plan": "",
+  "resources": [],
+  "status": "in-progress",
+  "claimedBy": "Ana",
+  "approval": {
+    "by": "Maya",
+    "at": "2026-12-19T07:16:23.396Z",
+    "source": ""
+  },
+  "comments": [],
+  "history": [
+    {
+      "type": "claimed",
+      "by": "Ana",
+      "at": null
+    },
+    {
+      "type": "approved",
+      "by": "Maya",
+      "at": "2026-12-19T07:16:23.396Z"
+    }
+  ],
+  "createdBy": "Ana",
+  "createdAt": "2026-12-15T12:55:08.443Z",
+  "updatedAt": "2026-12-19T07:16:23.396Z",
+  "completedAt": null,
+  "version": 2
+}

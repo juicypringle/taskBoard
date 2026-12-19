@@ -1,0 +1,69 @@
+{
+  "id": "sample-05",
+  "name": "Upgrade the staging database",
+  "description": "Move staging to the new major version, then run the full regression suite against it.",
+  "descriptionHtml": "",
+  "project": "INFRA",
+  "priority": "high",
+  "needsApproval": true,
+  "jira": "https://jira.example.com/browse/CIV-131",
+  "plan": "https://ops.example.com/plans/81",
+  "resources": [
+    "https://link.com/"
+  ],
+  "status": "todo",
+  "claimedBy": "",
+  "approval": {
+    "by": "Maya",
+    "at": "2026-12-19T08:42:18.269Z",
+    "source": ""
+  },
+  "comments": [
+    {
+      "id": "sample-05-c1",
+      "parentId": null,
+      "by": "Sam",
+      "text": "Backup is done, starting the upgrade now.",
+      "html": "",
+      "reactions": {},
+      "createdAt": "2026-12-19T01:55:08.443Z"
+    }
+  ],
+  "history": [
+    {
+      "type": "claimed",
+      "by": "Sam",
+      "at": null
+    },
+    {
+      "type": "unclaimed",
+      "by": "Maya",
+      "at": "2026-12-19T08:42:03.355Z"
+    },
+    {
+      "type": "approved",
+      "by": "Maya",
+      "at": "2026-12-19T08:42:18.269Z"
+    },
+    {
+      "type": "claimed",
+      "by": "Maya",
+      "at": "2026-12-19T08:42:24.208Z"
+    },
+    {
+      "type": "started",
+      "by": "Maya",
+      "at": "2026-12-19T08:42:57.966Z"
+    },
+    {
+      "type": "unclaimed",
+      "by": "Maya",
+      "at": "2026-12-19T08:43:29.194Z"
+    }
+  ],
+  "createdBy": "Maya",
+  "createdAt": "2026-12-17T04:55:08.443Z",
+  "updatedAt": "2026-12-19T08:46:45.047Z",
+  "completedAt": null,
+  "version": 9
+}

@@ -1,0 +1,24 @@
+{
+  "id": "sample-03",
+  "name": "Write onboarding notes for new starters",
+  "description": "Cover accounts, access requests and who to ask for what.",
+  "descriptionHtml": "",
+  "project": "DOCS",
+  "priority": "medium",
+  "needsApproval": false,
+  "jira": "",
+  "plan": "",
+  "resources": [
+    "https://wiki.example.com/spaces/CIV/pages/1310/Onboarding+checklist"
+  ],
+  "status": "todo",
+  "claimedBy": "",
+  "approval": null,
+  "comments": [],
+  "history": [],
+  "createdBy": "Sam",
+  "createdAt": "2026-12-18T00:55:08.442Z",
+  "updatedAt": "2026-12-18T00:55:08.442Z",
+  "completedAt": null,
+  "version": 1
+}

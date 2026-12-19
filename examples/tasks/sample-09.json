@@ -1,0 +1,43 @@
+{
+  "id": "sample-09",
+  "name": "Refresh the help centre screenshots",
+  "description": "Waiting for the new navigation to ship.",
+  "descriptionHtml": "",
+  "project": "DOCS",
+  "priority": "low",
+  "needsApproval": true,
+  "jira": "",
+  "plan": "",
+  "resources": [],
+  "status": "needs-approval",
+  "claimedBy": "Sam",
+  "approval": null,
+  "comments": [],
+  "history": [
+    {
+      "type": "claimed",
+      "by": "Sam",
+      "at": null
+    },
+    {
+      "type": "held",
+      "by": "Sam",
+      "at": null
+    },
+    {
+      "type": "approved",
+      "by": "Ana",
+      "at": "2026-12-19T07:16:23.398Z"
+    },
+    {
+      "type": "unapproved",
+      "by": "Maya",
+      "at": "2026-12-19T09:00:40.369Z"
+    }
+  ],
+  "createdBy": "Maya",
+  "createdAt": "2026-12-16T03:55:08.444Z",
+  "updatedAt": "2026-12-19T09:00:40.369Z",
+  "completedAt": null,
+  "version": 3
+}

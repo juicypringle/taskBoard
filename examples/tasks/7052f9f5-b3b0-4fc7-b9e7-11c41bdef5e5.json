@@ -1,0 +1,22 @@
+{
+  "id": "7052f9f5-b3b0-4fc7-b9e7-11c41bdef5e5",
+  "name": "another task that is less important",
+  "description": "juicypringle juicypringle juicypringle juicypringle juicypringle juicypringle juicypringle juicypringle juicypringle juicypringle juicypringle juicypringle juicypringle juicypringle juicypringle juicypringle",
+  "descriptionHtml": "",
+  "project": "PIZZARANT",
+  "priority": "medium",
+  "needsApproval": false,
+  "jira": "https://jira.com/sd-23123",
+  "plan": "",
+  "resources": [],
+  "status": "todo",
+  "claimedBy": "",
+  "approval": null,
+  "comments": [],
+  "history": [],
+  "createdBy": "Cam",
+  "createdAt": "2026-12-19T06:25:34.719Z",
+  "updatedAt": "2026-12-19T06:25:34.719Z",
+  "completedAt": null,
+  "version": 4
+}

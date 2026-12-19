@@ -1,0 +1,88 @@
+{
+  "id": "sample-08",
+  "name": "Migrate file storage to the new region",
+  "description": "Paused until the network team finishes the new connection.",
+  "descriptionHtml": "",
+  "project": "INFRA",
+  "priority": "high",
+  "needsApproval": true,
+  "jira": "",
+  "plan": "https://ops.example.com/plans/76",
+  "resources": [
+    "https://wiki.example.com/spaces/CIV/pages/1188/Region+migration+plan"
+  ],
+  "status": "todo",
+  "claimedBy": "Maya",
+  "approval": {
+    "by": "Maya",
+    "at": "2026-12-19T08:59:01.480Z",
+    "source": ""
+  },
+  "comments": [
+    {
+      "id": "sample-08-c1",
+      "parentId": null,
+      "by": "Maya",
+      "text": "Network team expects to finish next week.",
+      "html": "",
+      "reactions": {},
+      "createdAt": "2026-12-17T14:55:08.444Z"
+    },
+    {
+      "id": "sample-08-c2",
+      "parentId": "sample-08-c1",
+      "by": "Sam",
+      "text": "I’ll check in with them on Monday.",
+      "html": "",
+      "reactions": {},
+      "createdAt": "2026-12-17T16:55:08.444Z"
+    }
+  ],
+  "history": [
+    {
+      "type": "claimed",
+      "by": "Maya",
+      "at": null
+    },
+    {
+      "type": "held",
+      "by": "Maya",
+      "at": null
+    },
+    {
+      "type": "approved",
+      "by": "Maya",
+      "at": "2026-12-19T08:56:15.283Z"
+    },
+    {
+      "type": "resumed",
+      "by": "Maya",
+      "at": "2026-12-19T08:56:17.290Z"
+    },
+    {
+      "type": "unapproved",
+      "by": "Maya",
+      "at": "2026-12-19T08:56:22.011Z"
+    },
+    {
+      "type": "unclaimed",
+      "by": "Maya",
+      "at": "2026-12-19T08:58:57.148Z"
+    },
+    {
+      "type": "approved",
+      "by": "Maya",
+      "at": "2026-12-19T08:59:01.480Z"
+    },
+    {
+      "type": "claimed",
+      "by": "Maya",
+      "at": "2026-12-19T08:59:03.072Z"
+    }
+  ],
+  "createdBy": "Sam",
+  "createdAt": "2026-12-14T06:55:08.444Z",
+  "updatedAt": "2026-12-19T08:59:03.072Z",
+  "completedAt": null,
+  "version": 8
+}

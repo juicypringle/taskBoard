@@ -1,0 +1,94 @@
+{
+  "id": "sample-01",
+  "name": "Rotate the payment API keys",
+  "description": "The current keys expire at the end of the month.\n\nGenerate new ones, update the vault entries, redeploy the payment service and confirm that the old keys are rejected. Let support know an hour before the switch.",
+  "descriptionHtml": "<p>The current keys expire at the end of the month.</p><p><br></p><p><b>Generate new ones, update the vault entries, redeploy the payment service and confirm that the old keys are rejected. Let support know an hour before the switch.</b></p>",
+  "project": "BILLING",
+  "priority": "high",
+  "needsApproval": true,
+  "jira": "https://jira.example.com/browse/CIV-142",
+  "plan": "https://ops.example.com/plans/88",
+  "resources": [
+    "https://wiki.example.com/spaces/CIV/pages/1201/Key+rotation+runbook",
+    "https://wiki.example.com/spaces/CIV/pages/1202/Payment+service+contacts"
+  ],
+  "status": "todo",
+  "claimedBy": "",
+  "approval": null,
+  "comments": [
+    {
+      "id": "sample-01-c1",
+      "parentId": null,
+      "by": "Sam",
+      "text": "Do we need a maintenance window for this?",
+      "html": "",
+      "reactions": {},
+      "createdAt": "2026-12-19T02:55:08.441Z"
+    },
+    {
+      "id": "sample-01-c3",
+      "parentId": "sample-01-c1",
+      "by": "Sam",
+      "text": "Great, thanks.",
+      "html": "",
+      "reactions": {},
+      "createdAt": "2026-12-19T04:55:08.442Z"
+    },
+    {
+      "id": "sample-01-c4",
+      "parentId": null,
+      "by": "Ana",
+      "text": "Support would like this done before noon.",
+      "html": "",
+      "reactions": {},
+      "createdAt": "2026-12-19T05:55:08.442Z"
+    }
+  ],
+  "history": [
+    {
+      "type": "claimed",
+      "by": "Cam",
+      "at": "2026-12-19T07:45:24.957Z"
+    },
+    {
+      "type": "unclaimed",
+      "by": "Cam",
+      "at": "2026-12-19T07:45:34.798Z"
+    },
+    {
+      "type": "approved",
+      "by": "Cam",
+      "at": "2026-12-19T07:47:05.684Z"
+    },
+    {
+      "type": "unapproved",
+      "by": "Cam",
+      "at": "2026-12-19T07:47:07.628Z"
+    },
+    {
+      "type": "approved",
+      "by": "Cam",
+      "at": "2026-12-19T07:48:46.307Z"
+    },
+    {
+      "type": "unapproved",
+      "by": "Cam",
+      "at": "2026-12-19T07:48:48.437Z"
+    },
+    {
+      "type": "approved",
+      "by": "Maya",
+      "at": "2026-12-19T09:10:01.876Z"
+    },
+    {
+      "type": "unapproved",
+      "by": "Maya",
+      "at": "2026-12-19T09:10:06.642Z"
+    }
+  ],
+  "createdBy": "Maya",
+  "createdAt": "2026-12-19T01:55:08.442Z",
+  "updatedAt": "2026-12-19T09:10:06.642Z",
+  "completedAt": null,
+  "version": 9
+}

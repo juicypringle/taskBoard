@@ -42,6 +42,7 @@ Settings are environment variables:
 | `public/ui.js` | Building elements (`h`), popovers, dropdowns and suggestions |
 | `public/style.css` | Styles. Every color is a variable at the top, with light and dark values |
 | `docs/` | Screenshots for the readme, taken with sample tasks |
+| `examples/tasks/` | Made-up tasks that show the [saved format](#task-format) |
 
 A new file in `public/` must also be added to `STATIC` in `server.js`.
 
@@ -56,6 +57,39 @@ A new file in `public/` must also be added to `STATIC` in `server.js`.
 - **Undo:** the server remembers the state before each task's latest action, in memory only. `version` counts actions, so an undo is refused if the task has moved since.
 - **Identity:** the page sends the person's name in an `X-User` header and the server trusts it. `currentUser()` is the one place to change when adding a real login.
 - **Permissions:** always enforced in `server.js`. Hiding a button is only a convenience.
+
+## Task format
+
+Each task is one file named after its `id`. `examples/tasks/` has 17 made-up ones, in every status except `on-hold`. They are a snapshot for reference: the app doesn't read them, and the running app's own tasks in `data/` stay out of git.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | text | Random ID, and the file name |
+| `name` | text | Title, up to 200 characters |
+| `description` | text | Plain text, for search and the preview |
+| `descriptionHtml` | text | The same with formatting, or `""` if it has none |
+| `project` | text | Capitals, no spaces |
+| `priority` | text | `high`, `medium` or `low` |
+| `needsApproval` | true/false | Whether approval is required |
+| `jira`, `plan` | text | Links, or `""` |
+| `resources` | list of text | Links, up to 20 |
+| `status` | text | `todo`, `needs-approval`, `in-progress`, `on-hold` or `completed` |
+| `claimedBy` | text | First name, or `""` if unclaimed |
+| `approval` | object or null | `by`, `at`, and `source`, a link or `""` |
+| `comments` | list | See below |
+| `history` | list | `type`, `by` and `at` for everything that happened. `at` can be null on older tasks |
+| `createdBy` | text | First name |
+| `createdAt`, `updatedAt` | time | |
+| `completedAt` | time or null | |
+| `version` | number | Goes up with each action, for undo |
+
+Times are ISO 8601 in UTC, like `2026-12-19T09:10:00.000Z`.
+
+`history` types are `claimed`, `unclaimed`, `approved`, `unapproved`, `started`, `held`, `resumed`, `completed` and `reopened`.
+
+Each comment has `id`, `parentId` (null unless it is a reply), `by`, `text`, `html`, `reactions` (like `{ "👍": ["Maya"] }`) and `createdAt`. Edited ones also have `editedAt` and `editedBy`. Deleted ones that still have replies have `deletedAt` and empty text.
+
+If the format changes, update this table and the examples too.
 
 ## Rules to keep
 
@@ -84,5 +118,5 @@ Check a change as different people with `/as/<name>`, in light and dark mode, an
 ## Committing
 
 - Commit and push each finished change to `main`.
-- `data/` holds the team's real tasks. It is ignored by git and must stay that way.
+- `data/` holds the running app's tasks. It is ignored by git and must stay that way, so real tasks are never pushed. `examples/tasks/` is the place for made-up ones.
 - Keep `README.md` about the page itself: labels, statuses, progress and permissions. Technical notes belong here. Update whichever one a change affects, in the same commit.

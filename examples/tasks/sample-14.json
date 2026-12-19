@@ -1,0 +1,33 @@
+{
+  "id": "sample-14",
+  "name": "Archive last year’s meeting notes",
+  "description": "",
+  "descriptionHtml": "",
+  "project": "DOCS",
+  "priority": "low",
+  "needsApproval": false,
+  "jira": "",
+  "plan": "",
+  "resources": [],
+  "status": "completed",
+  "claimedBy": "Ana",
+  "approval": null,
+  "comments": [],
+  "history": [
+    {
+      "type": "claimed",
+      "by": "Ana",
+      "at": null
+    },
+    {
+      "type": "completed",
+      "by": "Ana",
+      "at": "2026-12-14T16:55:08.445Z"
+    }
+  ],
+  "createdBy": "Maya",
+  "createdAt": "2026-12-12T14:55:08.445Z",
+  "updatedAt": "2026-12-14T16:55:08.445Z",
+  "completedAt": "2026-12-14T16:55:08.445Z",
+  "version": 1
+}

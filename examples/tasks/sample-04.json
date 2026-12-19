@@ -1,0 +1,22 @@
+{
+  "id": "sample-04",
+  "name": "Investigate slow report exports when a customer has more than ten thousand rows",
+  "description": "Exports time out after 60 seconds for the three largest customers.",
+  "descriptionHtml": "",
+  "project": "REPORTS",
+  "priority": "high",
+  "needsApproval": false,
+  "jira": "https://jira.example.com/browse/CIV-157",
+  "plan": "",
+  "resources": [],
+  "status": "todo",
+  "claimedBy": "",
+  "approval": null,
+  "comments": [],
+  "history": [],
+  "createdBy": "Sam",
+  "createdAt": "2026-12-18T18:55:08.443Z",
+  "updatedAt": "2026-12-18T18:55:08.443Z",
+  "completedAt": null,
+  "version": 3
+}

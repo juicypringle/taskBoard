@@ -1,0 +1,33 @@
+{
+  "id": "2919f5b7-7016-4806-9c80-06edb9c2bc8d",
+  "name": "Sam needs to update his project name",
+  "description": "this is for sam to update his projectthis is for sthis ais fmor  tsoa tmhis u ipst fdoora  tusthis iepas  dmforha  itttshis seoaitsh i   mfsphuo rt ripih tsiosdts shoj aaf ti epotmihsutrsi h stcre p iitf hto ttdssshoiijhh  irssioaaeifis  sos t  tmcsfit r ithsuoshe t i tfshir itap tpssho its fshmdh tirorafsh so ti aifhso tti  otmiraihstoi rttsihhssuhssi rsj t mtoihsii i  s te atpi  ethshsi tss  itsff tsh phsmdisii tscoafh  tush ooihiahi sssr aafh oit mii iopirrsissmif   otoitmirsuss fss s  o d   sfiirss   joe  pto  f iiruasstoss    iffe  tsrdoifoissr   ptaaoifpssoocuhsors  oa a  ffsso rr r demm ratpi ff mstusoo raf  f fa   uomdssoourr aepafo mssosothttrrpj a ap  torm dmsrr aaaeioo  dettpmdssro  ha a  tmmm s  ssacoer aaa  stittmsso   h uuaatt  ottmmsuaoseo aa tttipppmmeuhjoe  apm    tmmuooosrdd   pie  ttmd uphuo  p    oaatthdscuhoo atprip ttduuupjttooia tpi  ttodosduooapppreee  stpdsuuoe aj ap  tdddoc  uu era pp  uteptduueaaajthhppp otpdduhpecreapp ttteiiddrhjeraapid to tddheeecssaaoie ottdsahjheaai   t  ttjschjeea tiei ttshhhppeee tie  tpescshee iiirr  cpschher  t i  psssoohhtr tii ohppshhr   jjiiopsshjirr iiopppeessjr  iesoopssjrrrcc  eoppsc jjr  eooottppcjrr tpeeoppcjjjrrteooprccjrrteeeoocjjrotteoocccjjteeojcjjttteeccjeteeccttecccttctttt",
+  "descriptionHtml": "",
+  "project": "PIZZABOY",
+  "priority": "medium",
+  "needsApproval": false,
+  "jira": "",
+  "plan": "",
+  "resources": [],
+  "status": "todo",
+  "claimedBy": "",
+  "approval": null,
+  "comments": [],
+  "history": [
+    {
+      "type": "claimed",
+      "by": "Maya",
+      "at": "2026-12-19T08:37:35.734Z"
+    },
+    {
+      "type": "unclaimed",
+      "by": "Maya",
+      "at": "2026-12-19T08:37:48.078Z"
+    }
+  ],
+  "createdBy": "Sam",
+  "createdAt": "2026-12-19T06:52:29.335Z",
+  "updatedAt": "2026-12-19T08:37:48.078Z",
+  "completedAt": null,
+  "version": 2
+}

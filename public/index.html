@@ -14,45 +14,61 @@
 <main>
   <h1>CIV TASKS</h1>
 
-  <input id="search" type="search" placeholder="Search all tasks" aria-label="Search all tasks" autocomplete="off">
+  <nav class="switch" aria-label="Task lists">
+    <a id="show-public" href="#all">Public</a>
+    <a id="show-private" href="#private">Private</a>
+  </nav>
 
-  <div class="view">
-    <div>
-      <label for="group">Group By</label>
-      <select id="group">
-        <option value="status">Status</option>
-        <option value="ungrouped">None</option>
-        <option value="project">Project</option>
-        <option value="priority">Priority</option>
-        <option value="claimed">Claimed By</option>
-        <option value="ticket">Ticket</option>
-      </select>
+  <div id="public">
+    <input id="search" type="search" placeholder="Search all tasks" aria-label="Search all tasks" autocomplete="off">
+
+    <div class="view">
+      <div>
+        <label for="group">Group By</label>
+        <select id="group">
+          <option value="status">Status</option>
+          <option value="ungrouped">None</option>
+          <option value="project">Project</option>
+          <option value="priority">Priority</option>
+          <option value="claimed">Claimed By</option>
+          <option value="ticket">Ticket</option>
+        </select>
+      </div>
+      <div>
+        <label for="sort">Sort By</label>
+        <select id="sort">
+          <option value="default">Default</option>
+          <option value="by-priority">Priority</option>
+          <option value="updated">Last Updated</option>
+          <option value="created">Date Created</option>
+        </select>
+      </div>
     </div>
-    <div>
-      <label for="sort">Sort By</label>
-      <select id="sort">
-        <option value="default">Default</option>
-        <option value="by-priority">Priority</option>
-        <option value="updated">Last Updated</option>
-        <option value="created">Date Created</option>
-      </select>
+
+    <div class="bar">
+      <nav aria-label="Task status">
+        <a id="tab-all" href="#all">All <span></span></a>
+        <a id="tab-todo" href="#todo">To-Do <span></span></a>
+        <a id="tab-needs-approval" href="#needs-approval">Needs Approval <span></span></a>
+        <a id="tab-in-progress" href="#in-progress">In-Progress <span></span></a>
+        <a id="tab-on-hold" href="#on-hold">On-Hold <span></span></a>
+        <a id="tab-completed" href="#completed">Completed <span></span></a>
+      </nav>
+      <button id="new" class="primary" type="button">Create Task</button>
     </div>
+
+    <p id="notice" role="status" hidden></p>
+    <div id="list"></div>
   </div>
 
-  <div class="bar">
-    <nav aria-label="Task status">
-      <a id="tab-all" href="#all">All <span></span></a>
-      <a id="tab-todo" href="#todo">To-Do <span></span></a>
-      <a id="tab-needs-approval" href="#needs-approval">Needs Approval <span></span></a>
-      <a id="tab-in-progress" href="#in-progress">In-Progress <span></span></a>
-      <a id="tab-on-hold" href="#on-hold">On-Hold <span></span></a>
-      <a id="tab-completed" href="#completed">Completed <span></span></a>
-    </nav>
-    <button id="new" class="primary" type="button">Create Task</button>
+  <div id="private" hidden>
+    <form id="private-form" novalidate>
+      <input autocomplete="off" placeholder="Add a private task" aria-label="Add a private task">
+      <button class="primary" type="submit">Add</button>
+    </form>
+    <p class="hint">Nobody else on the team can see these. They are saved only in this browser, so clearing its data deletes them.</p>
+    <div id="private-list"></div>
   </div>
-
-  <p id="notice" role="status" hidden></p>
-  <div id="list"></div>
 </main>
 
 <dialog id="dialog" aria-labelledby="dialog-title">

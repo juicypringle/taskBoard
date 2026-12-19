@@ -1,4 +1,5 @@
 import { createEditor, richText } from './rich.js';
+import { createPrivateList } from './private.js';
 import { createPopover, createSelect, createSuggestions, h } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -750,8 +751,35 @@ function board(sections) {
 
 const empty = (title, hint) => h('div', { className: 'empty' }, h('b', {}, title), hint);
 
+/* ---------- public or private ---------- */
+
+// The private list has its own address, so it survives a refresh and the back button works.
+const isPrivate = () => location.hash === '#private';
+const privateList = createPrivateList({
+  form: $('private-form'),
+  list: $('private-list'),
+  key: testUser ? `private-${testUser.toLowerCase()}` : 'private',
+  toast,
+});
+
+function showList() {
+  const hidden = isPrivate();
+  $('public').hidden = hidden;
+  $('private').hidden = !hidden;
+  $(hidden ? 'show-private' : 'show-public').setAttribute('aria-current', 'page');
+  $(hidden ? 'show-public' : 'show-private').removeAttribute('aria-current');
+  if (hidden) {
+    statusMenu.close();
+    reactionPicker.close();
+    privateList.render();
+  } else {
+    $('show-public').href = location.hash || '#all'; // returns to the same tab
+    render();
+  }
+}
+
 function render() {
-  if (!tasks) return;
+  if (!tasks || isPrivate()) return; // drawn again when the public list is shown
   // Read first: building the new list moves open comment boxes, which drops their focus.
   const active = list.contains(document.activeElement) ? document.activeElement : null;
   const focusKey = active?.dataset.focus;
@@ -875,6 +903,7 @@ let arrived = null; // a task that was just moved, highlighted for a moment
 
 // Goes to wherever a task is now listed, so whoever moved it doesn't lose sight of it.
 function follow(task) {
+  if (isPrivate()) return; // an undo can be pressed after switching lists
   arrived = task.id;
   setTimeout(() => { if (arrived === task.id) arrived = null; }, 1500);
   // Searching and grouping by status already show every status.
@@ -1098,7 +1127,7 @@ $('f-project').addEventListener('input', ({ target }) => {
   target.value = tidy(target.value);
   target.setSelectionRange(caret, caret);
 });
-addEventListener('hashchange', render);
+addEventListener('hashchange', showList);
 $('tab-all').addEventListener('click', () => {
   search.value = '';
   choose('group', 'status');
@@ -1128,6 +1157,7 @@ for (const id of ['group', 'sort']) {
   $(id).addEventListener('change', () => { choose(id, $(id).value); render(); });
 }
 
+showList();
 load();
 const events = new EventSource('/api/events');
 events.onmessage = load; // someone changed a task

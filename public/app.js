@@ -1,6 +1,6 @@
 import { createEditor, richText } from './rich.js';
 import { createPrivateList } from './private.js';
-import { createPopover, createSelect, createSuggestions, h, onPressOutside } from './ui.js';
+import { createPopover, createSelect, createSuggestions, createTaskWindow, h, onPressOutside } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const list = $('list');
@@ -42,7 +42,6 @@ let tasks = null; // null until the first load succeeds
 let loadCount = 0;
 let editing = null; // the task being edited, or null when adding
 let confirmingDelete = null;
-const expanded = new Set();
 const replying = new Set(); // comments with a reply box open
 const addingResource = new Set(); // tasks with the add-resource box open
 const composers = new Map(); // reused between renders, so nobody loses what they are typing
@@ -193,12 +192,12 @@ function toggleResourceForm(id) {
   if (opening) addingResource.add(id);
   render();
   if (opening) composers.get(`resource-${id}`).querySelector('input').focus();
-  else list.querySelector(`[data-focus="add-resource-${id}"]`)?.focus();
+  else taskWindow.body.querySelector(`[data-focus="add-resource-${id}"]`)?.focus();
 }
 
 // Leaving the add-resource box closes it. Anything typed is still there if it is opened again.
 function closeResourceForms(target) {
-  if (!addingResource.size || target.closest?.('dialog, #toast')) return;
+  if (!addingResource.size || target.closest?.('dialog:not(#task-dialog), #toast')) return;
   const keep = target.closest?.('[data-resource]')?.dataset.resource;
   const before = addingResource.size;
   for (const id of addingResource) if (id !== keep) addingResource.delete(id);
@@ -217,7 +216,11 @@ function resourceForm(task) {
     placeholder: 'https://…',
     'aria-label': `Resource link for ${task.name}`,
     'data-focus': key,
-    onkeydown: (event) => { if (event.key === 'Escape') toggleResourceForm(task.id); },
+    onkeydown: (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault(); // closes only this box, not the whole task
+      toggleResourceForm(task.id);
+    },
   });
   const submit = h('button', { type: 'submit' }, 'Add');
   const form = h('form', {
@@ -319,7 +322,7 @@ function showTip(target) {
 addEventListener('mouseover', (event) => showTip(event.target));
 addEventListener('focusin', (event) => showTip(event.target));
 addEventListener('focusout', () => showTip(null));
-addEventListener('scroll', () => showTip(null), { passive: true });
+addEventListener('scroll', () => showTip(null), { passive: true, capture: true }); // the open task scrolls on its own
 addEventListener('keydown', (event) => event.key === 'Escape' && showTip(null));
 
 // The steps so far, the last one being where the task is now, and then the next one. Always on
@@ -368,12 +371,33 @@ function taskAbout(task) {
     buttons.length ? h('div', { className: 'actions' }, ...buttons) : null));
 }
 
-function toggleExpanded(id) {
-  addingResource.delete(id);
-  if (!expanded.delete(id)) expanded.add(id);
+/* ---------- open task ---------- */
+
+// Only one task is open at a time, in a window over the list. render() keeps it up to date.
+const taskWindow = createTaskWindow($('task-dialog'), (id) => {
+  statusMenu.close();
+  reactionPicker.close();
+  showTip(null);
+  addingResource.clear();
   confirmingDelete = null;
-  render();
-}
+  confirmingComment = null;
+  // The browser returns focus to what opened the task, unless that has been redrawn since.
+  if (document.activeElement === document.body) list.querySelector(`[data-focus="title-${id}"]`)?.focus({ preventScroll: true });
+});
+const openTask = (id) => taskWindow.open(id, render);
+
+const taskHead = (task) => [
+  checkbox(task),
+  h('h2', { id: 'task-title' }, task.name, priorityPill(task)),
+  taskControls(task, 'task-menu'),
+];
+
+const taskBody = (task) => [
+  taskDetails(task),
+  section('Labels', h('div', { className: 'pills' }, ...taskLabels(task))),
+  taskAbout(task),
+  section('Comments', discussion(task)),
+];
 
 const label = (kind, text) => h('span', { className: `pill ${kind}` }, text);
 
@@ -395,7 +419,8 @@ function statusActions(task) {
 const menu = $('menu');
 const statusMenu = createPopover(menu);
 
-const menuToggle = (task) => statusMenu.toggleButton(`menu-${task.id}`, {
+// An open task is also in the list behind it, so each has its own key.
+const menuToggle = (task, key) => statusMenu.toggleButton(`${key}-${task.id}`, {
   className: 'icon more',
   title: 'Change status',
   'aria-label': `Change status: ${task.name}`,
@@ -417,12 +442,12 @@ function fillMenu(task) {
 
 // Opens the task at its comments, or goes to the box for adding one if it is already open.
 function showComments(task) {
-  const opened = expanded.has(task.id);
-  if (!opened) toggleExpanded(task.id);
-  const comments = list.querySelector(`[data-task="${task.id}"] .comments`);
-  const target = opened ? comments.lastChild : comments;
-  if (opened) target.querySelector('.editor-box').focus({ preventScroll: true });
-  target.scrollIntoView({ block: 'nearest', behavior: scrolling() });
+  const opened = taskWindow.id() === task.id;
+  if (!opened) openTask(task.id);
+  const comments = taskWindow.body.querySelector('.comments');
+  if (!opened) return comments.scrollIntoView({ block: 'start' });
+  comments.lastChild.querySelector('.editor-box').focus({ preventScroll: true });
+  comments.lastChild.scrollIntoView({ block: 'nearest', behavior: scrolling() });
 }
 
 function commentToggle(task) {
@@ -616,62 +641,62 @@ function approvalPill(task) {
     : label('approved', 'Approved');
 }
 
-function taskItem(task) {
-  const open = expanded.has(task.id);
-  const completed = task.status === 'completed';
-  // Only work that has been claimed and is under way can be checked off.
-  const checkable = completed || task.status === 'in-progress';
-  const owner = task.status === 'todo' && !task.claimedBy
-    ? h('button', {
-      type: 'button',
-      className: 'owner claim',
-      'aria-label': `Claim: ${task.name}`,
-      'data-focus': `claim-${task.id}`,
-      onclick: () => act(task, 'claim'),
-    }, 'CLAIM')
-    : h('span', {
-      className: `owner ${isMe(task.claimedBy) ? 'mine' : ''}`,
-      title: task.claimedBy ? `Claimed by ${task.claimedBy}` : 'Nobody claimed this',
-    }, (task.claimedBy || 'Unclaimed').toUpperCase());
+const priorityPill = (task) => {
   const priority = priorityOf(task);
-  const toggle = (event) => {
-    if (!event.target.closest('a, button:not(.title)')) toggleExpanded(task.id);
-  };
+  return h('span', { className: `pill ${priority}`, title: `${PRIORITIES[priority]} priority` }, PRIORITIES[priority]);
+};
 
-  const check = checkable && h('label', { className: 'check' },
-    h('input', {
-      type: 'checkbox',
-      checked: completed,
-      'aria-label': `Completed: ${task.name}`,
-      'data-focus': `check-${task.id}`,
-      onchange: (event) => act(task, event.target.checked ? 'complete' : 'reopen'),
-    }));
+const taskLabels = (task) => [
+  task.needsApproval ? approvalPill(task) : null,
+  label('project', task.project),
+  task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null,
+  task.plan ? pill('plan', 'Op plan', task.plan, task.id) : null,
+];
 
-  const title = h('button', { type: 'button', className: 'title', 'aria-expanded': String(open), 'data-focus': `title-${task.id}` },
-    h('div', {}, h('b', {}, task.name),
-      h('span', { className: `pill ${priority}`, title: `${PRIORITIES[priority]} priority` }, PRIORITIES[priority])),
-    // Expanded tasks show the whole description below instead.
-    task.description && !open ? h('span', { className: 'summary' }, task.description) : null);
+// Only work that has been claimed and is under way can be checked off.
+const checkable = (task) => ['in-progress', 'completed'].includes(task.status);
 
-  const controls = h('div', { className: 'controls' },
-    commentToggle(task),
-    statusActions(task).length ? menuToggle(task) : null,
-    owner);
+const checkbox = (task) => (!checkable(task) ? null : h('label', { className: 'check' },
+  h('input', {
+    type: 'checkbox',
+    checked: task.status === 'completed',
+    'aria-label': `Completed: ${task.name}`,
+    'data-focus': `check-${task.id}`,
+    onchange: (event) => act(task, event.target.checked ? 'complete' : 'reopen'),
+  })));
 
-  // A closed task keeps to the approval and project.
+const owner = (task) => (task.status === 'todo' && !task.claimedBy
+  ? h('button', {
+    type: 'button',
+    className: 'owner claim',
+    'aria-label': `Claim: ${task.name}`,
+    'data-focus': `claim-${task.id}`,
+    onclick: () => act(task, 'claim'),
+  }, 'CLAIM')
+  : h('span', {
+    className: `owner ${isMe(task.claimedBy) ? 'mine' : ''}`,
+    title: task.claimedBy ? `Claimed by ${task.claimedBy}` : 'Nobody claimed this',
+  }, (task.claimedBy || 'Unclaimed').toUpperCase()));
+
+const taskControls = (task, menuKey) => h('div', { className: 'controls' },
+  commentToggle(task),
+  statusActions(task).length ? menuToggle(task, menuKey) : null,
+  owner(task));
+
+// A task in the list. Clicking anything but its links and buttons opens it.
+function taskItem(task) {
+  const title = h('button', { type: 'button', className: 'title', 'aria-haspopup': 'dialog', 'data-focus': `title-${task.id}` },
+    h('div', {}, h('b', {}, task.name), priorityPill(task)),
+    task.description ? h('span', { className: 'summary' }, task.description) : null);
   const pills = h('div', { className: 'pills' },
-    task.needsApproval ? approvalPill(task) : null,
-    label('project', task.project),
-    open && task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null,
-    open && task.plan ? pill('plan', 'Op plan', task.plan, task.id) : null);
+    ...taskLabels(task),
+    ...task.resources.map((href, i) => pill('resources', resourceTitle(href), href, `${task.id}-${i}`)));
+  const open = (event) => { if (!event.target.closest('a, button:not(.title)')) openTask(task.id); };
 
-  // The part that opens and closes the task. The labels move out of it when the task is open.
-  const row = h('div', { className: 'row', onclick: toggle }, title, controls, open ? null : pills);
-
-  return h('li', { className: ['task', open && 'open', checkable && 'checkable', completed && 'done', arrived === task.id && 'arrived'].filter(Boolean).join(' '), 'data-task': task.id },
-    h('div', { className: 'main' }, check || null, row, open ? taskDetails(task) : null, open ? section('Labels', pills) : null),
-    open ? taskAbout(task) : null,
-    open ? section('Comments', discussion(task)) : null);
+  return h('li', {
+    className: ['task', checkable(task) && 'checkable', task.status === 'completed' && 'done', arrived === task.id && 'arrived'].filter(Boolean).join(' '),
+    'data-task': task.id,
+  }, checkbox(task), h('div', { className: 'row', onclick: open }, title, taskControls(task, 'menu'), pills));
 }
 
 /* ---------- grouping and sorting ---------- */
@@ -758,6 +783,7 @@ const empty = (title, hint) => h('div', { className: 'empty' }, h('b', {}, title
 const isPrivate = () => location.hash === '#private';
 const privateList = createPrivateList({
   list: $('private-list'),
+  taskDialog: $('private-task-dialog'),
   dialog: $('private-dialog'),
   createButton: $('private-new'),
   key: testUser ? `private-${testUser.toLowerCase()}` : 'private',
@@ -772,7 +798,7 @@ function showList() {
   $(hidden ? 'show-public' : 'show-private').removeAttribute('aria-current');
   if (hidden) {
     statusMenu.close();
-    reactionPicker.close();
+    taskWindow.close();
     privateList.render();
   } else {
     $('show-public').href = location.hash || '#all'; // returns to the same tab
@@ -782,8 +808,9 @@ function showList() {
 
 function render() {
   if (!tasks || isPrivate()) return; // drawn again when the public list is shown
-  // Read first: building the new list moves open comment boxes, which drops their focus.
-  const active = list.contains(document.activeElement) ? document.activeElement : null;
+  // Read first: drawing the open task again moves its comment boxes, which drops their focus.
+  const place = [list, taskWindow.dialog].find((element) => element.contains(document.activeElement));
+  const active = place ? document.activeElement : null;
   const focusKey = active?.dataset.focus;
   const selection = active?.selectionStart != null ? [active.selectionStart, active.selectionEnd] : null; // text boxes only
   const { anchorNode, anchorOffset, focusNode, focusOffset } = getSelection(); // the same for formatted text
@@ -818,19 +845,28 @@ function render() {
   }
 
   list.replaceChildren(...content);
+  if (taskWindow.id()) {
+    const task = tasks.find(({ id }) => id === taskWindow.id());
+    if (task) taskWindow.draw(taskHead(task), taskBody(task));
+    else {
+      if (!busy.has(taskWindow.id())) toast('That task was deleted.'); // by someone else
+      taskWindow.close();
+    }
+  }
   if (tipFor && !tipFor.isConnected) showTip(null);
   // An open menu follows live changes to its task, such as someone else claiming it first.
-  const menuTask = tasks.find(({ id }) => statusMenu.key() === `menu-${id}`);
-  if (menuTask && list.querySelector(`[data-focus="menu-${menuTask.id}"]`)) {
+  const menuTask = tasks.find(({ id }) => [`menu-${id}`, `task-menu-${id}`].includes(statusMenu.key()));
+  if (menuTask && document.querySelector(`[data-focus="${statusMenu.key()}"]`)) {
     const inMenu = menu.contains(document.activeElement);
     fillMenu(menuTask);
     if (inMenu) menu.firstChild.focus({ preventScroll: true });
   } else statusMenu.close();
-  if (!list.querySelector(`[data-focus="${reactionPicker.key()}"]`)) reactionPicker.close();
+  if (!taskWindow.body.querySelector(`[data-focus="${reactionPicker.key()}"]`)) reactionPicker.close();
   if (focusKey) {
-    const target = list.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`);
+    const target = place.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`)
+      ?? (place === list ? null : taskWindow.body); // stays in the open task if what had focus is gone
     target?.focus({ preventScroll: true });
-    if (selection) target?.setSelectionRange(...selection);
+    if (selection) target?.setSelectionRange?.(...selection);
     else if (target?.isContentEditable && target.contains(anchorNode)) {
       getSelection().setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
     }
@@ -855,9 +891,21 @@ async function load() {
   }
 }
 
+// Nothing outside an open dialog can be clicked, so the message goes in the one on top. They are in the
+// page in the order they can open over each other.
+function placeToast() {
+  const top = [...document.querySelectorAll('dialog:modal')].at(-1) ?? document.body;
+  if ($('toast').parentElement !== top) top.append($('toast'));
+}
+for (const each of document.querySelectorAll('dialog')) {
+  each.addEventListener('toggle', placeToast); // a message can still be showing when a dialog opens
+  each.addEventListener('close', placeToast);
+}
+
 let toastTimer;
 function toast(message, undo) {
   clearTimeout(toastTimer);
+  placeToast();
   $('toast').querySelector('span').textContent = message;
   $('toast').querySelector('button').hidden = !undo;
   $('toast').querySelector('button').onclick = () => { $('toast').hidden = true; undo(); };
@@ -913,7 +961,7 @@ function follow(task) {
   render();
   const card = list.querySelector(`[data-task="${task.id}"]`);
   if (!card) return;
-  card.querySelector('.title').focus({ preventScroll: true });
+  if (!taskWindow.id()) card.querySelector('.title').focus({ preventScroll: true });
   card.scrollIntoView({
     block: card.offsetHeight < innerHeight ? 'center' : 'start',
     behavior: scrolling(),
@@ -956,6 +1004,8 @@ async function act(task, action, version) {
 }
 
 async function remove(task) {
+  if (busy.has(task.id)) return;
+  busy.add(task.id);
   confirmingDelete = null;
   try {
     await api('DELETE', `/api/tasks/${task.id}`);
@@ -964,6 +1014,8 @@ async function remove(task) {
     await load();
     render();
     toast(error.message);
+  } finally {
+    busy.delete(task.id);
   }
 }
 

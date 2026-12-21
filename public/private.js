@@ -2,7 +2,7 @@
 // Nothing here is ever sent to the server.
 import { latestTime, nextTime, parseCron } from './cron.js';
 import { createEditor, richText } from './rich.js';
-import { createPopover, createSelect, h, onPressOutside } from './ui.js';
+import { createPopover, createSelect, createTaskWindow, h, onPressOutside } from './ui.js';
 
 const STATUSES = { todo: 'To-Do', 'in-progress': 'In-Progress', 'on-hold': 'On-Hold', completed: 'Completed' };
 const PRIORITIES = { high: 'High', medium: 'Medium', low: 'Low' }; // most urgent first
@@ -100,9 +100,8 @@ function resetIfDue(task) {
 // Tasks are { id, title, description, descriptionHtml, priority, status, repeat, scheduledAt, createdAt, completedAt, returnedAt }.
 // repeat is null or a schedule for cron.js, like '0 9 * * 1' for Mondays at 9:00. scheduledAt is when it was set,
 // and returnedAt is the last time it was due.
-// key is where they are saved. toast(message, undo) shows a message, with an Undo button if undo is given.
-export function createPrivateList({ list, dialog, createButton, key, toast }) {
-  const expanded = new Set();
+// taskDialog shows one task, and dialog is the form. key is where they are saved. toast(message, undo) shows a message, with an Undo button if undo is given.
+export function createPrivateList({ list, taskDialog, dialog, createButton, key, toast }) {
   let showCompleted = false;
   let nextDue = Infinity; // when the next recurring task goes back to To-Do
   let timer;
@@ -289,8 +288,8 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
       return;
     }
     dialog.close();
-    // The list was redrawn, so the Edit button that had focus is a new one.
-    if (editing) list.querySelector(`[data-focus="edit-${editing.id}"]`)?.focus({ preventScroll: true });
+    // The task was redrawn, so the Edit button that had focus is a new one.
+    if (editing) taskDialog.querySelector(`[data-focus="edit-${editing.id}"]`)?.focus({ preventScroll: true });
   });
 
   /* ---------- list ---------- */
@@ -298,9 +297,10 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
   const menu = h('div', { className: 'popover menu', popover: 'auto', role: 'menu' });
   document.body.append(menu);
   const statusMenu = createPopover(menu);
-  addEventListener('hashchange', statusMenu.close);
+  addEventListener('hashchange', () => { statusMenu.close(); taskWindow.close(); });
 
-  const menuToggle = (task) => statusMenu.toggleButton(`private-menu-${task.id}`, {
+  // An open task is also in the list behind it, so each has its own key.
+  const menuToggle = (task, key) => statusMenu.toggleButton(`${key}-${task.id}`, {
     className: 'icon more',
     title: 'Change status',
     'aria-label': `Change status: ${task.title}`,
@@ -310,39 +310,52 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     onclick: () => { statusMenu.close(); move(task, id); },
   }, label))));
 
-  function toggle(id) {
-    if (!expanded.delete(id)) expanded.add(id);
-    render();
-  }
+  // Only one task is open at a time, in a window over the list. render() keeps it up to date.
+  const taskWindow = createTaskWindow(taskDialog, (id) => {
+    statusMenu.close();
+    // The browser returns focus to what opened the task, unless that has been redrawn since.
+    if (document.activeElement === document.body) list.querySelector(`[data-focus="title-${id}"]`)?.focus({ preventScroll: true });
+  });
 
-  const details = (task) => h('div', { className: 'details private-details' },
+  const priorityPill = ({ priority }) => h('span', { className: `pill ${priority}`, title: `${PRIORITIES[priority]} priority` }, PRIORITIES[priority]);
+
+  const checkbox = (task) => h('label', { className: 'check' }, h('input', {
+    type: 'checkbox',
+    checked: task.status === 'completed',
+    'aria-label': `Completed: ${task.title}`,
+    'data-focus': `check-${task.id}`,
+    onchange: (event) => move(task, event.target.checked ? 'completed' : 'todo'),
+  }));
+
+  const controls = (task, menuKey) => h('div', { className: 'controls' },
+    h('span', { className: `pill ${task.status}` }, STATUSES[task.status]), menuToggle(task, menuKey));
+
+  const taskHead = (task) => [
+    checkbox(task),
+    h('h2', { id: 'private-task-title' }, task.title, priorityPill(task)),
+    controls(task, 'private-task-menu'),
+  ];
+
+  const taskBody = (task) => [h('div', { className: 'details private-details' },
+    task.repeat ? repeats(task) : null,
     task.description ? h('div', { className: 'boxed' }, task.descriptionHtml
       ? h('div', { className: 'rich' }, richText(task.descriptionHtml))
       : h('p', {}, task.description)) : null,
     h('div', { className: 'actions' },
       h('button', { type: 'button', 'data-focus': `edit-${task.id}`, onclick: () => openForm(task) }, 'Edit'),
-      h('button', { type: 'button', 'data-focus': `delete-${task.id}`, onclick: () => remove(task) }, 'Delete')));
+      h('button', { type: 'button', 'data-focus': `delete-${task.id}`, onclick: () => remove(task) }, 'Delete')))];
 
+  // A task in the list. Clicking anything but its buttons opens it.
   function row(task) {
-    const open = expanded.has(task.id);
-    const completed = task.status === 'completed';
-    return h('li', { className: ['task', 'checkable', open && 'open', completed && 'done'].filter(Boolean).join(' ') },
-      h('div', { className: 'main' },
-        h('label', { className: 'check' }, h('input', {
-          type: 'checkbox',
-          checked: completed,
-          'aria-label': `Completed: ${task.title}`,
-          'data-focus': `check-${task.id}`,
-          onchange: (event) => move(task, event.target.checked ? 'completed' : 'todo'),
-        })),
-        h('div', { className: 'row', onclick: (event) => { if (!event.target.closest('button:not(.title)')) toggle(task.id); } },
-          h('button', { type: 'button', className: 'title', 'aria-expanded': String(open), 'data-focus': `title-${task.id}` },
-            h('div', {}, h('b', {}, task.title),
-              h('span', { className: `pill ${task.priority}`, title: `${PRIORITIES[task.priority]} priority` }, PRIORITIES[task.priority])),
-            task.description && !open ? h('span', { className: 'summary' }, task.description) : null,
-            task.repeat ? repeats(task) : null),
-          h('div', { className: 'controls' }, h('span', { className: `pill ${task.status}` }, STATUSES[task.status]), menuToggle(task))),
-        open ? details(task) : null));
+    const open = (event) => { if (!event.target.closest('button:not(.title)')) taskWindow.open(task.id, render); };
+    return h('li', { className: `task checkable ${task.status === 'completed' ? 'done' : ''}` },
+      checkbox(task),
+      h('div', { className: 'row', onclick: open },
+        h('button', { type: 'button', className: 'title', 'aria-haspopup': 'dialog', 'data-focus': `title-${task.id}` },
+          h('div', {}, h('b', {}, task.title), priorityPill(task)),
+          task.description ? h('span', { className: 'summary' }, task.description) : null,
+          task.repeat ? repeats(task) : null),
+        controls(task, 'private-menu')));
   }
 
   // Says when it repeats, and when that is next. A custom schedule doesn't say the time itself.
@@ -363,7 +376,8 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
     } catch {
       return list.replaceChildren(empty('Your tasks can’t be shown', 'This browser is blocking saved data for this page.'));
     }
-    const focused = list.contains(document.activeElement) && document.activeElement.dataset.focus;
+    const place = [list, taskDialog].find((element) => element.contains(document.activeElement));
+    const focused = place && document.activeElement.dataset.focus;
     const since = (task) => task.completedAt ?? task.returnedAt ?? task.createdAt;
     const newest = (a, b) => since(b).localeCompare(since(a));
     nextDue = Math.min(...tasks.filter(({ repeat }) => repeat).map(nextReset)); // Infinity if there are none
@@ -386,9 +400,15 @@ export function createPrivateList({ list, dialog, createButton, key, toast }) {
         }, ...heading('Completed', completed))),
         ...(!showCompleted ? [] : [completed.length ? rows(completed) : empty('Nothing completed yet', 'Tasks you check off will appear here.')])));
 
+    if (taskWindow.id()) {
+      const task = tasks.find(({ id }) => id === taskWindow.id());
+      if (task) taskWindow.draw(taskHead(task), taskBody(task));
+      else taskWindow.close();
+    }
+
     // What had focus may be gone, or folded away with the completed tasks.
     if (focused) {
-      const target = list.querySelector(`[data-focus="${CSS.escape(focused)}"]`) ?? list.querySelector('.fold');
+      const target = place.querySelector(`[data-focus="${CSS.escape(focused)}"]`) ?? (place === list ? list.querySelector('.fold') : taskWindow.body);
       target.focus({ preventScroll: true });
     }
   }

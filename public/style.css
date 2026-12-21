@@ -119,16 +119,14 @@ h2 { margin: 0 0 16px; font-size: 20px; line-height: 1.3; letter-spacing: -0.01e
 section + section { margin-top: 40px; }
 
 ul { margin: 0; padding: 0; list-style: none; }
-.task { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
+.task { position: relative; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
 .task + .task { margin-top: 12px; }
 .arrived { animation: arrive 1.5s ease-out; }
 @keyframes arrive { from, 40% { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); } }
 
-.main { position: relative; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }
-/* The task lights up only where a click would open or close it, not over its links and buttons */
-.task:not(.open) > .main:hover:not(:has(a:hover, button:not(.title):hover, .check:hover)),
-.open .row:hover:not(:has(button:not(.title):hover)) { background: var(--hover); }
+/* The task lights up only where a click would open it, not over its links and buttons */
+.task:hover:not(:has(a:hover, button:not(.title):hover, .check:hover)) { background: var(--hover); }
 li { --indent: 16px; }
 li.checkable { --indent: 52px; }
 /* Fills the left edge of the task, so the box sits halfway down and is easy to hit */
@@ -146,8 +144,6 @@ li.checkable { --indent: 52px; }
   background: none;
   text-align: left;
 }
-.open .title { padding-bottom: 6px; }
-.about { padding-bottom: 6px; }
 .title:hover { background: none; }
 .title:focus-visible { outline-offset: -3px; }
 .title b { font-size: 16px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
@@ -155,9 +151,7 @@ li.checkable { --indent: 52px; }
 .title div b { margin-right: 10px; }
 .owner, .title .summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title .summary { color: var(--soft); font-size: 14px; font-weight: 400; }
-/* Beside the whole task when it is closed, and beside its title when it is open */
 .controls { display: flex; grid-area: 1 / 2 / span 2; align-items: center; justify-content: flex-end; gap: 8px; padding-right: 16px; }
-.open .controls { grid-row: 1; padding-block: 8px 4px; }
 .controls > * { flex: none; }
 .owner {
   max-width: 140px;
@@ -242,9 +236,21 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 .resource-form { display: flex; gap: 8px; margin-top: 10px; }
 .resource-form button { flex: none; min-height: 44px; }
 
+/* The window a task opens in. Its head stays in place while its body scrolls. */
+.task-dialog { width: min(780px, calc(100vw - 24px)); padding: 0; background: var(--panel); overflow: hidden; }
+.task-dialog[open] { display: flex; flex-direction: column; }
+.task-head { display: flex; flex: none; align-items: flex-start; gap: 6px 12px; padding: 14px 62px 14px 20px; border-bottom: 1px solid var(--line); }
+.task-head h2 { flex: 1; max-height: 30dvh; margin: 0; padding-block: 3px; font-size: 18px; line-height: 26px; overflow-y: auto; overflow-wrap: anywhere; }
+.task-head h2 .pill { display: inline-block; margin-left: 10px; padding-block: 1px; overflow: visible; vertical-align: 1px; }
+.task-head .check { position: static; width: auto; height: 32px; }
+.task-head .controls { padding: 0; }
+.task-body { min-height: 0; padding: 10px 20px 14px; outline: 0; overflow-y: auto; overscroll-behavior: contain; }
+.close { position: absolute; top: 14px; right: 20px; }
+.close::before { content: ""; width: 12px; height: 12px; background: linear-gradient(45deg, transparent 45%, currentColor 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, currentColor 45% 55%, transparent 55%); }
+
 .details { font-size: 15px; }
-/* Open tasks: each part has its name on the left */
-.section { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 16px; margin: 0 16px 0 var(--indent); padding: 9px 0; }
+/* Each part of an open task has its name on the left */
+.section { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 16px; padding: 9px 0; }
 .section h4 { margin: 0; color: var(--soft); font-size: 13px; font-weight: 600; line-height: 24px; }
 .details p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .about .actions { margin-top: 16px; }
@@ -503,9 +509,7 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 .in-progress { background: var(--jira-bg); color: var(--jira); }
 .on-hold { background: var(--plan-bg); color: var(--plan); }
 .completed { background: var(--approved-bg); color: var(--approved); }
-.private-details { padding: 0 16px 14px var(--indent); }
-.private-details .actions { margin-top: 12px; }
-.private-details > .actions:first-child { margin-top: 0; }
+.private-details { display: grid; gap: 12px; padding-block: 6px; }
 .private-details .actions button { min-height: 36px; padding: 0 12px; font-size: 14px; }
 
 /* Grouped by status */
@@ -539,7 +543,11 @@ main:has(#public-view:not([hidden]) .columns) { max-width: 1320px; }
   .timeline li { padding: 0 calc(var(--slant) + 1px); }
   /* Under the task instead, as a title needs the whole width */
   .row { grid-template-columns: minmax(0, 1fr); }
-  .controls, .open .controls { grid-area: auto; order: 1; padding-block: 0 12px; }
+  .controls { grid-area: auto; order: 1; padding-block: 0 12px; }
+  .task-head { flex-wrap: wrap; padding: 12px 16px; }
+  .task-head .controls { order: -1; justify-content: flex-start; width: 100%; padding-right: 48px; }
+  .task-body { padding: 8px 16px 12px; }
+  .close { top: 12px; right: 16px; }
   .owner { line-height: 38px; }
   .section { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .private-bar { flex-direction: column-reverse; align-items: stretch; }

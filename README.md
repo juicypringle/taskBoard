@@ -19,7 +19,7 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 
 - **Team** and **Individual**, at the top, switch between the team's tasks and your own [individual tasks](#individual-tasks). Everything else here is about the team's.
 - **Create Task** opens a form. Fields marked `*` are required. Clicking outside the form closes it but keeps what you typed, in your browser, until you add the task or press **Clear**.
-- **Click a task** to open it and see its description, resources, labels, progress and comments.
+- **Click a task** to open it in a window with its description, resources, labels, progress and comments. Close it with the **X**, by clicking outside it, or with Escape. A comment you haven't sent is still there when you open the task again, until you refresh the page.
 - **CLAIM** puts your name on a task. The **⋮** menu has the other status changes.
 - **Search** looks through every status at once: titles, descriptions, people, projects, tickets, labels, links and comments.
 - **Group By** starts as **Status**, which shows every status at once: two by two in a wide window, or one below another in a narrower one. **Completed** is folded away at the bottom until you click it. You can also group by project, priority, claimer or ticket, or choose **None**, to see one status at a time.
@@ -30,14 +30,14 @@ When you change a task's status, the page follows it to its new place. Most chan
 
 ## Individual tasks
 
-![The individual list, with an open task and the completed tasks folded away](docs/individual.png)
+![The individual list, with the completed tasks folded away](docs/individual.png)
 
 **Individual** is a simple list of your own, without claiming, approval, projects, progress or comments. The most urgent tasks are first, and then the newest.
 
 - **Create Task** asks for a title and, if you like, a description with formatting, a priority and a status. Priorities look the same as on the [team's tasks](#labels).
 - **Recurring** puts a task back in To-Do on a schedule, whatever its status is at that time: every day, week, month or year at a time you choose, or a [custom schedule](#custom-schedules). The task always shows when that is next.
 - If the page is closed at that time, the task is back in To-Do when you next open it.
-- **Click a task** to read its description, edit it or delete it.
+- **Click a task** to open it, where you can read its whole description, edit it or delete it.
 - **The label on the right** is the task's status, and **the ⋮ menu** beside it changes it:
 
   | Status | Color | Menu |
@@ -70,7 +70,7 @@ When you change a task's status, the page follows it to its new place. Most chan
 
 ## Labels
 
-Labels are the rounded pills on each task. **A label with a ↗ arrow is a link** and opens in a new tab. A closed task shows only its priority, approval and project; open it to see the rest.
+Labels are the rounded pills on each task. **A label with a ↗ arrow is a link** and opens in a new tab. The list shows all of a task's labels, and so does the task when you open it.
 
 | Label | Color | Meaning |
 |---|---|---|

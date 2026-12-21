@@ -1,4 +1,4 @@
-// Shared controls: building elements, popovers, dropdowns and suggestions.
+// Shared controls: building elements, task windows, popovers, dropdowns and suggestions.
 
 // Builds an element. Children are added as text or nodes, never as HTML.
 export function h(tag, props = {}, ...children) {
@@ -13,7 +13,7 @@ export function h(tag, props = {}, ...children) {
 }
 
 // Calls back when someone clicks outside an open dialog. The press has to start outside too, so selecting
-// text and letting go outside doesn't count, and neither does closing an open dropdown.
+// text and letting go outside doesn't count, and neither does closing an open menu or dropdown.
 export function onPressOutside(dialog, callback) {
   let pressed = false;
   const isOutside = ({ target, clientX, clientY }) => {
@@ -21,9 +21,42 @@ export function onPressOutside(dialog, callback) {
     return target === dialog && (clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom);
   };
   dialog.addEventListener('pointerdown', (event) => {
-    pressed = isOutside(event) && !dialog.querySelector('.options:popover-open');
+    pressed = isOutside(event) && !dialog.querySelector('.popover:popover-open');
   });
   dialog.addEventListener('click', (event) => { if (pressed && isOutside(event)) callback(); });
+}
+
+// The window a task opens in. It closes with its X, with Escape, or by clicking outside it.
+// draw(head, body) fills it, and can be called again while it is open. onClose is given the task's id.
+export function createTaskWindow(dialog, onClose) {
+  const [head, body] = ['.task-head', '.task-body'].map((name) => dialog.querySelector(name));
+  let openId = null;
+  const close = () => dialog.close();
+  const draw = (headContent, bodyContent) => {
+    head.replaceChildren(...headContent.filter(Boolean));
+    body.replaceChildren(...bodyContent.filter(Boolean));
+  };
+  onPressOutside(dialog, close);
+  dialog.querySelector('.close').addEventListener('click', close);
+  dialog.addEventListener('close', () => {
+    const id = openId;
+    openId = null;
+    draw([], []);
+    onClose(id);
+  });
+  return {
+    dialog,
+    body,
+    close,
+    draw,
+    id: () => openId,
+    open(id, render) {
+      openId = id;
+      render();
+      dialog.showModal();
+      body.scrollTop = 0;
+    },
+  };
 }
 
 // A popover shared by many buttons. It sits outside the list, so live updates don't close it.
@@ -36,6 +69,9 @@ export function createPopover(element) {
 
   function open(key, from, fill) {
     fill();
+    // Nothing outside an open dialog can be clicked, so it moves into the dialog its button is in.
+    const dialog = from.closest('dialog');
+    if (element.closest('dialog') !== dialog) (dialog ?? document.body).append(element);
     element.showPopover();
     openKey = key;
     from.setAttribute('aria-expanded', 'true');

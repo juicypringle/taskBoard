@@ -104,7 +104,8 @@ If the format changes, update this table and the examples too.
 - **Formatted text is checked twice:** `rich.js` rebuilds it from a list of allowed tags, and `FORMATTING` in `server.js` refuses anything else. To allow a new tag, change both.
 - **Links must be `http` or `https`**, checked by `link()` on the server.
 - **The content security policy blocks inline styles and scripts.** Setting `element.style` from code works. `style` attributes in parsed HTML are ignored, and `node.style` reads as empty for them.
-- **Redrawing replaces the whole list.** Anything that takes typing must be kept in `composers` and have a `data-focus` key, so live updates don't lose text, focus or the cursor.
+- **Redrawing replaces the whole list and the open task.** Anything that takes typing must be kept in `composers` and have a `data-focus` key, so live updates don't lose text, focus or the cursor.
+- **Nothing outside an open dialog can be clicked.** Popovers from `createPopover` and the message at the bottom move into the dialog on top. Anything else that floats has to be inside the dialog too. Dialogs that open over others come later in `index.html`.
 - **No system dropdowns.** Use `createSelect` and `createSuggestions` from `ui.js`.
 - **Names are compared ignoring case.** Use `same()` on the server and `isMe()` on the page.
 - **Older tasks may lack newer fields.** Give a default when reading one, or update the saved tasks.

@@ -70,6 +70,19 @@
   </div>
 </main>
 
+<dialog id="task-dialog" class="task-dialog" aria-labelledby="task-title">
+  <div class="task-head"></div>
+  <button class="icon close" type="button" title="Close" aria-label="Close"></button>
+  <div class="task-body" tabindex="-1" autofocus></div>
+  <div id="tip" role="tooltip" hidden></div>
+</dialog>
+
+<dialog id="private-task-dialog" class="task-dialog" aria-labelledby="private-task-title">
+  <div class="task-head"></div>
+  <button class="icon close" type="button" title="Close" aria-label="Close"></button>
+  <div class="task-body" tabindex="-1" autofocus></div>
+</dialog>
+
 <dialog id="dialog" aria-labelledby="dialog-title">
   <form id="form" novalidate>
     <h2 id="dialog-title">Create New Task</h2>
@@ -256,8 +269,6 @@
 
 <div id="menu" class="popover menu" popover role="menu"></div>
 <div id="reactions" class="popover" popover role="menu" aria-label="Reactions"></div>
-
-<div id="tip" role="tooltip" hidden></div>
 
 <div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
 </body>

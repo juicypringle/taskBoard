@@ -886,7 +886,7 @@ function keepLanes() {
   };
 }
 
-// All open tasks by status, one after the other.
+// All tasks by status, one after the other.
 const wide = matchMedia('(min-width: 2500px)'); // room for two columns. The same width is in style.css
 wide.addEventListener('change', render);
 
@@ -958,12 +958,11 @@ function render() {
   const searching = words.length > 0;
   drawFilters();
   const found = tasks.filter((task) => (!searching || matches(task, words)) && passes(task));
-  const current = STATUSES.find(({ id }) => location.hash === `#${id}`); // none means every open task
+  const current = STATUSES.find(({ id }) => location.hash === `#${id}`); // none means every task
   const sections = STATUSES.map((status) => ({ ...status, items: found.filter((task) => task.status === status.id) }));
-  const open = found.filter(({ status }) => status !== 'completed');
 
   const chosen = searching ? '' : current?.id ?? 'all'; // searching looks through every status
-  for (const { id, items } of [{ id: 'all', items: open }, ...sections]) {
+  for (const { id, items } of [{ id: 'all', items: found }, ...sections]) {
     const tab = $(`tab-${id}`);
     tab.querySelector('span').textContent = String(items.length);
     if (id === chosen) tab.setAttribute('aria-current', 'page');
@@ -971,18 +970,18 @@ function render() {
   }
 
   const byStatus = $('group').value === 'status';
-  const items = current ? sections.find(({ id }) => id === current.id).items : open;
+  const items = current ? sections.find(({ id }) => id === current.id).items : found;
   const inLanes = preferences.layout === 'board' && (searching ? found.length : items.length || !filtering());
   let content;
   if (inLanes && byStatus && (searching || !current)) {
     // Every status keeps its column, even without tasks, so they stay in place while filtering.
-    const shown = sections.filter((section) => (searching ? section.items.length : section.id !== 'completed'));
+    const shown = sections.filter((section) => !searching || section.items.length);
     content = [lanes(shown.map((section) => ({ ...section, title: statusTitle(section) })))];
   } else if (inLanes && !byStatus && (searching || items.length)) content = [lanes(groupItems(searching ? found : items), searching || !current)];
   else if (searching && found.length) content = sections.filter((section) => section.items.length).map(statusSection);
   else if (searching) content = [empty('No matching tasks', filtering() ? 'Try clearing the filters.' : 'Try a name, project, person or ticket ID.')];
   else if (!items.length && filtering()) content = [empty('No matching tasks', 'Try clearing the filters.')];
-  else if (!current && byStatus) content = stacked(sections.filter(({ id }) => id !== 'completed'));
+  else if (!current && byStatus) content = stacked(sections);
   else if (items.length) content = groupedTasks(items, !current);
   else content = [empty(...(current ?? STATUSES.find(({ id }) => id === 'todo')).empty)];
 
@@ -1102,7 +1101,7 @@ function follow(task) {
   if (isPrivate()) return; // an undo can be pressed after switching lists
   arrived = task.id;
   setTimeout(() => { if (arrived === task.id) arrived = null; }, 1500);
-  // Searching and All Open already show it, unless it was completed.
+  // Searching and All already show it.
   const alone = STATUSES.some(({ id }) => location.hash === `#${id}`);
   if (!search.value.trim() && alone) location.hash = `#${task.status}`;
   render();

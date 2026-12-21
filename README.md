@@ -2,7 +2,7 @@
 
 A small web page where a team keeps its shared tasks: who has claimed what, what is waiting for approval, and what is done. Everyone also has an individual to-do list that only they can see. Changes to shared tasks show up for everyone straight away, without refreshing.
 
-![Open tasks grouped by status, with the statuses on the left and filters above](docs/list.png)
+![Tasks grouped by status, with the statuses on the left and filters above](docs/list.png)
 
 ## Contents
 
@@ -43,7 +43,7 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 - **Click a task** to open it, with its description, resources, labels, progress and comments. On a wide screen the list makes room and it opens beside it, so you can click from one task to the next. On others it opens in a window. Close it with the **X** or Escape, or by clicking outside the window. A comment you haven't sent is still there when you open the task again, until you refresh the page.
 - **Claim** puts your name on a task. To move it along, open it and use its [progress bar](#progress-bar). In the list you can only claim a task, or tick it to complete it.
 - **Search** looks through every status at once: titles, descriptions, people, projects, tickets, labels, links and comments.
-- **The statuses on the left** show one status at a time. **All Open** shows every task that isn't completed.
+- **The statuses on the left** show one status at a time. **All** shows every task.
 - **Filters** narrow down what is shown, and the numbers on the left. **Mine**, **Unclaimed** and **High Priority** are one click, and you can also choose a **Project** or who a task is **Claimed By**. They are cleared when you refresh the page.
 - **Group By** starts as **Status**. You can also group by project, priority, claimer or ticket, or choose **None**. A colored dot then shows each task's [status](#statuses), with its name on cards.
 - **Sort By** starts as **Priority**, with the newest first within each priority. You can also sort by last updated or date created: **↓** puts the newest first, and **↑** the oldest.
@@ -132,7 +132,7 @@ An open task shows the same under its title, beside a person icon. Under its des
 
 ## Statuses
 
-Each status has its own place on the left, and all but Completed have a section under **All Open**.
+Each status has its own place on the left, and a section under **All**.
 
 | Status | Color | Meaning | Ways out |
 |---|---|---|---|

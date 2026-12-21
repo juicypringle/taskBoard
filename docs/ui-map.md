@@ -19,7 +19,7 @@ Where each part of the page lives in the code. Find what you see on the page, th
 .shell
 ├─ .rail                        left side
 │  ├─ .switch                   Team | Individual
-│  ├─ #statuses                 All Open, and each status
+│  ├─ #statuses                 All, and each status
 │  └─ #private-note             Individual only
 ├─ main
 │  ├─ #public-view              Team
@@ -74,7 +74,7 @@ Template:  #editor
 
 | On the page | Code | Styles |
 |---|---|---|
-| All open tasks, in one or two columns | `stacked()`, `wide` | `.columns` |
+| All tasks, in one or two columns | `stacked()`, `wide` | `.columns` |
 | Rows or cards | `taskList()` | `.tasks`, `.cards` |
 | The board and its columns | `lanes()`, `keepLanes()` | `.lanes`, `.lane`, `.lane-tasks`, `main:has(.lanes)` |
 | A status and its heading | `statusSection()`, `statusTitle()` | `h2.status`, `section` |

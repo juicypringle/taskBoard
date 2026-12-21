@@ -109,8 +109,11 @@ function notice(message) {
   $('notice').hidden = !message;
 }
 
-const formatTime = (iso) =>
-  new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+// The day and time are put together here, as Safari would write a longer "Dec 18 at 8:55 PM".
+const formatTime = (iso, year) => {
+  const time = new Date(iso);
+  return `${time.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year })}, ${time.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+};
 
 /* ---------- links ---------- */
 
@@ -174,7 +177,7 @@ function stamp(what, { at, by }) {
   const time = new Date(at);
   const year = time.getFullYear() === new Date().getFullYear() ? undefined : 'numeric';
   return h('span', { title: time.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' }) }, `${what} `,
-    h('b', {}, time.toLocaleString(undefined, { day: 'numeric', month: 'short', year, hour: 'numeric', minute: '2-digit' })),
+    h('b', {}, formatTime(at, year)),
     ...(by ? [' by ', h('b', {}, by)] : []));
 }
 

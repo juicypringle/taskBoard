@@ -58,7 +58,7 @@ body {
 
 /* Scroll bars like Safari's: a rounded gray bar with nothing behind it, which fades away when nothing is scrolling.
    ui.js adds .scrolling. The bar can't have a transition of its own, so the color changes on what it belongs to.
-   The transparent border is the gap around it. The page, the list and the board's columns always keep room for one,
+   The transparent border is the gap around it. The page, the list, open tasks and the board's columns always keep room for one,
    so nothing moves when it appears. */
 @property --bar { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @supports selector(::-webkit-scrollbar) {
@@ -69,8 +69,10 @@ body {
   ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
   ::-webkit-scrollbar-thumb { min-width: 36px; min-height: 36px; border: 2px solid transparent; border-radius: 6px; background: var(--bar) padding-box; }
   ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--scrollbar-held); }
-  :root { overflow-y: scroll; } /* Chromium ignores scrollbar-gutter here */
-  .lane .lane-tasks { padding-right: 0; scrollbar-gutter: stable; }
+  /* Not scrollbar-gutter, which Safari ignores, and Chromium too on the page */
+  :root, .lane .lane-tasks, .task-dialog .task-body { overflow-y: scroll; }
+  .lane .lane-tasks { padding-right: 0; }
+  .task-dialog .task-body { padding-right: 9px; } /* the bar is in the margin, which stays 20px */
 }
 /* Firefox only lets the color and width be set */
 @supports not selector(::-webkit-scrollbar) {
@@ -376,7 +378,7 @@ main:has(.lanes) #public-view { display: flex; flex: 1; flex-direction: column; 
 /* The parts of an open task. Description and Resources have their name above them */
 .section { padding: 9px 0; }
 .section h4 { margin: 0 0 4px; color: var(--ink); font-size: 14px; font-weight: 600; line-height: 24px; }
-.stamps { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0; padding: 2px 0 7px; color: var(--soft); font-size: 13px; }
+.stamps { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; padding: 2px 0 7px; color: var(--soft); font-size: 13px; }
 .stamps b { color: var(--body); font-weight: 500; }
 .details .stamps { white-space: normal; }
 .details p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -670,7 +672,7 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 /* Beside an open task the list scrolls instead of the page, so its bar is between the two. ui.js keeps its place.
    Not limited to a width, so the place isn't lost when the window gets too narrow and the task moves. */
 :root:has(.task-dialog[open]:not(:modal)) { overflow-y: auto; }
-:root:has(.task-dialog[open]:not(:modal)) main { height: calc(100dvh - var(--top)); overflow-y: auto; scrollbar-gutter: stable; }
+:root:has(.task-dialog[open]:not(:modal)) main { height: calc(100dvh - var(--top)); overflow-y: scroll; }
 :root:has(.task-dialog[open]:not(:modal)) .top header { padding-right: 31px; } /* the room the page's bar had, so the buttons stay put */
 /* Two columns of tasks. The same width is in app.js. */
 @media (min-width: 2500px) { body { font-size: 16px; } .task { min-height: 44px; } }

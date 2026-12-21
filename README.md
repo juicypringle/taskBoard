@@ -109,7 +109,7 @@ Labels come in three kinds, so you can tell them apart without reading them:
 - **Outlined with a ↗ arrow** is a link, and opens in a new tab.
 - **Colored** says where the task stands.
 
-The list shows the project, the ticket, and whether a task has been approved or, in To-Do, still needs to be. Open the task to see them all.
+The list shows the project, the ticket, and whether a task has been approved or still needs to be. Open the task to see them all.
 
 | Label | Look | Meaning |
 |---|---|---|

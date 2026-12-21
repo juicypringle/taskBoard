@@ -729,9 +729,8 @@ const statusLabel = (task) => STATUSES.find(({ id }) => id === task.status).labe
 const hasComments = (task) => (task.comments ?? []).some((comment) => !comment.deletedAt);
 const projectLabel = (task) => h('span', { className: 'pill project', title: task.project }, task.project);
 const ticketLabel = (task) => (task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null);
-// In Needs Approval, the status already says so.
 const approvalLabel = (task) => (task.needsApproval && task.approval ? label('approved', 'Approved')
-  : task.status === 'todo' && needsApprovalNow(task) ? label('waiting', 'Needs Approval') : null);
+  : needsApprovalNow(task) ? label('waiting', 'Needs Approval') : null);
 
 // A task in any of the views. Clicking anything but its links and buttons opens it.
 const taskElement = (kind, task, ...content) => h('li', {

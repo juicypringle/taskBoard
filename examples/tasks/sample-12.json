@@ -6,9 +6,10 @@
   "project": "PIZZAGUARD",
   "priority": "high",
   "needsApproval": true,
-  "jira": "https://jira.example.com/browse/CIV-125",
-  "plan": "https://ops.example.com/plans/72",
-  "resources": [],
+  "resources": [
+    "https://jira.example.com/browse/CIV-125",
+    "https://ops.example.com/plans/72"
+  ],
   "status": "completed",
   "claimedBy": "Maya",
   "approval": {

@@ -6,9 +6,9 @@
   "project": "PIZZAMAN",
   "priority": "medium",
   "needsApproval": true,
-  "jira": "https://jira.example.com/browse/CIV-149",
-  "plan": "",
-  "resources": [],
+  "resources": [
+    "https://jira.example.com/browse/CIV-149"
+  ],
   "status": "needs-approval",
   "claimedBy": "Maya",
   "approval": null,

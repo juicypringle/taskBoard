@@ -9,6 +9,7 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 - [Using the page](#using-the-page)
 - [Individual tasks](#individual-tasks)
 - [Labels](#labels)
+- [Resources](#resources)
 - [Statuses](#statuses)
 - [Approval](#approval)
 - [Progress bar](#progress-bar)
@@ -39,8 +40,8 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 ### Finding and changing tasks
 
 - **Team** and **Individual**, at the top left, switch between the team's tasks and your own [individual tasks](#individual-tasks). Everything else here is about the team's.
-- **Create Task** opens a form. Fields marked `*` are required. Clicking outside the form closes it but keeps what you typed, in your browser, until you add the task or press **Clear**. The Jira ticket, operation plan and resources are under **Links**.
-- **Click a task** to open it, with its description, resources, labels, progress and comments. On a wide screen the list makes room and it opens beside it, so you can click from one task to the next. On others it opens in a window. Close it with the **X** or Escape, or by clicking outside the window. The **⋮** menu beside the **X** has **Edit** and **Delete**, for those who [can do that](#who-can-do-what). A comment you haven't sent is still there when you open the task again, until you refresh the page.
+- **Create Task** opens a form. Fields marked `*` are required. Clicking outside the form closes it but keeps what you typed, in your browser, until you add the task or press **Clear**.
+- **Click a task** to open it, with its description, resources, labels, progress and comments. On a wide screen the list makes room and it opens beside it, so you can click from one task to the next. On others it opens in a window. Close it with the **X** or Escape, or by clicking outside the window. Beside the **X** are a pencil to edit it and a red trash can to delete it, which asks once more first. Only those who [can do that](#who-can-do-what) see them. A comment you haven't sent is still there when you open the task again, until you refresh the page.
 - **Claim** puts your name on a task. To move it along, open it and use its [progress bar](#progress-bar). In the list you can only claim a task, or tick it to complete it.
 - **Search** looks through every status at once: titles, descriptions, people, projects, tickets, labels, links and comments.
 - **The statuses on the left** show one status at a time. **All** shows every task.
@@ -109,16 +110,15 @@ Labels come in three kinds, so you can tell them apart without reading them:
 - **Outlined with a ↗ arrow** is a link, and opens in a new tab.
 - **Colored** says where the task stands.
 
-The list shows the project, the ticket, and whether a task has been approved or still needs to be. Open the task to see them all.
+The list shows the project, the ticket, and whether a task has been approved or still needs to be. Open the task to see all of its [resources](#resources).
 
 | Label | Look | Meaning |
 |---|---|---|
 | `Needs Approval` | Yellow | Requires approval and doesn't have it yet |
 | `Approved` | Green | Approved. With an arrow, it links to where the approval was given |
 | Project, like `PIZZAMAN` | Gray | The project the task belongs to |
-| Ticket, like `CIV-142` | Outlined | The Jira ticket |
-| `Op plan` | Outlined | The operation plan |
-| A page name | Outlined | A resource link |
+| Ticket, like `CIV-142` | Outlined | A resource that is a Jira ticket. The list shows the first one a task has |
+| A page or site name | Outlined | Any other resource |
 
 The end of a task, or the bottom of a card, shows who has claimed it:
 
@@ -129,6 +129,15 @@ The end of a task, or the bottom of a card, shows who has claimed it:
 | A plain name | Someone else has it |
 
 An open task shows the same under its title, beside a person icon. Under its description is when it was created and by whom, and the same for its last update if there has been one. An update is a change to what the task says or its links: anything in its form, or a resource added or removed. Its progress, claimer, approval and comments don't count. Older tasks may not say who updated them.
+
+## Resources
+
+Resources are the links that belong to a task: Jira tickets, operation plans, wiki pages or anything else. They are all in one list, in the open task and in its form.
+
+- **To add some**, open the task and click **+**. Paste a link and choose **Add**, or press Enter. The box stays open for the next one, until you choose **Done**.
+- **To remove one**, click the **×** at its end. There is no need to edit the task, and it can be undone from the message that appears.
+- The form for creating or editing a task works the same way.
+- A link to a Jira ticket is shown as its ID. The first one is the task's ticket in the list and in **Group By**.
 
 ## Statuses
 
@@ -203,10 +212,10 @@ Going backwards removes the steps it undid. A task that is claimed and then uncl
 | Create, claim, comment, react | ✓ | ✓ | ✓ | ✓ |
 | Start, hold, resume, complete, reopen, move to To-Do | ✓ | ✓ | ✓ | ✓ |
 | Mark approved, remove approval | ✓ | ✓ | ✓ | ✓ |
-| Add a resource link | ✓ | ✓ | ✓ | ✓ |
+| Add a resource | ✓ | ✓ | ✓ | ✓ |
 | Take ownership of someone else's task | ✓ | – | ✓ | ✓ |
 | Unclaim | – | ✓ | – | ✓ |
-| Edit the task, remove a resource link | – | ✓ | ✓ | ✓ |
+| Edit the task, remove a resource | – | ✓ | ✓ | ✓ |
 | Delete the task | – | – | ✓ | ✓ |
 | Edit or delete a comment | – | – | – | ✓ |
 

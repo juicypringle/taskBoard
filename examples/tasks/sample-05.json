@@ -6,9 +6,9 @@
   "project": "PIZZASTONE",
   "priority": "high",
   "needsApproval": true,
-  "jira": "https://jira.example.com/browse/CIV-131",
-  "plan": "https://ops.example.com/plans/81",
   "resources": [
+    "https://jira.example.com/browse/CIV-131",
+    "https://ops.example.com/plans/81",
     "https://link.com/"
   ],
   "status": "todo",

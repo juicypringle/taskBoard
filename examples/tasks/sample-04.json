@@ -6,9 +6,9 @@
   "project": "PIZZASLICE",
   "priority": "high",
   "needsApproval": false,
-  "jira": "https://jira.example.com/browse/CIV-157",
-  "plan": "",
-  "resources": [],
+  "resources": [
+    "https://jira.example.com/browse/CIV-157"
+  ],
   "status": "todo",
   "claimedBy": "",
   "approval": null,

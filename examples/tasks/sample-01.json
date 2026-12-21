@@ -6,9 +6,9 @@
   "project": "PIZZAMAN",
   "priority": "high",
   "needsApproval": true,
-  "jira": "https://jira.example.com/browse/CIV-142",
-  "plan": "https://ops.example.com/plans/88",
   "resources": [
+    "https://jira.example.com/browse/CIV-142",
+    "https://ops.example.com/plans/88",
     "https://wiki.example.com/spaces/CIV/pages/1201/Key+rotation+runbook",
     "https://wiki.example.com/spaces/CIV/pages/1202/Payment+service+contacts"
   ],

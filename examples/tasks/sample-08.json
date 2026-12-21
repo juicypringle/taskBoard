@@ -6,9 +6,8 @@
   "project": "PIZZASTONE",
   "priority": "high",
   "needsApproval": true,
-  "jira": "",
-  "plan": "https://ops.example.com/plans/76",
   "resources": [
+    "https://ops.example.com/plans/76",
     "https://wiki.example.com/spaces/CIV/pages/1188/Region+migration+plan"
   ],
   "status": "todo",

@@ -47,7 +47,7 @@ Where each part of the page lives in the code. Find what you see on the page, th
    └─ #private-task-dialog      the open individual task, built the same way
 
 Dialogs:   #dialog  #private-dialog  #who  #approve  #source
-Floating:  #menu  #manage  #reactions  #toast, which move into the open dialog
+Floating:  #menu  #reactions  #toast, which move into the open dialog
 Template:  #editor
 ```
 
@@ -104,11 +104,10 @@ Everything here is built in code. `taskItem()` draws a task in the list and `tas
 | Parts of an open task, and the names above Description and Resources | `section()` | `.section` | |
 | Description | `taskDetails()`, `richText()` in `rich.js` | `.details`, `.boxed`, `.rich` | |
 | When it was created and updated | `stamp()`, `updatedStamp()`, `lastUpdate()` | `.stamps` | `save()` |
-| Resource links and their × | `taskDetails()`, `resourceTitle()`, `removeResource()` | `.resources`, `.resource`, `.remove` | `removeResource()` |
-| + button and its link box | `toggleResourceForm()`, `resourceForm()`, `closeResourceForms()` | `.add`, `.resource-form` | `addResource()` |
-| ⋮ beside the X, with Edit and Delete | `manageButton()`, `fillManageMenu()`; its popover is `#manage` | `.controls`, `.more`, `.menu` | |
-| Edit | `fillManageMenu()`, `openForm()` | `.menu` | `PATCH` in `handle()`, `requireEditor()` |
-| Delete, and its confirmation | `fillManageMenu()`, `remove()`, `confirmingDelete` | `.menu`, `.danger` | `remove()`, `requireManager()` |
+| Resources and their × | `taskDetails()`, `resourcePill()`, `resourceTitle()`, `removeResource()` | `.resources`, `.resource`, `.remove` | `removeResource()` |
+| + button and its link box, which stays open until Done | `toggleResourceForm()`, `resourceForm()`, `closeResourceForms()` | `.add`, `.resource-form` | `addResource()` |
+| Pencil beside the X, to edit | `manageButtons()`, `openForm()` | `.controls`, `.edit` | `PATCH` in `handle()`, `requireEditor()` |
+| Red trash can, and its confirmation | `manageButtons()`, `remove()`, `confirmingDelete`, `forgetDelete()` | `.controls`, `.delete` | `remove()`, `requireManager()` |
 
 ### Labels
 
@@ -118,9 +117,8 @@ Everything here is built in code. `taskItem()` draws a task in the list and `tas
 |---|---|---|
 | Needs Approval, Approved | `approvalPill()` when open, `approvalLabel()` in the list and on cards | `.waiting`, `.approved` |
 | Project | `taskLabels()`, `projectLabel()` | `.project` |
-| Ticket | `taskLabels()`, `ticketLabel()`, `jiraId()` | `.jira` |
-| Op Plan | `taskLabels()` | `.plan` |
-| Resource links | `taskDetails()`, `resourceTitle()` | `.resources` |
+| Ticket, in the list and on cards | `ticketLabel()`, `ticketOf()`, `ticketId()` | `.ticket` |
+| Resources, in the open task and the form | `resourcePill()`, `resourceTitle()` | `.resources` |
 
 ### Progress bar
 
@@ -170,7 +168,7 @@ All of the code is in `public/private.js`, inside `createPrivateList()` unless m
 | Dialog | Markup | Code | Styles |
 |---|---|---|---|
 | Create or edit a team task | `#dialog`, `#form`, fields `#f-…` | `openForm()`, `FIELDS`, the `submit` handler | `dialog`, `.pair`, `.radios` |
-| Links, folded away unless there are any | `#f-links` | `showLinks()` | `details`, `summary` |
+| Resources, and the box for adding one | `#f-resources`, `#f-resource`, `#f-resource-add` | `resourceList`, `addFormLink()`, `drawFormLinks()`, `readLink()` | `.resource`, `.resource-form` |
 | Its unfinished draft, and Clear | `#clear` | `saveDraft()`, `restoreDraft()`, `resetForm()` | `#clear` |
 | Its error message | `#form-error` | the `submit` handler. The server's own messages come from `clean` in `server.js` | `.form-error` |
 | Project suggestions | `#f-project` | `createSuggestions()` in `ui.js` | `.options` |

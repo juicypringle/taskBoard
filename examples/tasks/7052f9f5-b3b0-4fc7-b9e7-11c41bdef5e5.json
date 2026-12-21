@@ -6,9 +6,9 @@
   "project": "PIZZARANT",
   "priority": "medium",
   "needsApproval": false,
-  "jira": "https://jira.com/sd-23123",
-  "plan": "",
-  "resources": [],
+  "resources": [
+    "https://jira.com/sd-23123"
+  ],
   "status": "todo",
   "claimedBy": "",
   "approval": null,

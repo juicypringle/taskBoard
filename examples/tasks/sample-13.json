@@ -6,9 +6,9 @@
   "project": "PIZZABOX",
   "priority": "medium",
   "needsApproval": false,
-  "jira": "https://jira.example.com/browse/CIV-118",
-  "plan": "",
-  "resources": [],
+  "resources": [
+    "https://jira.example.com/browse/CIV-118"
+  ],
   "status": "completed",
   "claimedBy": "Sam",
   "approval": null,

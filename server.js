@@ -2,7 +2,7 @@
 //   PORT           default 3000
 //   HOST           default 127.0.0.1 (use 0.0.0.0 to let the team reach it)
 //   DATA_DIR       default ./data/tasks (one JSON file per task, see store.js)
-//   JIRA_BASE_URL  optional, e.g. https://acme.atlassian.net - lets people type just ABC-123
+//   JIRA_BASE_URL  optional, e.g. https://acme.atlassian.net - lets people add a ticket as just ABC-123
 //   ADMINS         optional, comma-separated first names that can edit, delete and unclaim any task
 //   TEST_USERS     set to 1 to allow /as/<name>, which opens the page as that person (npm run dev)
 import { createServer } from 'node:http';
@@ -62,7 +62,10 @@ const ACTIONS = {
   approve: { from: ANY, event: 'approved' },
   'remove-approval': { from: ANY, event: 'unapproved' },
 };
-const tasks = new Map((await loadTasks()).map((task) => [task.id, task]));
+// The Jira ticket and operation plan used to have fields of their own. Now they are resources like any other,
+// so older tasks get them at the start of that list. It is saved with the task's next change.
+const upgrade = ({ jira, plan, ...task }) => ({ ...task, resources: [...new Set([jira, plan, ...(task.resources ?? [])])].filter(Boolean) });
+const tasks = new Map((await loadTasks()).map((task) => [task.id, upgrade(task)]));
 const listeners = new Set();
 
 // Runs changes one at a time, so two edits to the same task can't overwrite each other.
@@ -182,15 +185,15 @@ async function act(task, user, { action, approved, source, version }) {
 // Anyone can add a resource, like a comment. Removing one is for those who can edit the task.
 function removeResource(task, user, { url }) {
   requireEditor(task, user, 'remove resources from');
-  const resources = task.resources ?? [];
+  const { resources } = task;
   if (!resources.includes(url)) throw new HttpError(404, 'That resource was already removed.');
   return save({ ...task, resources: resources.filter((href) => href !== url) }, user);
 }
 
 function addResource(task, user, { url }) {
-  const href = link(url, 'The resource');
+  const href = resourceLink(url);
   if (!href) throw bad('Paste a link to add.');
-  const resources = task.resources ?? [];
+  const { resources } = task;
   if (resources.includes(href)) throw new HttpError(409, 'This task already has that resource.');
   return save({ ...task, resources: clean.resources([...resources, href]) }, user);
 }
@@ -326,6 +329,14 @@ function link(value, label) {
   return url.href;
 }
 
+// A resource can also be given as just a ticket ID, if the server knows where Jira is.
+function resourceLink(value) {
+  const raw = text(value, 'The resource', 2000);
+  if (!/^[a-z][a-z0-9_]*-\d+$/i.test(raw)) return link(raw, 'The resource');
+  if (!JIRA_BASE_URL) throw bad('Paste the full Jira link, not just the ticket ID.');
+  return link(`${JIRA_BASE_URL}/browse/${raw.toUpperCase()}`, 'The resource');
+}
+
 const clean = {
   name: (v) => text(v, 'Task title', 200, true),
   description: (v) => text(v, 'Description', 5000, true),
@@ -344,19 +355,10 @@ const clean = {
     if (v != null && typeof v !== 'boolean') throw bad('Requires approval must be yes or no.');
     return v ?? false;
   },
-  jira(v) {
-    const raw = text(v, 'Jira ticket', 2000);
-    if (/^[a-z][a-z0-9_]*-\d+$/i.test(raw)) {
-      if (!JIRA_BASE_URL) throw bad('Paste the full Jira link, not just the ticket ID.');
-      return `${JIRA_BASE_URL}/browse/${raw.toUpperCase()}`;
-    }
-    return link(raw, 'Jira ticket');
-  },
-  plan: (v) => link(v, 'Operation plan'),
   resources(v) {
     if (v == null) return [];
-    if (!Array.isArray(v) || v.length > 20) throw bad('Add at most 20 resource links.');
-    return v.map((item) => link(item, 'Each resource link')).filter(Boolean);
+    if (!Array.isArray(v) || v.length > 30) throw bad('Add at most 30 resources.');
+    return [...new Set(v.map(resourceLink))].filter(Boolean);
   },
 };
 
@@ -419,7 +421,7 @@ async function handle(req, res) {
   }
 
   if (route === 'GET /api/tasks') {
-    return send(res, 200, { tasks: [...tasks.values()], jiraIds: Boolean(JIRA_BASE_URL), admin: isAdmin(currentUser(req)) });
+    return send(res, 200, { tasks: [...tasks.values()], jiraUrl: JIRA_BASE_URL, admin: isAdmin(currentUser(req)) });
   }
 
   // Each person has their own, by the name the browser sends.

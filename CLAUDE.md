@@ -22,7 +22,7 @@ Settings are environment variables:
 | `HOST` | `127.0.0.1` | `0.0.0.0` lets other computers connect |
 | `ADMINS` | none | First names of the admins, separated by commas |
 | `DATA_DIR` | `data/tasks` | Where tasks are saved, and preferences in a folder inside it |
-| `JIRA_BASE_URL` | none | Lets people type `ABC-123` instead of a full link |
+| `JIRA_BASE_URL` | none | Lets people add a ticket as `ABC-123` instead of a full link |
 | `TEST_USERS` | off | `1` turns on test users |
 
 **Test users:** `/as/maya` makes that browser tab act as Maya. Any name works. These addresses return a 404 without `TEST_USERS=1`.
@@ -63,6 +63,7 @@ A new file in `public/` must also be added to `STATIC` in `server.js`.
 - **Who updated a task:** `save()` takes who made the change, and records it with the time only if a field in `clean` is different. Progress, claims, approval and comments leave it alone. They used to count, so `lastUpdate()` in `app.js` ignores a time that matches one of them.
 - **Approval:** `settle()` runs on every save. It keeps a claimed task that isn't approved in `needs-approval`, however it got that way. Don't set that status anywhere else.
 - **Progress bar:** tasks keep a full `history`. `currentSteps()` reduces it to the steps that still stand, and `nextStep()` says what comes next and which action does it. In an open task the bar is where the status is changed: the next step opens a menu, filled by `taskActions()`, with that step first. On a completed task the Completed step does.
+- **Resources:** every link of a task is in `resources`, with nothing to say what kind it is. `ticketId()` in `app.js` recognizes a Jira ticket by its address, and `ticketOf()` finds the first one, for the list and Group By. Tickets and plans used to be in `jira` and `plan`, so `upgrade()` in `server.js` moves them when older tasks are loaded. The file changes the next time the task is saved.
 - **Screen sizes:** the page is made for desktops. From 1680px the open task sits beside the list, as a `<dialog>` opened with `show()`. Below that it is a window, opened with `showModal()`. From 2500px the tasks are in two columns. Below 1200px the sidebar moves to the top, and below 900px each task takes two lines. Both widths are in `style.css` and in `ui.js` or `app.js`, so change them together.
 - **Undo:** the server remembers the state before each task's latest action, in memory only. `version` counts actions, so an undo is refused if the task has moved since.
 - **Identity:** the page sends the person's name in an `X-User` header and the server trusts it. `currentUser()` is the one place to change when adding a real login.
@@ -81,8 +82,7 @@ Each task is one file named after its `id`. `examples/tasks/` has 17 made-up one
 | `project` | text | Capitals, no spaces |
 | `priority` | text | `high`, `medium` or `low` |
 | `needsApproval` | true/false | Whether approval is required |
-| `jira`, `plan` | text | Links, or `""` |
-| `resources` | list of text | Links, up to 20 |
+| `resources` | list of text | Links, up to 30: tickets, plans and anything else |
 | `status` | text | `todo`, `needs-approval`, `in-progress`, `on-hold` or `completed` |
 | `claimedBy` | text | First name, or `""` if unclaimed |
 | `approval` | object or null | `by`, `at`, and `source`, a link or `""` |

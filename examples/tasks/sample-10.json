@@ -6,9 +6,9 @@
   "project": "PIZZAGUARD",
   "priority": "high",
   "needsApproval": true,
-  "jira": "https://jira.example.com/browse/CIV-160",
-  "plan": "https://ops.example.com/plans/90",
   "resources": [
+    "https://jira.example.com/browse/CIV-160",
+    "https://ops.example.com/plans/90",
     "https://wiki.example.com/spaces/CIV/pages/1255/Vendor+access+policy"
   ],
   "status": "needs-approval",

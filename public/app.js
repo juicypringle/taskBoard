@@ -41,8 +41,9 @@ const priorityRank = (task) => Object.keys(PRIORITIES).indexOf(priorityOf(task))
 
 let tasks = null; // null until the first load succeeds
 let loadCount = 0;
+let jiraUrl = ''; // where Jira is, if the server knows, so a ticket can be added by its ID
 let editing = null; // the task being edited, or null when adding
-let confirmingDelete = null;
+let confirmingDelete = null; // the open task, once its Delete has been clicked
 const replying = new Set(); // comments with a reply box open
 const addingResource = new Set(); // tasks with the add-resource box open
 const composers = new Map(); // reused between renders, so nobody loses what they are typing
@@ -112,32 +113,48 @@ function decode(value) {
   try { return decodeURIComponent(value.replaceAll('+', ' ')); } catch { return value; }
 }
 
-function jiraId(href) {
-  const url = new URL(href);
-  const source = url.searchParams.get('selectedIssue') ?? url.pathname;
-  return source.match(/[a-z][a-z0-9_]*-\d+(?=\/?$)/i)?.[0].toUpperCase() ?? 'Jira';
+// The ID of the ticket a link goes to, or '' if it isn't a link to a Jira ticket.
+function ticketId(href) {
+  const { hostname, pathname, searchParams } = new URL(href);
+  const selected = searchParams.get('selectedIssue');
+  if (!selected && !/jira/i.test(hostname) && !/\/(browse|issues)\/[^/]+\/?$/.test(pathname)) return '';
+  return (selected ?? pathname).match(/(?:^|\/)([a-z][a-z0-9_]*-\d+)\/?$/i)?.[1].toUpperCase() ?? '';
 }
+const ticketOf = (task) => task.resources.find(ticketId); // the first one, for the list and Group By
 
 // Wiki links usually end in the page title: /pages/12345/Release+checklist. For others, the site's
 // name says more than an ID would.
 function resourceTitle(href) {
   const last = new URL(href).pathname.split('/').filter(Boolean).at(-1) ?? '';
-  return !last || /^\d+$/.test(last) || /\.action$/.test(last) ? new URL(href).hostname.replace(/^www\./, '') : decode(last);
+  return ticketId(href)
+    || (!last || /^\d+$/.test(last) || /\.action$/.test(last) ? new URL(href).hostname.replace(/^www\./, '') : decode(last));
 }
 
 const pill = (kind, label, href, id) =>
   h('a', { className: `pill ${kind}`, href, target: '_blank', rel: 'noopener noreferrer', title: href, 'data-focus': `${kind}-${id}` }, label);
 
+// A resource, with a × to remove it for those who can.
+const resourcePill = (href, key, remove, props = {}) => {
+  const link = pill('resources', resourceTitle(href), href, key);
+  return !remove ? link : h('span', { className: 'resource' }, link, h('button', {
+    type: 'button',
+    className: 'remove',
+    title: 'Remove resource',
+    'aria-label': `Remove resource: ${resourceTitle(href)}`,
+    'data-focus': `remove-${key}`,
+    onclick: remove,
+    ...props,
+  }));
+};
+
 /* ---------- list ---------- */
 
 function matches(task, words) {
   const haystack = [
-    task.name, task.description, task.project, task.createdBy, task.claimedBy, task.jira, task.plan,
+    task.name, task.description, task.project, task.createdBy, task.claimedBy,
     `${priorityOf(task)} priority`,
     task.approval?.source,
     ...(task.needsApproval ? [task.approval ? 'approved' : 'needs approval'] : []),
-    ...(task.jira ? [jiraId(task.jira)] : []),
-    ...(task.plan ? ['operation plan'] : []),
     ...(task.comments ?? []).map(({ text }) => text),
     ...task.resources.flatMap((href) => [href, resourceTitle(href)]),
   ].join('\n').toLowerCase();
@@ -172,22 +189,13 @@ function taskDetails(task) {
       : h('p', {}, task.description))) : null,
     h('p', { className: 'stamps' }, stamp('Created', { at: task.createdAt, by: task.createdBy }), updatedStamp(task)),
     section('Resources', h('div', { className: 'pills' },
-      ...task.resources.map((href, i) => h('span', { className: 'resource' },
-        pill('resources', resourceTitle(href), href, `${task.id}-${i}`),
-        canEdit(task) ? h('button', {
-          type: 'button',
-          className: 'remove',
-          title: 'Remove resource',
-          'aria-label': `Remove resource: ${resourceTitle(href)}`,
-          'data-focus': `remove-${i}-${task.id}`,
-          onclick: () => removeResource(task, href),
-        }) : null)),
-      h('button', {
+      ...task.resources.map((href, i) =>
+        resourcePill(href, `${task.id}-${i}`, canEdit(task) && (() => removeResource(task, href)), { 'data-resource': task.id })),
+      adding ? null : h('button', {
         type: 'button',
         className: 'pill add',
-        title: adding ? 'Cancel' : 'Add a resource',
-        'aria-label': adding ? 'Cancel adding a resource' : 'Add a resource',
-        'aria-expanded': String(adding),
+        title: 'Add a resource',
+        'aria-label': 'Add a resource',
         'data-focus': `add-resource-${task.id}`,
         'data-resource': task.id,
         onclick: () => toggleResourceForm(task.id),
@@ -227,6 +235,9 @@ function closeResourceForms(target) {
 addEventListener('click', (event) => closeResourceForms(event.target));
 addEventListener('keyup', (event) => event.key === 'Tab' && closeResourceForms(document.activeElement));
 
+const resourceHint = () => (jiraUrl ? 'https://… or ABC-123' : 'https://…');
+
+// Stays open after each link, so several can be added in a row.
 function resourceForm(task) {
   const key = `resource-${task.id}`;
   if (composers.has(key)) return composers.get(key);
@@ -234,7 +245,7 @@ function resourceForm(task) {
   const box = h('input', {
     inputMode: 'url',
     autocomplete: 'off',
-    placeholder: 'https://…',
+    placeholder: resourceHint(),
     'aria-label': `Resource link for ${task.name}`,
     'data-focus': key,
     onkeydown: (event) => {
@@ -257,16 +268,15 @@ function resourceForm(task) {
       try {
         await api('POST', `/api/tasks/${task.id}/resources`, { url: box.value });
         box.value = '';
-        addingResource.delete(task.id);
         await load();
-        render();
       } catch (error) {
         toast(error.message); // the link stays in the box
       } finally {
         submit.disabled = false;
+        if (box.isConnected) box.focus();
       }
     },
-  }, box, submit);
+  }, box, submit, h('button', { type: 'button', onclick: () => toggleResourceForm(task.id) }, 'Done'));
   composers.set(key, form);
   return form;
 }
@@ -402,7 +412,7 @@ function timeline(task) {
 // Only one task is open at a time, beside the list or in a window over it. render() keeps it up to date.
 const taskWindow = createTaskWindow($('task-dialog'), (id) => {
   statusMenu.close();
-  manageMenu.close();
+  confirmingDelete = null;
   reactionPicker.close();
   showTip(null);
   addingResource.clear();
@@ -416,7 +426,7 @@ const openTask = (id) => taskWindow.open(id, render);
 const taskHead = (task) => [
   checkbox(task),
   h('h2', { id: 'task-title' }, task.name),
-  canEdit(task) ? h('div', { className: 'controls' }, manageButton(task)) : null, // whoever can delete it can also edit it
+  canEdit(task) ? h('div', { className: 'controls' }, ...manageButtons(task)) : null, // whoever can delete it can also edit it
   h('div', { className: 'meta' },
     h('span', {}, ...priorityLabel(task)),
     h('span', { className: 'status', 'data-status': task.status }, statusLabel(task)),
@@ -472,31 +482,42 @@ function fillMenu(task) {
 
 /* ---------- edit and delete ---------- */
 
-const manage = $('manage');
-const manageMenu = createPopover(manage);
-manage.addEventListener('toggle', (event) => { if (event.newState === 'closed') confirmingDelete = null; });
-
-const manageButton = (task) => manageMenu.toggleButton(`manage-${task.id}`, {
-  className: 'icon more',
-  title: 'Edit or delete',
-  'aria-label': `Edit or delete: ${task.name}`,
-}, () => fillManageMenu(task));
-
-// Deleting can't be undone, so its item asks once more before doing it.
-function fillManageMenu(task) {
+// Deleting can't be undone, so its button asks once more before doing it.
+function manageButtons(task) {
   const confirming = confirmingDelete === task.id;
-  const item = (text, onclick, className = '') => h('button', { type: 'button', role: 'menuitem', className, onclick }, text);
-  manage.replaceChildren(...[
-    item('Edit', () => { manageMenu.close(); openForm(task); }),
-    canManage(task) && item(confirming ? 'Delete for everyone?' : 'Delete', (event) => {
-      if (event.detail > 1) return; // a double click isn't a second answer
-      if (confirming) { manageMenu.close(); return remove(task); }
-      confirmingDelete = task.id;
-      fillManageMenu(task);
-      manage.lastChild.focus();
-    }, 'danger'),
-  ].filter(Boolean));
+  return [
+    h('button', {
+      type: 'button',
+      className: 'icon edit',
+      title: 'Edit',
+      'aria-label': `Edit: ${task.name}`,
+      'data-focus': `edit-${task.id}`,
+      onclick: () => openForm(task),
+    }),
+    canManage(task) ? h('button', {
+      type: 'button',
+      className: 'icon delete',
+      title: confirming ? '' : 'Delete',
+      'aria-label': `${confirming ? 'Confirm deleting' : 'Delete'}: ${task.name}`,
+      'data-focus': `delete-${task.id}`,
+      onclick: (event) => {
+        if (event.detail > 1) return; // a double click isn't a second answer
+        if (confirming) return remove(task);
+        confirmingDelete = task.id;
+        render();
+      },
+    }, confirming ? 'Delete for everyone?' : '') : null,
+  ];
 }
+
+// Doing anything else takes the question back.
+function forgetDelete(target) {
+  if (!confirmingDelete || target.closest?.('.delete')) return;
+  confirmingDelete = null;
+  render();
+}
+addEventListener('click', (event) => forgetDelete(event.target));
+addEventListener('keyup', (event) => event.key === 'Tab' && forgetDelete(document.activeElement));
 
 /* ---------- comments ---------- */
 
@@ -707,8 +728,6 @@ const priorityLabel = (task) => [priorityMark(task), `${PRIORITIES[priorityOf(ta
 const taskLabels = (task) => [
   task.needsApproval ? approvalPill(task) : null,
   label('project', task.project),
-  task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null,
-  task.plan ? pill('plan', 'Op plan', task.plan, task.id) : null,
 ];
 
 // Only work that has been claimed and is under way can be checked off.
@@ -740,7 +759,10 @@ const cell = (name, ...content) => h('div', { className: name }, ...content);
 const statusLabel = (task) => STATUSES.find(({ id }) => id === task.status).label;
 const hasComments = (task) => (task.comments ?? []).some((comment) => !comment.deletedAt);
 const projectLabel = (task) => h('span', { className: 'pill project', title: task.project }, task.project);
-const ticketLabel = (task) => (task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null);
+function ticketLabel(task) {
+  const href = ticketOf(task);
+  return href ? pill('ticket', ticketId(href), href, task.id) : null;
+}
 const approvalLabel = (task) => (task.needsApproval && task.approval ? label('approved', 'Approved')
   : needsApprovalNow(task) ? label('waiting', 'Needs Approval') : null);
 
@@ -841,7 +863,7 @@ const GROUPS = {
   project: { of: (task) => task.project },
   priority: { of: (task) => PRIORITIES[priorityOf(task)], order: Object.values(PRIORITIES) },
   claimed: { of: (task) => (task.claimedBy ?? '').toUpperCase(), rest: 'Unclaimed' },
-  ticket: { of: (task) => (task.jira ? jiraId(task.jira) : ''), rest: 'No ticket' },
+  ticket: { of: (task) => (ticketOf(task) ? ticketId(ticketOf(task)) : ''), rest: 'No ticket' },
 };
 
 // The tasks as rows, or as cards. The column for checkboxes is left out of rows that have none.
@@ -1003,15 +1025,13 @@ function render() {
   }
   if (tipFor && !tipFor.isConnected) showTip(null);
   // An open menu follows live changes to its task, such as someone else claiming it first.
-  for (const [popover, element, kind, fill] of [[statusMenu, menu, 'next', fillMenu], [manageMenu, manage, 'manage', fillManageMenu]]) {
-    const key = popover.key();
-    const task = tasks.find(({ id }) => `${kind}-${id}` === key);
-    if (task && document.querySelector(`[data-focus="${key}"]`)) {
-      const at = [...element.children].indexOf(document.activeElement);
-      fill(task);
-      if (at >= 0) (element.children[at] ?? element.lastChild).focus({ preventScroll: true });
-    } else popover.close();
-  }
+  const menuKey = statusMenu.key();
+  const menuTask = tasks.find(({ id }) => `next-${id}` === menuKey);
+  if (menuTask && document.querySelector(`[data-focus="${menuKey}"]`)) {
+    const at = [...menu.children].indexOf(document.activeElement);
+    fillMenu(menuTask);
+    if (at >= 0) (menu.children[at] ?? menu.lastChild).focus({ preventScroll: true });
+  } else statusMenu.close();
   if (!taskWindow.body.querySelector(`[data-focus="${reactionPicker.key()}"]`)) reactionPicker.close();
   if (focusKey) {
     const target = place.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`)
@@ -1034,7 +1054,8 @@ async function load() {
     const changed = data.admin !== admin || JSON.stringify(data.tasks) !== JSON.stringify(tasks);
     admin = data.admin;
     tasks = data.tasks;
-    $('f-jira').placeholder = data.jiraIds ? 'ABC-123 or a full link' : 'https://…/browse/ABC-123';
+    jiraUrl = data.jiraUrl;
+    $('f-resource').placeholder = resourceHint();
     notice('');
     if (changed) render();
   } catch (error) {
@@ -1193,14 +1214,68 @@ $('who-cancel').addEventListener('click', () => $('who').close(''));
 
 /* ---------- form ---------- */
 
+// The resources of the form. They are added one at a time, and kept as one value like the other fields.
+let formLinks = [];
+const resourceList = {
+  get value() { return formLinks.join('\n'); },
+  set value(value) {
+    formLinks = [...new Set(value.split(/\s+/).map(readLink).filter(Boolean))];
+    drawFormLinks();
+  },
+};
+
+// The full link for what someone typed, or '' if it isn't one. The server checks them again.
+function readLink(value) {
+  const full = jiraUrl && /^[a-z][a-z0-9_]*-\d+$/i.test(value) ? `${jiraUrl}/browse/${value.toUpperCase()}` : value;
+  const url = URL.canParse(full) ? new URL(full) : null;
+  return url && /^https?:$/.test(url.protocol) ? url.href : '';
+}
+
+function drawFormLinks() {
+  $('f-resources').replaceChildren(...formLinks.map((href, i) => resourcePill(href, `form-${i}`, () => {
+    formLinks = formLinks.filter((link) => link !== href);
+    drawFormLinks();
+    $('form-error').textContent = '';
+    saveDraft();
+    $('f-resource').focus();
+  })));
+  $('f-resources').hidden = !formLinks.length;
+}
+
+// Adds the link in the box. Returns whether the box is now empty.
+function addFormLink() {
+  const box = $('f-resource');
+  const typed = box.value.trim();
+  const href = readLink(typed);
+  const error = !typed ? ''
+    : !href ? 'Use a full link starting with https:// for the resource.'
+    : formLinks.includes(href) ? 'This task already has that resource.'
+    : '';
+  $('form-error').textContent = error;
+  box.focus();
+  if (error) return false;
+  if (href) formLinks.push(href);
+  box.value = '';
+  drawFormLinks();
+  saveDraft();
+  return true;
+}
+$('f-resource-add').addEventListener('click', addFormLink);
+$('f-resource').addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return;
+  event.preventDefault(); // adds the link, not the task
+  addFormLink();
+});
+
 function resetForm() {
   $('form').reset();
+  resourceList.value = '';
   description.set();
 }
 
 // What is in the form, to keep as a draft and to tell whether anything was changed.
 const approvalChoice = $('form').elements.approval; // both radio buttons, with one value between them
-const FIELDS = [$('f-name'), $('f-project'), $('f-priority'), approvalChoice, $('f-jira'), $('f-plan'), $('f-resources')];
+const FIELDS = [$('f-name'), $('f-project'), $('f-priority'), approvalChoice, resourceList, $('f-resource')];
 const formState = () => JSON.stringify([...FIELDS.map(({ value }) => value), description.html()]);
 const blankForm = formState();
 const draftKey = testUser ? `draft-${testUser.toLowerCase()}` : 'draft';
@@ -1217,14 +1292,11 @@ function saveDraft() {
 function restoreDraft() {
   try {
     const values = JSON.parse(remembered.get(draftKey));
+    // Drafts used to have a ticket, a plan and the other links.
+    if (values.length === 8) values.splice(4, 3, values.slice(4, 7).join('\n'), '');
     FIELDS.forEach((field, i) => { field.value = values[i]; });
     description.set({ html: values[FIELDS.length] });
   } catch { /* no draft */ }
-}
-
-// The links are folded away unless there are any.
-function showLinks() {
-  if (['f-jira', 'f-plan', 'f-resources'].some((id) => $(id).value)) $('f-links').open = true;
 }
 
 function openForm(task = null) {
@@ -1241,14 +1313,10 @@ function openForm(task = null) {
     $('f-project').value = task.project;
     $('f-priority').value = priorityOf(task);
     approvalChoice.value = task.needsApproval ? 'yes' : 'no';
-    $('f-jira').value = task.jira;
-    $('f-plan').value = task.plan;
-    $('f-resources').value = task.resources.join('\n');
+    resourceList.value = task.resources.join('\n');
   } else restoreDraft();
   openedWith = formState();
   openedDescription = description.html();
-  $('f-links').open = false;
-  showLinks();
 
   dialog.showModal();
   $('f-name').focus();
@@ -1283,9 +1351,6 @@ $('form').addEventListener('submit', async (event) => {
     project: $('f-project').value,
     priority: $('f-priority').value,
     needsApproval: approvalChoice.value === 'yes',
-    jira: $('f-jira').value,
-    plan: $('f-plan').value,
-    resources: $('f-resources').value.split(/\s+/).filter(Boolean),
   };
   // Priority and approval always have a value, so only these can be missing.
   const missing = [
@@ -1297,6 +1362,8 @@ $('form').addEventListener('submit', async (event) => {
     $('form-error').textContent = missing[2];
     return missing[1].focus();
   }
+  if ($('f-resource').value.trim() && !addFormLink()) return; // a link that was typed but not added yet
+  body.resources = formLinks;
   // The editor can write the same description a little differently, which isn't an edit.
   if (editing && body.descriptionHtml === openedDescription) {
     delete body.description;
@@ -1322,7 +1389,6 @@ $('form').addEventListener('submit', async (event) => {
     if (created) follow(created);
   } catch (error) {
     $('form-error').textContent = error.message;
-    showLinks(); // it may be about one of them
   } finally {
     $('submit').disabled = false;
   }

@@ -6,9 +6,10 @@
   "project": "PIZZAFREELO123",
   "priority": "medium",
   "needsApproval": false,
-  "jira": "https://jira.com/ABC-1234",
-  "plan": "https://link.op.plan/1023123",
-  "resources": [],
+  "resources": [
+    "https://jira.com/ABC-1234",
+    "https://link.op.plan/1023123"
+  ],
   "status": "todo",
   "claimedBy": "",
   "approval": null,

@@ -142,17 +142,12 @@
       </div>
     </div>
 
-    <details id="f-links">
-      <summary>Links <small>optional: Jira ticket, operation plan and resources</small></summary>
-      <label for="f-jira">Jira Ticket</label>
-      <input id="f-jira" inputmode="url" autocomplete="off" placeholder="https://…/browse/ABC-123">
-
-      <label for="f-plan">Operation Plan</label>
-      <input id="f-plan" inputmode="url" autocomplete="off" placeholder="https://…">
-
-      <label for="f-resources">Resource Links <small>one per line</small></label>
-      <textarea id="f-resources" rows="2" placeholder="https://…"></textarea>
-    </details>
+    <label for="f-resource">Resources <small>optional: tickets, plans and other links</small></label>
+    <div id="f-resources" class="pills" hidden></div>
+    <div class="resource-form">
+      <input id="f-resource" inputmode="url" autocomplete="off" placeholder="https://…">
+      <button id="f-resource-add" type="button">Add</button>
+    </div>
 
     <p class="hint required-hint"><span class="star" aria-hidden="true">*</span> Required</p>
     <p id="form-error" class="form-error" role="alert"></p>
@@ -298,7 +293,6 @@
 </template>
 
 <div id="menu" class="popover menu" popover role="menu"></div>
-<div id="manage" class="popover menu" popover role="menu"></div>
 <div id="reactions" class="popover" popover role="menu" aria-label="Reactions"></div>
 
 <div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>

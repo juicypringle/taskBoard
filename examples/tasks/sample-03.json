@@ -6,8 +6,6 @@
   "project": "PIZZATOAST",
   "priority": "medium",
   "needsApproval": false,
-  "jira": "",
-  "plan": "",
   "resources": [
     "https://wiki.example.com/spaces/CIV/pages/1310/Onboarding+checklist"
   ],

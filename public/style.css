@@ -1,29 +1,30 @@
 :root {
   color-scheme: dark;
 
-  /* The page itself is slate and ice. Bright color is kept for where a task stands. */
-  --bg: #111921;
-  --panel: #19222b;
-  --hover: #222c38;
-  --line: #303a47;
-  --tree: #495766;
-  --field: #6c7c8e;
+  /* The page itself is gray, with one blue for the main button and what is selected or yours.
+     The other bright colors are kept for where a task stands. */
+  --bg: #17181a;
+  --panel: #202123;
+  --hover: #2a2b2e;
+  --line: #38393c;
+  --tree: #535559;
+  --field: #787a7e;
 
   /* Text: titles, then what people wrote, then details */
-  --ink: #f0f4f9;
-  --body: #d2d8df;
-  --soft: #a6b1bd;
-  --link: #a5d5f3;
+  --ink: #f3f3f4;
+  --body: #d6d7d9;
+  --soft: #aeafb2;
+  --link: #91c3f6;
 
-  --accent: #d6ecf9; /* the main button, and what is yours */
-  --on-accent: #101c28;
-  --chosen: #dff2fd; /* what is selected */
-  --chosen-bg: #253d53;
+  --accent: #59a8fe; /* the main button, and what is yours */
+  --on-accent: #071123;
+  --chosen: #afd5fe; /* what is selected */
+  --chosen-bg: #1d3351;
 
   /* Where a task stands. All about as bright as each other, so none shouts over the rest */
   --todo: #b4bfca;
   --needs-approval: #eec55e;
-  --in-progress: #6abef6;
+  --in-progress: #5ed9e6;
   --on-hold: #f09866;
   --completed: #76d69a;
   --danger: #fb817f; /* also high priority */
@@ -187,7 +188,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .check { display: grid; place-items: center; align-self: stretch; min-height: 32px; cursor: pointer; }
 .check input { width: 17px; height: 17px; margin: 0; border: 1.5px solid var(--field); border-radius: 4px; appearance: none; cursor: pointer; }
 .check:hover input { border-color: var(--ink); }
-.check input:checked { border-color: var(--completed); background: var(--completed) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.200l2.700 2.700L11 4.400' fill='none' stroke='%23101c28' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.check input:checked { border-color: var(--completed); background: var(--completed) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.200l2.700 2.700L11 4.400' fill='none' stroke='%23071123' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
 .tick { align-self: stretch; display: grid; }
 .tick .check { margin-inline: -6px; } /* easier to hit */
 
@@ -397,7 +398,7 @@ main:has(.lanes) #public-view { display: flex; flex: 1; flex-direction: column; 
 /* The arrow that opens the other changes, and the line before it */
 .timeline .does::before { right: 32px; border-radius: 0; }
 .timeline .others { flex: none; width: 24px; }
-.timeline .others::before { left: auto; width: 32px; border-left: 1px solid var(--steps); }
+.timeline .others::before { left: auto; width: 32px; border-left: 1px solid var(--tree); }
 .timeline .others::after { margin-left: 4px; }
 @keyframes blink { 50% { opacity: 0.15; } }
 @media (prefers-reduced-motion: reduce) { .timeline .ahead::before { animation: none; } }

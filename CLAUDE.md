@@ -107,7 +107,7 @@ If the format changes, update this table and the examples too.
 - **No outside dependencies:** no packages, CDNs or web fonts in the app.
 - **Never use `innerHTML` with task data.** Build elements with `h()`, which adds text as text. Formatted text goes through `richText()`.
 - **Formatted text is checked twice:** `rich.js` rebuilds it from a list of allowed tags, and `FORMATTING` in `server.js` refuses anything else. To allow a new tag, change both.
-- **Color is for where a task stands.** The status colors, and red for high priority, are the only bright ones. The page itself is slate, and `--accent`, a pale ice, is the main button and what is yours.
+- **Color is for where a task stands.** The status colors, and red for high priority, are the only bright ones besides `--accent`. The page itself is gray, and `--accent`, a blue, is the main button and what is selected or yours. In-Progress is cyan to stay apart from it.
 - **One look for each kind of label, not for each value.** Gray is a fact, an outline is a link, and a color is a state. Every project looks the same, and so does every name but your own.
 - **Three strengths of text:** `--ink` for titles, `--body` for what people wrote and `--soft` for details. All have a contrast of at least 4.5 on every background they are used on.
 - **Links must be `http` or `https`**, checked by `link()` on the server.

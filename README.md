@@ -68,7 +68,7 @@ When you change a task's status, the page follows it to its new place. Most chan
   | Status | Color | Menu |
   |---|---|---|
   | `To-Do` | Gray | **Start**, **On-Hold**, **Completed** |
-  | `In-Progress` | Blue | **Stop**, which returns it to To-Do, **On-Hold**, **Completed** |
+  | `In-Progress` | Cyan | **Stop**, which returns it to To-Do, **On-Hold**, **Completed** |
   | `On-Hold` | Orange | **Resume**, **Stop**, **Completed** |
   | `Completed` | Green | **Retask**, which returns it to To-Do |
 
@@ -125,7 +125,7 @@ The end of a task, or the bottom of a card, shows who has claimed it:
 | Look | Meaning |
 |---|---|
 | `Claim`, with a dashed outline | Nobody has it. Click to claim it |
-| A name on a white background | You have it |
+| A name on a blue background | You have it |
 | A plain name | Someone else has it |
 
 An open task shows the same under its title, beside a person icon. Under its description is when it was created and by whom, and the same for its last update if there has been one. Tasks from before this was recorded may not say who updated them.
@@ -137,7 +137,7 @@ Each status has its own place on the left, and all but Completed have a section 
 | Status | Color | Meaning | Ways out |
 |---|---|---|---|
 | **To-Do** | Gray | Not started. May or may not be claimed | **Start**, which also claims it if nobody has |
-| **In-Progress** | Blue | Being worked on | **Put On Hold**, or **Complete**, which is the same as ticking the checkbox |
+| **In-Progress** | Cyan | Being worked on | **Put On Hold**, or **Complete**, which is the same as ticking the checkbox |
 | **Needs Approval** | Yellow | Claimed, but waiting for approval | **Mark Approved**, which returns it to To-Do, ready to start |
 | **On-Hold** | Orange | Started, then paused | **Resume** |
 | **Completed** | Green | Finished | **Reopen**, or untick the checkbox |

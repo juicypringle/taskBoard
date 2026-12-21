@@ -125,10 +125,10 @@ The end of a task, or the bottom of a card, shows who has claimed it:
 | Look | Meaning |
 |---|---|
 | `Claim`, with a dashed outline | Nobody has it. Click to claim it. Admins also have an arrow beside it, to [give it to someone](#assigning-tasks) |
-| A name on a blue background | You have it |
-| A plain name | Someone else has it |
+| A name in blue, beside a person icon | You have it |
+| A name in gray, beside a person icon | Someone else has it |
 
-An open task shows the same under its title, beside a person icon. For admins the name is a menu, to [give the task to someone else](#assigning-tasks). Under its description is when it was created and by whom, and the same for its last update if there has been one. An update is a change to what the task says or its links: anything in its form, or a resource added or removed. Its progress, claimer, approval and comments don't count. Older tasks may not say who updated them.
+An open task shows the same under its title. For admins the name has an arrow and is a menu, to [give the task to someone else](#assigning-tasks). Under its description is when it was created and by whom, and the same for its last update if there has been one. An update is a change to what the task says or its links: anything in its form, or a resource added or removed. Its progress, claimer, approval and comments don't count. Older tasks may not say who updated them.
 
 ## Resources
 
@@ -231,7 +231,7 @@ Going backwards removes the steps it undid. A task that is claimed and then uncl
 Only admins can give a task to someone else:
 
 - **If nobody has it**, use the arrow beside **Claim**, in any view or in the open task.
-- **If someone has it**, click their name and choose someone else. In the list the name turns into a button when you point at it.
+- **If someone has it**, click their name and choose someone else. It works the same in the list and in the open task.
 - **When creating or editing a task**, use **Assign To**, beside the title. Left blank, nobody has the task. The **×** in it clears it, which is the same as unclaiming the task.
 
 The menu lists everyone who has opened the page and given their name, so people appear in it as they join. The progress bar says who assigned a task. A completed task has to be reopened first.

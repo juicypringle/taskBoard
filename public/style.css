@@ -244,9 +244,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .who { display: flex; }
 
 .owner { max-width: 100%; color: var(--soft); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mine, .claim { padding: 0 9px; border-radius: 5px; font-size: 13px; font-weight: 600; line-height: 24px; }
-.mine { background: var(--accent); color: var(--on-accent); }
-.claim { position: relative; min-height: 0; border: 1px dashed var(--field); background: none; color: var(--chosen); line-height: 22px; overflow: visible; }
+.claim { padding: 0 9px; border-radius: 5px; font-size: 13px; font-weight: 600; position: relative; min-height: 0; border: 1px dashed var(--field); background: none; color: var(--chosen); line-height: 22px; overflow: visible; }
 .claim:hover { border-color: var(--chosen); background: var(--chosen-bg); }
 .claim::after { content: ""; position: absolute; inset: -6px; } /* easier to hit */
 
@@ -343,6 +341,7 @@ main:has(.lanes) #public-view { display: flex; flex: 1; flex-direction: column; 
 .task-head .owner { max-width: 160px; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; width: 100%; min-height: 24px; margin: 0; color: var(--soft); font-size: 14px; }
 .meta > span { display: flex; align-items: center; gap: 8px; }
+.person { display: flex; align-items: center; gap: 6px; max-width: 100%; color: var(--soft); font-size: 14px; }
 .meta .person { gap: 6px; }
 /* Head and shoulders */
 .person::before {
@@ -354,16 +353,12 @@ main:has(.lanes) #public-view { display: flex; flex: 1; flex-direction: column; 
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='4.750' r='3.250'/%3E%3Cpath d='M1.500 15a6.500 5.750 0 0 1 13 0z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .person.me { color: var(--chosen); }
+.person > .owner { margin-left: 5px; } /* lines up with the names that are buttons */
 /* For admins, the name is a button that lists who else could have the task. Beside Claim it is only the arrow */
 .assign { display: flex; align-items: center; gap: 6px; min-height: 24px; margin-left: -2px; padding: 0 6px; border-color: transparent; border-radius: 5px; background: none; color: var(--soft); font-size: inherit; font-weight: inherit; }
 .assign:is(:hover, [aria-expanded="true"]) { border-color: var(--line); background: var(--hover); color: var(--ink); }
 .assign::after { content: ""; flex: none; width: 10px; height: 6px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E") center / contain no-repeat; }
-.assign .owner:not(.mine) { color: inherit; }
-.meta .assign .owner { font-size: inherit; }
-/* In the list it looks like any other name until it is pointed at. The arrow keeps its place, so nothing moves. */
-:is(.who, .card-end) > .assign { margin-left: -7px; }
-:is(.who, .card-end) > .assign:not(:hover, :focus-visible, [aria-expanded="true"])::after { visibility: hidden; }
-@media (hover: none) { :is(.who, .card-end) > .assign::after { visibility: visible !important; } }
+.assign .owner { color: inherit; font-size: inherit; }
 .person.me .assign { color: inherit; }
 .split { display: flex; flex: none; border: 1px dashed var(--field); border-radius: 5px; }
 .split .claim { border: 0; border-radius: 4px 0 0 4px; }
@@ -371,7 +366,7 @@ main:has(.lanes) #public-view { display: flex; flex: 1; flex-direction: column; 
 .split .assign { min-height: 22px; margin: 0; padding: 0 7px; border: 0; border-left: 1px dashed var(--field); border-radius: 0 4px 4px 0; color: var(--chosen); }
 .split .assign:is(:hover, [aria-expanded="true"]) { background: var(--chosen-bg); color: var(--chosen); }
 #assignees { min-width: 170px; }
-.meta .mine { padding: 0; background: none; color: inherit; font-size: inherit; }
+.mine { color: inherit; font-weight: 600; }
 .task-body { flex: 1; min-height: 0; padding: 10px 20px 14px; outline: 0; overflow-y: auto; overscroll-behavior: contain; }
 .close { position: absolute; top: 14px; right: 20px; }
 .close::before { content: ""; width: 12px; height: 12px; background: linear-gradient(45deg, transparent 45%, currentColor 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, currentColor 45% 55%, transparent 55%); }

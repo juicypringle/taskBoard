@@ -102,7 +102,7 @@ Everything here is built in code. `taskItem()` draws a task in the list and `tas
 | For admins, the arrow beside Claim, and the claimer's name as a menu, in the list and the open task | `ownerOrAssign()`, `assignButton()`, `people()`, `fillAssignees()`; its popover is `#assignees` | `.assign`, `.split`, `.options` | `assign` in `ACTIONS`, `knownUser()` |
 | Speech bubble with a count, in the list | `commentToggle()`, `showComments()` | `.icon`, `.comment-toggle` | |
 | Status menu, opened from the [progress bar](#progress-bar) | `taskActions()`, `fillMenu()`, `actionLabel()`; its popover is `#menu` | `.menu`, `.apart` for the line in it | `ACTIONS`, `act()` |
-| Claim button, or the claimer's name | `owner()`, and `fitNames()` for the width of the column | `.owner`, `.claim`, `.mine` | `claim` in `ACTIONS` |
+| Claim button, or the claimer's name beside a person icon | `owner()`, `person()`, `personInList()`, and `fitNames()` for the width of the column | `.owner`, `.claim`, `.person`, `.mine` | `claim` in `ACTIONS` |
 | Parts of an open task, and the names above Description and Resources | `section()` | `.section` | |
 | Description | `taskDetails()`, `richText()` in `rich.js` | `.details`, `.boxed`, `.rich` | |
 | When it was created and updated | `stamp()`, `updatedStamp()`, `lastUpdate()` | `.stamps` | `save()` |

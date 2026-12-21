@@ -442,7 +442,7 @@ const taskHead = (task) => [
   h('div', { className: 'meta' },
     h('span', {}, ...priorityLabel(task)),
     h('span', { className: 'status', 'data-status': task.status }, statusLabel(task)),
-    h('span', { className: `person ${isMe(task.claimedBy) ? 'me' : ''}` }, ownerOrAssign(task, 'assign'))),
+    person(task, 'assign')),
 ];
 
 const taskBody = (task) => [
@@ -461,13 +461,17 @@ const assignButton = (task, key) => assignMenu.toggleButton(`${key}-${task.id}`,
 }, () => fillAssignees(task));
 
 // Who has a task. For admins the name is a button to give it to someone else, and Claim has an arrow beside it.
-function ownerOrAssign(task, key = 'assign-in-list') {
+function ownerOrAssign(task, key) {
   if (!admin || task.status === 'completed') return owner(task);
   const button = assignButton(task, key);
   if (claimable(task)) return h('span', { className: 'split' }, owner(task), button);
   button.append(h('span', { className: `owner ${isMe(task.claimedBy) ? 'mine' : ''}` }, task.claimedBy || 'Unclaimed'));
   return button;
 }
+
+// The same with a person icon, in the list and in the open task.
+const person = (task, key) => h('span', { className: `person ${isMe(task.claimedBy) ? 'me' : ''}` }, ownerOrAssign(task, key));
+const personInList = (task) => (claimable(task) ? ownerOrAssign : person)(task, 'assign-in-list'); // Claim needs no icon there
 
 const assignees = $('assignees');
 const assignMenu = createPopover(assignees);
@@ -837,7 +841,7 @@ const taskItem = (task, mixed) => taskElement('task', task,
   cell('in-project', projectLabel(task)),
   cell('in-ticket', ticketLabel(task)),
   cell('talk', hasComments(task) ? commentToggle(task) : null),
-  cell('who', ownerOrAssign(task)));
+  cell('who', personInList(task)));
 
 // A task as a card, which has room for its whole title and the start of its description.
 const taskCard = (task, mixed) => taskElement('card', task,
@@ -847,7 +851,7 @@ const taskCard = (task, mixed) => taskElement('card', task,
   cell('card-title', checkbox(task), titleButton(task, h('b', {}, task.name))),
   task.description ? h('p', { className: 'excerpt' }, task.description) : null,
   cell('pills', approvalLabel(task), projectLabel(task), ticketLabel(task)),
-  cell('card-end', ownerOrAssign(task), hasComments(task) ? commentToggle(task) : null));
+  cell('card-end', personInList(task), hasComments(task) ? commentToggle(task) : null));
 
 /* ---------- filters ---------- */
 
@@ -1037,7 +1041,7 @@ function showList() {
 
 // Makes the claimer column only as wide as its longest name, the same in every section.
 function fitNames() {
-  list.style.setProperty('--who', '160px'); // room to measure them in full, up to the longest allowed
+  list.style.setProperty('--who', '200px'); // room to measure them in full, up to the longest allowed
   const widths = [...list.querySelectorAll('.who > *')].map((name) => name.getBoundingClientRect().width);
   list.style.setProperty('--who', `${Math.ceil(Math.max(56, ...widths))}px`);
 }

@@ -43,10 +43,13 @@ Settings are environment variables:
 | `public/rich.js` | The text editor, and cleaning formatted text |
 | `public/ui.js` | Building elements (`h`), popovers, dropdowns and suggestions |
 | `public/style.css` | Styles. Every color is a variable at the top, with light and dark values |
-| `docs/` | Screenshots for the readme, taken with sample tasks |
+| `docs/ui-map.md` | Where each part of the page lives in the code |
+| `docs/*.png` | Screenshots for the readme, taken with sample tasks |
 | `examples/tasks/` | Made-up tasks that show the [saved format](#task-format) |
 
 A new file in `public/` must also be added to `STATIC` in `server.js`.
+
+**Changing something on the page?** Look it up in [docs/ui-map.md](docs/ui-map.md) first. It lists the markup, functions, styles and server code behind each part, and the changes that touch several places. Update it when a part is added, renamed or removed.
 
 ## How it works
 

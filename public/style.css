@@ -117,15 +117,15 @@ nav a:hover { color: var(--ink); }
 
 /* Statuses */
 #statuses { display: grid; gap: 2px; }
-#statuses a { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 7px; }
+#statuses a { display: flex; align-items: center; gap: 9px; padding: 8px 20px 8px 10px; border-radius: 7px; }
 #statuses a:hover { background: var(--panel); }
 #statuses a[aria-current] { background: var(--chosen-bg); color: var(--ink); font-weight: 550; }
 #statuses span { margin-left: auto; font-variant-numeric: tabular-nums; }
 #tab-all { position: relative; margin-bottom: 21px; }
 #tab-all::after { content: ""; position: absolute; inset: auto 10px -11px; border-top: 1px solid var(--line); }
-/* The statuses can be dragged, from anywhere on them. Dots at the edge say so. */
+/* The statuses can be dragged, from anywhere on them. Dots at the right edge say so when pointed at. */
 #statuses a[data-status] { position: relative; user-select: none; }
-#statuses a[data-status]:hover::after { content: ""; position: absolute; top: calc(50% - 6px); left: 1px; width: 6px; height: 12px; background: radial-gradient(circle, var(--field) 1px, transparent 1.4px) 0 0 / 3px 4px; }
+#statuses a[data-status]:hover::after { content: ""; position: absolute; top: calc(50% - 6px); right: 5px; width: 6px; height: 12px; background: radial-gradient(circle, var(--field) 1px, transparent 1.4px) 0 0 / 3px 4px; }
 /* The one being dragged is a copy that follows the pointer. The status itself is the gap it would land in. */
 #statuses .lifted { position: fixed; inset: auto; margin: 0; border: 0; overflow: visible; background: var(--hover); color: var(--ink); box-shadow: 0 0 0 1px var(--field), 0 12px 32px rgb(0 0 0 / 0.55); pointer-events: none; scale: 1.05; transition: scale 0.15s ease-out, box-shadow 0.15s ease-out; }
 @starting-style { #statuses .lifted { scale: 1; box-shadow: 0 0 0 1px transparent, 0 0 0 transparent; } }
@@ -641,8 +641,8 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
   .rail { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; height: auto; padding: 12px 20px; border: 0; border-bottom: 1px solid var(--line); }
   .switch { flex: none; width: 180px; margin: 0; }
   #statuses { display: flex; flex-wrap: wrap; }
-  #statuses a { gap: 7px; padding: 5px 8px; font-size: 14px; }
-  #tab-all { margin: 0; }
+  #statuses a { gap: 7px; padding: 5px 16px 5px 8px; font-size: 14px; }
+  #statuses #tab-all { margin: 0; padding-right: 8px; }
   #tab-all::after { content: none; }
   .top header { grid-template-columns: auto minmax(0, 1fr) auto auto; }
   main { padding-inline: 20px; }

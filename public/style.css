@@ -339,8 +339,10 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
   clip-path: polygon(var(--left) 0, 100% 0, calc(100% - var(--right)) 100%, 0 100%);
   cursor: default;
 }
-/* A completed task has no next step, so its steps share the whole bar */
-.timeline:not(:has(.ahead)) li { flex: 1 1 0; }
+/* In a window every step is the same size, and so are those of a completed task, which has no next step */
+.task-dialog:modal .timeline li, .timeline:not(:has(.ahead)) li { flex: 1 1 0; }
+.task-dialog:modal .timeline li { padding-inline: calc(var(--slant) + 2px); } /* the same for all, or it would change their size */
+.task-dialog:modal .timeline .ahead { min-width: max-content; } /* wider only if its name needs it */
 .timeline li + li { margin-left: calc(3px - var(--slant)); }
 .timeline li:first-child { --left: 0px; border-radius: 6px 0 0 6px; }
 .timeline li:last-child { --right: 0px; border-radius: 0 6px 6px 0; }

@@ -117,7 +117,7 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 
 | On the page | Code | Styles |
 |---|---|---|
-| The bar | `timeline()` | `.timeline`, `.many` when there are over 10 steps |
+| The bar. Its steps are the same size in a window, and beside the list the next one fills the rest | `timeline()` | `.timeline`, `.many` when there are over 10 steps |
 | Which steps are shown, and their names | `currentSteps()`, `STEPS` | `.timeline li` |
 | Blinking next step | `nextStep()` | `.ahead`, `@keyframes blink` |
 | Tooltip with who and when | `showTip()`, `tips`; its element is `#tip` | `#tip` |

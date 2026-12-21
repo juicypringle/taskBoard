@@ -98,6 +98,8 @@ The end of a task shows who has claimed it:
 | A name in solid purple | You have it |
 | A plain name | Someone else has it |
 
+An open task shows the same under its title, beside a person icon.
+
 ## Statuses
 
 Each status has its own place on the left, and all but Completed have a section under **All Open**.
@@ -180,7 +182,7 @@ Going backwards removes the steps it undid. A task that is claimed and then uncl
 
 ## Comments
 
-- Comments are part of the open task. The speech bubble on a task shows how many there are, if there are any. Click it to go straight to them, and again to write one.
+- Comments are part of the open task. The speech bubble on a task in the list shows how many there are, if there are any. Click it to go straight to them.
 - Comments and descriptions can have bold, italics, underline, strikethrough, lists and links. Ctrl or Cmd + Enter sends a comment.
 - You can reply to any comment, including replies.
 - Deleting a comment that has replies leaves "Comment deleted" in its place, so the replies still make sense.

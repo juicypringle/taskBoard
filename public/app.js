@@ -390,8 +390,11 @@ const openTask = (id) => taskWindow.open(id, render);
 const taskHead = (task) => [
   checkbox(task),
   h('h2', { id: 'task-title' }, task.name),
-  taskControls(task, 'task-menu'),
-  h('p', { className: 'meta' }, ...priorityLabel(task), h('span', { className: 'status', 'data-status': task.status }, STATUSES.find(({ id }) => id === task.status).label)),
+  statusActions(task).length ? h('div', { className: 'controls' }, menuToggle(task, 'task-menu')) : null,
+  h('div', { className: 'meta' },
+    h('span', {}, ...priorityLabel(task)),
+    h('span', { className: 'status', 'data-status': task.status }, STATUSES.find(({ id }) => id === task.status).label),
+    h('span', { className: `person ${isMe(task.claimedBy) ? 'me' : ''}` }, owner(task))),
 ];
 
 const taskBody = (task) => [
@@ -677,11 +680,6 @@ const owner = (task) => (task.status === 'todo' && !task.claimedBy
     className: `owner ${isMe(task.claimedBy) ? 'mine' : ''}`,
     title: task.claimedBy ? `Claimed by ${task.claimedBy}` : 'Nobody claimed this',
   }, task.claimedBy || 'Unclaimed'));
-
-const taskControls = (task, menuKey) => h('div', { className: 'controls' },
-  commentToggle(task),
-  statusActions(task).length ? menuToggle(task, menuKey) : null,
-  owner(task));
 
 // A task in the list, on one line. Clicking anything but its links and buttons opens it.
 // In a list of several statuses, a dot shows which one each task has.

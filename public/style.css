@@ -297,8 +297,20 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 .task-head h2 { flex: 1; max-height: 30dvh; margin: 0; padding-block: 3px; font-size: 19px; font-weight: 640; line-height: 26px; overflow-y: auto; overflow-wrap: anywhere; }
 .task-head .controls { display: flex; flex: none; align-items: center; gap: 8px; }
 .task-head .owner { max-width: 160px; }
-.meta { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; color: var(--soft); font-size: 14px; }
-.meta .status { display: flex; align-items: center; gap: 8px; margin-left: 10px; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; width: 100%; min-height: 24px; margin: 0; color: var(--soft); font-size: 14px; }
+.meta > span { display: flex; align-items: center; gap: 8px; }
+.meta .person { gap: 6px; }
+/* Head and shoulders */
+.person::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='4.750' r='3.250'/%3E%3Cpath d='M1.500 15a6.500 5.750 0 0 1 13 0z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.person.me { color: var(--chosen); }
+.meta .mine { padding: 0; background: none; color: inherit; font-size: inherit; }
 .task-body { flex: 1; min-height: 0; padding: 10px 20px 14px; outline: 0; overflow-y: auto; overscroll-behavior: contain; }
 .close { position: absolute; top: 14px; right: 20px; }
 .close::before { content: ""; width: 12px; height: 12px; background: linear-gradient(45deg, transparent 45%, currentColor 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, currentColor 45% 55%, transparent 55%); }
@@ -571,8 +583,6 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
   .shell:has(.task-dialog[open]:not(:modal)) { grid-template-columns: 232px minmax(0, 1fr) clamp(480px, 28vw, 620px); }
   .panel:has(.task-dialog[open]:not(:modal)) { display: block; border-left: 1px solid var(--line); background: var(--panel); }
   .task-dialog[open]:not(:modal) { position: static; width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; }
-  /* The title gets a line of its own, under the buttons */
-  .task-head .controls { order: -1; width: 100%; min-height: 32px; }
   .panel .timeline { --slant: 7px; }
   .panel .timeline li { padding-inline: calc(var(--slant) + 2px); }
   .panel .timeline .ahead { flex-grow: 0; padding-inline: 16px; }

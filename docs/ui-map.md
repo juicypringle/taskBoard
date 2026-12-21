@@ -89,8 +89,8 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 | Closing it: X, clicking outside, Escape | `createTaskWindow()` and `onPressOutside()` in `ui.js` | `.close` | |
 | Checkbox | `checkbox()`, `checkable()`, then `act()` | `.check`, `.checkable`, `.done` | `complete`, `reopen` in `ACTIONS` |
 | Title in the list | `title` in `taskItem()` | `.title` | |
-| Priority and status under the title of an open task | `taskHead()` | `.meta` | |
-| Speech bubble with a count | `commentToggle()`, `showComments()` | `.icon`, `.comment-toggle` | |
+| Priority, status and claimer under the title of an open task | `taskHead()` | `.meta`, `.person` | |
+| Speech bubble with a count, in the list | `commentToggle()`, `showComments()` | `.icon`, `.comment-toggle` | |
 | Which task's ⋮ shows | `data-pointing`, under "start" | `.change .icon` | |
 | ⋮ menu | `menuToggle()`, `fillMenu()`, `statusActions()`, `actionLabel()`; its popover is `#menu` | `.more`, `.menu` | `ACTIONS`, `act()` |
 | Claim button, or the claimer's name | `owner()`, and `fitNames()` for the width of the column | `.owner`, `.claim`, `.mine` | `claim` in `ACTIONS` |

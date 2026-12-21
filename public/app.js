@@ -861,6 +861,13 @@ function showList() {
   }
 }
 
+// Makes the claimer column only as wide as its longest name, the same in every section.
+function fitNames() {
+  list.style.setProperty('--who', '160px'); // room to measure them in full, up to the longest allowed
+  const widths = [...list.querySelectorAll('.owner')].map((name) => name.getBoundingClientRect().width);
+  list.style.setProperty('--who', `${Math.ceil(Math.max(56, ...widths))}px`);
+}
+
 function render() {
   if (!tasks || isPrivate()) return; // drawn again when the public list is shown
   // Read first: drawing the open task again moves its comment boxes, which drops their focus.
@@ -897,6 +904,7 @@ function render() {
   else content = [empty(...(current ?? STATUSES.find(({ id }) => id === 'todo')).empty)];
 
   list.replaceChildren(...content);
+  fitNames();
   if (taskWindow.id()) {
     const task = tasks.find(({ id }) => id === taskWindow.id());
     if (task) taskWindow.draw(taskHead(task), taskBody(task));

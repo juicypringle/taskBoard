@@ -163,7 +163,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .task {
   --tick: 0px;
   display: grid;
-  grid-template-columns: 18px var(--tick) minmax(0, 1fr) 116px 100px 48px 96px 32px;
+  grid-template-columns: 18px var(--tick) minmax(0, 1fr) 116px 100px 48px var(--who, 96px) 32px;
   align-items: center;
   column-gap: 10px;
   min-height: 42px;
@@ -197,11 +197,12 @@ ul { margin: 0; padding: 0; list-style: none; }
 .title b { font-weight: 530; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title .pill, .title .repeats { flex: none; }
 .done .title b { color: var(--soft); text-decoration: line-through; }
-.in-project, .in-ticket, .state { display: flex; }
+.in-project, .in-ticket, .state { display: flex; justify-content: center; }
 .talk { display: flex; }
 .talk .icon { min-width: 0; padding: 0 5px; border-color: transparent; background: none; color: var(--comments); font-weight: 550; }
 .talk .icon:hover { border-color: var(--line); background: var(--panel); }
 /* The menu shows on one task: the one being pointed at, or else the one reached with the keyboard */
+.change { margin-left: -6px; }
 .change .icon { min-width: 32px; padding: 0; border-color: transparent; background: none; color: var(--soft); opacity: 0; }
 [data-pointing] .task:hover .change .icon, :root:not([data-pointing]) .task:focus-within .change .icon { opacity: 1; }
 /* While a menu is open, only its own */
@@ -599,6 +600,7 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
   #public-view .mark { grid-area: mark; }
   #public-view .tick { grid-area: tick; }
   #public-view .title { grid-area: title; }
+  .in-project, .in-ticket { justify-content: flex-start; }
   .in-project { grid-area: project; }
   .tasks:not(.ticks) .in-project { margin-left: -10px; } /* lines up with the title */
   .in-ticket { grid-area: ticket; }

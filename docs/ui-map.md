@@ -94,7 +94,7 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 | Speech bubble with a count | `commentToggle()`, `showComments()` | `.icon`, `.comment-toggle` | |
 | Which task's ⋮ shows | `data-pointing`, under "start" | `.change .icon` | |
 | ⋮ menu | `menuToggle()`, `fillMenu()`, `statusActions()`, `actionLabel()`; its popover is `#menu` | `.more`, `.menu` | `ACTIONS`, `act()` |
-| Claim button, or the claimer's name | `owner()` | `.owner`, `.claim`, `.mine` | `claim` in `ACTIONS` |
+| Claim button, or the claimer's name | `owner()`, and `fitNames()` for the width of the column | `.owner`, `.claim`, `.mine` | `claim` in `ACTIONS` |
 | Parts of an open task, and the names above Description and Resources | `section()` | `.section` | |
 | Description | `taskDetails()`, `richText()` in `rich.js` | `.details`, `.boxed`, `.rich` | |
 | Resource links and their × | `taskDetails()`, `resourceTitle()`, `removeResource()` | `.resources`, `.resource`, `.remove` | `removeResource()` |

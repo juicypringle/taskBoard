@@ -82,9 +82,13 @@ function settle(task) {
 }
 
 // Storage is updated first, so the page never shows a change that wasn't saved.
-// by is whoever changed it, or null for something that doesn't count as an update.
+// It counts as an update only if what the task says or links to has changed, and not for its progress or comments.
 async function save(changed, by) {
-  const task = settle(by ? { ...changed, updatedAt: new Date().toISOString(), updatedBy: by } : changed);
+  const last = tasks.get(changed.id);
+  // Older tasks may lack a field, which is the same as having it empty.
+  const value = (task, key) => JSON.stringify(task[key] ?? clean[key]());
+  const updated = !last || Object.keys(clean).some((key) => value(changed, key) !== value(last, key));
+  const task = settle(updated ? { ...changed, updatedAt: new Date().toISOString(), updatedBy: by } : changed);
   await putTask(task);
   tasks.set(task.id, task);
   notify();
@@ -230,7 +234,7 @@ function changeComment(task, id, user, what, body) {
     reactions[emoji] = others.length < people.length ? others : [...people, user];
     if (!reactions[emoji].length) delete reactions[emoji];
     if (Object.keys(reactions).length > 20) throw bad('This comment has enough different reactions.');
-    return save({ ...task, comments: replace({ reactions }) }, null);
+    return save({ ...task, comments: replace({ reactions }) }, user);
   }
 
   if (!same(current.by, user) && !isAdmin(user)) {

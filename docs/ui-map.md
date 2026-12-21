@@ -80,7 +80,7 @@ Template:  #editor
 | A status and its heading | `statusSection()`, `statusTitle()` | `h2.status`, `section` |
 | Status colors | `data-status` on the element | `[data-status]` sets `--status` |
 | Group headings, like a project name | `groupItems()`, `groupedTasks()` | `h3` |
-| "Nothing to do" boxes | `empty()`, with the text in `STATUSES` | `.empty` |
+| "Nothing to do" box, when the status chosen on the left has no tasks | `empty()`, with the text in `STATUSES` | `.empty` |
 | Highlight on a task that just moved | `follow()`, `arrived` | `.arrived` |
 
 ## Team task

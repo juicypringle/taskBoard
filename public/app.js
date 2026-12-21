@@ -816,20 +816,14 @@ function clearFilters() {
 
 /* ---------- grouping and sorting ---------- */
 
-// Older tasks don't say who updated them, or even when, so they use the latest thing known to have happened.
+// When what the task says or links to last changed. Progress and comments used to count too, so a time that
+// matches one of those is from then, and when the task was created is the last thing known.
 function lastUpdate(task) {
-  if (task.updatedAt && task.updatedBy) return { at: task.updatedAt, by: task.updatedBy };
-  const last = [
-    { at: task.createdAt, by: task.createdBy },
-    { at: task.completedAt, by: task.claimedBy },
-    ...(task.history ?? []),
-    ...(task.comments ?? []).map(({ createdAt, by, editedAt, editedBy }) => (editedAt ? { at: editedAt, by: editedBy } : { at: createdAt, by })),
-  ].filter(({ at }) => at).sort((a, b) => a.at.localeCompare(b.at)).at(-1);
-  if (!task.updatedAt) return last;
-  // Something else may have been changed after that, by someone unknown.
-  return { at: task.updatedAt, by: new Date(task.updatedAt) - new Date(last.at) < 1000 ? last.by : '' };
+  const others = [...(task.history ?? []), ...(task.comments ?? [])].flatMap(({ at, createdAt, editedAt, deletedAt }) => [at, createdAt, editedAt, deletedAt]);
+  const known = task.updatedAt && !others.some((at) => at && Math.abs(new Date(at) - new Date(task.updatedAt)) < 100);
+  return known ? { at: task.updatedAt, by: task.updatedBy ?? '' } : { at: task.createdAt, by: task.createdBy };
 }
-const updatedAt = (task) => task.updatedAt ?? lastUpdate(task).at;
+const updatedAt = (task) => lastUpdate(task).at;
 
 // Newest first, except that priority puts the most urgent first and then the newest.
 const newest = (a, b) => (b.completedAt ?? b.createdAt).localeCompare(a.completedAt ?? a.createdAt);
@@ -883,9 +877,9 @@ const statusTitle = ({ id, label, items }) => h('h2', { className: 'status', 'da
 const statusSection = (section) => h('section', {}, statusTitle(section), ...groupedTasks(section.items));
 
 // The board: a column for each status or group, side by side. Each scrolls on its own.
-const lanes = (columns, mixed) => h('div', { className: 'lanes' }, ...columns.map(({ id, title, items, empty: [nothing] = [] }) =>
+const lanes = (columns, mixed) => h('div', { className: 'lanes' }, ...columns.map(({ id, title, items }) =>
   h('section', { className: 'lane' }, title,
-    h('div', { className: 'lane-tasks', 'data-lane': id }, items.length ? taskList(items, mixed) : h('p', { className: 'empty' }, nothing)))));
+    h('div', { className: 'lane-tasks', 'data-lane': id }, items.length ? taskList(items, mixed) : null))));
 
 // Redrawing would send each column back to its top.
 function keepLanes() {
@@ -904,8 +898,7 @@ wide.addEventListener('change', render);
 function stacked(sections) {
   // Sections without tasks are only worth showing when nothing has been filtered out.
   const shown = sections.filter(({ items }) => items.length || !filtering());
-  const drawn = shown.map((section) => (section.items.length ? statusSection(section)
-    : h('section', {}, statusTitle(section), empty(...section.empty))));
+  const drawn = shown.map((section) => (section.items.length ? statusSection(section) : h('section', {}, statusTitle(section))));
   if (!wide.matches || drawn.length < 2 || preferences.layout !== 'list') return drawn;
   // Down the first column and then the second, split where they come out closest in length.
   const lengths = shown.map(({ items }) => items.length + 2); // 2 for the heading
@@ -1212,6 +1205,7 @@ const formState = () => JSON.stringify([...FIELDS.map(({ value }) => value), des
 const blankForm = formState();
 const draftKey = testUser ? `draft-${testUser.toLowerCase()}` : 'draft';
 let openedWith = blankForm;
+let openedDescription = '';
 
 // A new task that isn't finished is kept in this browser until it is added or cleared.
 function saveDraft() {
@@ -1252,6 +1246,7 @@ function openForm(task = null) {
     $('f-resources').value = task.resources.join('\n');
   } else restoreDraft();
   openedWith = formState();
+  openedDescription = description.html();
   $('f-links').open = false;
   showLinks();
 
@@ -1301,6 +1296,11 @@ $('form').addEventListener('submit', async (event) => {
   if (missing) {
     $('form-error').textContent = missing[2];
     return missing[1].focus();
+  }
+  // The editor can write the same description a little differently, which isn't an edit.
+  if (editing && body.descriptionHtml === openedDescription) {
+    delete body.description;
+    delete body.descriptionHtml;
   }
   if (!me && !(await askName('Who’s adding this task?'))) return;
 

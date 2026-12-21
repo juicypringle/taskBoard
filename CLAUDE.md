@@ -60,7 +60,7 @@ A new file in `public/` must also be added to `STATIC` in `server.js`.
 - **Private tasks:** called Individual on the page, as the public ones are called Team. Kept in the browser's `localStorage`, and never sent to the server. It trusts whatever name it is given, so anything stored there could be read by anyone. They use the address `#private`, and each test user has a list of their own. Tasks have `id`, `title`, `description`, `descriptionHtml`, `priority`, `status`, `repeat`, `scheduledAt`, `createdAt`, `completedAt` and `returnedAt`. `repeat` is always a cron schedule: the choices in the form are written as one, and `readSchedule()` reads them back. Nothing runs while the page is closed, so `resetIfDue()` puts recurring tasks back in To-Do whenever the list is read. `upgrade()` in `private.js` fills in what older ones lack.
 - **Views:** `layout` is `list`, `cards` or `board`, called the view on the page. `taskItem()` draws a row and `taskCard()` a card, from the same parts. `render()` decides between sections, one after the other, and `lanes()`, the columns of the board. The board fills the window and its columns scroll on their own, so `keepLanes()` puts them back after each redraw.
 - **Workflow:** `ACTIONS` in `server.js` lists each action, the statuses it is allowed from and where it leads. `nextStep()` and `taskActions()` in `app.js` decide which ones the progress bar offers. Change them together.
-- **Who updated a task:** `save()` takes who made the change and records it with the time. Pass null for something that isn't an update, like a reaction. `lastUpdate()` in `app.js` works it out for older tasks.
+- **Who updated a task:** `save()` takes who made the change, and records it with the time only if a field in `clean` is different. Progress, claims, approval and comments leave it alone. They used to count, so `lastUpdate()` in `app.js` ignores a time that matches one of them.
 - **Approval:** `settle()` runs on every save. It keeps a claimed task that isn't approved in `needs-approval`, however it got that way. Don't set that status anywhere else.
 - **Progress bar:** tasks keep a full `history`. `currentSteps()` reduces it to the steps that still stand, and `nextStep()` says what comes next and which action does it. In an open task the bar is where the status is changed: the next step opens a menu, filled by `taskActions()`, with that step first. On a completed task the Completed step does.
 - **Screen sizes:** the page is made for desktops. From 1680px the open task sits beside the list, as a `<dialog>` opened with `show()`. Below that it is a window, opened with `showModal()`. From 2500px the tasks are in two columns. Below 1200px the sidebar moves to the top, and below 900px each task takes two lines. Both widths are in `style.css` and in `ui.js` or `app.js`, so change them together.
@@ -89,7 +89,7 @@ Each task is one file named after its `id`. `examples/tasks/` has 17 made-up one
 | `comments` | list | See below |
 | `history` | list | `type`, `by` and `at` for everything that happened. `at` can be null on older tasks |
 | `createdBy` | text | First name |
-| `createdAt`, `updatedAt` | time | |
+| `createdAt`, `updatedAt` | time | `updatedAt` is the last change to the fields in the form or the resources, not to progress or comments |
 | `updatedBy` | text | First name. Missing on older tasks |
 | `completedAt` | time or null | |
 | `version` | number | Goes up with each action, for undo |

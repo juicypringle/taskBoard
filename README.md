@@ -128,7 +128,7 @@ The end of a task, or the bottom of a card, shows who has claimed it:
 | A name on a blue background | You have it |
 | A plain name | Someone else has it |
 
-An open task shows the same under its title, beside a person icon. Under its description is when it was created and by whom, and the same for its last update if there has been one. Tasks from before this was recorded may not say who updated them.
+An open task shows the same under its title, beside a person icon. Under its description is when it was created and by whom, and the same for its last update if there has been one. An update is a change to what the task says or its links: anything in its form, or a resource added or removed. Its progress, claimer, approval and comments don't count. Older tasks may not say who updated them.
 
 ## Statuses
 

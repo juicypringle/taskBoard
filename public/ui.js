@@ -268,6 +268,7 @@ export function createSelect(select, { labelInside = false } = {}) {
       type: 'button',
       role: 'option',
       'aria-selected': String(option.selected),
+      title: option.title,
       onclick: () => {
         close();
         button.focus();

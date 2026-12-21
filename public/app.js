@@ -898,6 +898,25 @@ const groupedTasks = (items, mixed = false) =>
 const statusTitle = ({ id, label, items }) => h('h2', { className: 'status', 'data-status': id }, label, h('span', {}, String(items.length)));
 const statusSection = (section) => h('section', {}, statusTitle(section), ...groupedTasks(section.items));
 
+// However tasks are grouped, the completed ones are kept apart from the rest, in a section or column at the end.
+function splitCompleted(items) {
+  const completed = { ...STATUSES.find(({ id }) => id === 'completed'), items: items.filter(({ status }) => status === 'completed') };
+  return [items.filter(({ status }) => status !== 'completed'), completed.items.length ? completed : null];
+}
+
+function groupedSections(items) {
+  const [rest, completed] = splitCompleted(items);
+  return [
+    rest.length ? h('section', {}, ...groupedTasks(rest, true)) : null,
+    completed && h('section', {}, statusTitle(completed), taskList(completed.items)),
+  ].filter(Boolean);
+}
+
+function groupedLanes(items) {
+  const [rest, completed] = splitCompleted(items);
+  return lanes([...groupItems(rest), ...(completed ? [{ ...completed, title: statusTitle(completed) }] : [])], true);
+}
+
 // The board: a column for each status or group, side by side. Each scrolls on its own.
 const lanes = (columns, mixed) => h('div', { className: 'lanes' }, ...columns.map(({ id, title, items }) =>
   h('section', { className: 'lane' }, title,
@@ -1003,12 +1022,12 @@ function render() {
     // Every status keeps its column, even without tasks, so they stay in place while filtering.
     const shown = sections.filter((section) => !searching || section.items.length);
     content = [lanes(shown.map((section) => ({ ...section, title: statusTitle(section) })))];
-  } else if (inLanes && !byStatus && (searching || items.length)) content = [lanes(groupItems(searching ? found : items), searching || !current)];
+  } else if (inLanes && !byStatus && (searching || items.length)) content = [searching || !current ? groupedLanes(found) : lanes(groupItems(items))];
   else if (searching && found.length) content = sections.filter((section) => section.items.length).map(statusSection);
   else if (searching) content = [empty('No matching tasks', filtering() ? 'Try clearing the filters.' : 'Try a name, project, person or ticket ID.')];
   else if (!items.length && filtering()) content = [empty('No matching tasks', 'Try clearing the filters.')];
   else if (!current && byStatus) content = stacked(sections);
-  else if (items.length) content = groupedTasks(items, !current);
+  else if (items.length) content = current ? groupedTasks(items) : groupedSections(items);
   else content = [empty(...(current ?? STATUSES.find(({ id }) => id === 'todo')).empty)];
 
   const restoreLanes = keepLanes();

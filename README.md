@@ -46,7 +46,7 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 - **Search** looks through every status at once: titles, descriptions, people, projects, tickets, labels, links and comments.
 - **The statuses on the left** show one status at a time. **All** shows every task.
 - **Filters** narrow down what is shown, and the numbers on the left. **Mine**, **Unclaimed** and **High Priority** are one click, and you can also choose a **Project** or who a task is **Claimed By**. They are cleared when you refresh the page.
-- **Group By** starts as **Status**. You can also group by project, priority, claimer or ticket, or choose **None**. A colored dot then shows each task's [status](#statuses), with its name on cards.
+- **Group By** starts as **Status**. You can also group by project, priority, claimer or ticket, or choose **None**. A colored dot then shows each task's [status](#statuses), with its name on cards. Completed tasks always have their own section, or column on the board. When you don't group by status, it is at the end.
 - **Sort By** starts as **Priority**, with the newest first within each priority. You can also sort by last updated or date created: **↓** puts the newest first, and **↑** the oldest.
 - **Drag a status** on the left to change the order they are in, there and in the list. Hold it anywhere and it lifts out to follow the pointer, and an outline shows where it will land. Escape puts it back. Alt with the up or down arrow does the same.
 

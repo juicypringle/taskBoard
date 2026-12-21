@@ -63,7 +63,8 @@ body {
 @property --bar { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @supports selector(::-webkit-scrollbar) {
   * { --bar: transparent; transition: --bar 0.4s; }
-  .scrolling { --bar: var(--scrollbar); transition-duration: 0.1s; }
+  /* Safari takes the look of the page's own bar from the body, and other browsers from the root */
+  .scrolling, .scrolling > body { --bar: var(--scrollbar); transition-duration: 0.1s; }
   ::-webkit-scrollbar { width: 11px; height: 11px; }
   ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
   ::-webkit-scrollbar-thumb { min-width: 36px; min-height: 36px; border: 2px solid transparent; border-radius: 6px; background: var(--bar) padding-box; }

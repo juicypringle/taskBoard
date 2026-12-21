@@ -330,6 +330,9 @@ main:has(.lanes) #public-view { display: flex; flex: 1; flex-direction: column; 
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='4.750' r='3.250'/%3E%3Cpath d='M1.500 15a6.500 5.750 0 0 1 13 0z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .person.me { color: var(--chosen); }
+.meta .edit { min-width: 26px; min-height: 24px; padding: 0; border-color: transparent; background: none; color: var(--soft); }
+.meta .edit:hover { border-color: var(--line); background: var(--hover); color: var(--ink); }
+.meta .edit::before { width: 14px; height: 14px; }
 .meta .mine { padding: 0; background: none; color: inherit; font-size: inherit; }
 .task-body { flex: 1; min-height: 0; padding: 10px 20px 14px; outline: 0; overflow-y: auto; overscroll-behavior: contain; }
 .close { position: absolute; top: 14px; right: 20px; }
@@ -555,7 +558,9 @@ form label small, .label small { color: var(--soft); font-size: 13px; font-weigh
 #approve button:hover { border-color: var(--accent); background: var(--chosen-bg); color: var(--chosen); }
 #source { width: min(460px, calc(100vw - 24px)); }
 #source .hint { margin-bottom: 0; }
-#who { width: min(400px, calc(100vw - 24px)); }
+#who, #assign { width: min(400px, calc(100vw - 24px)); }
+#assign .hint { margin-bottom: 0; }
+#assign footer { margin-top: 20px; }
 #clear { margin-right: auto; }
 dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 

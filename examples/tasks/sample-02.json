@@ -7,7 +7,7 @@
   "priority": "low",
   "needsApproval": true,
   "resources": [],
-  "status": "todo",
+  "status": "needs-approval",
   "claimedBy": "",
   "approval": null,
   "comments": [],

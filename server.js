@@ -45,27 +45,29 @@ const STATUSES = {
 //   claims    the same, but only if nobody has claimed it yet
 //   clears    nobody is the claimer any more
 //   own       only the claimer or an admin may do it; anyone else can take over instead
+//   gives     an admin makes someone else the claimer, whether or not anybody has claimed it
 //   event     what is recorded, for the progress bar
 const ANY = Object.keys(STATUSES);
 const UNFINISHED = ['todo', 'needs-approval', 'in-progress', 'on-hold'];
 const ACTIONS = {
-  claim: { from: ['todo'], claimed: false, takes: true, event: 'claimed' },
+  claim: { from: ['todo', 'needs-approval'], claimed: false, takes: true, event: 'claimed' },
   'take-over': { from: UNFINISHED, claimed: true, takes: true, event: 'claimed' },
+  assign: { from: UNFINISHED, gives: true, event: 'claimed' },
   unclaim: { from: UNFINISHED, claimed: true, to: 'todo', clears: true, own: true, event: 'unclaimed' },
   start: { from: ['todo'], claims: true, to: 'in-progress', event: 'started' },
   hold: { from: ['in-progress'], to: 'on-hold', event: 'held' },
   resume: { from: ['on-hold'], to: 'in-progress', event: 'resumed' },
   complete: { from: ['in-progress'], to: 'completed', event: 'completed' },
   reopen: { from: ['completed'], to: 'in-progress', event: 'reopened' },
-  // Back to the start, keeping the claim, unless it is what makes the task wait for approval.
-  return: { from: ANY.filter((status) => status !== 'todo'), to: 'todo', event: 'returned' },
+  // Back to the start, keeping the claim.
+  return: { from: ['in-progress', 'on-hold', 'completed'], to: 'todo', event: 'returned' },
   approve: { from: ANY, event: 'approved' },
   'remove-approval': { from: ANY, event: 'unapproved' },
 };
 // The Jira ticket and operation plan used to have fields of their own. Now they are resources like any other,
 // so older tasks get them at the start of that list. It is saved with the task's next change.
 const upgrade = ({ jira, plan, ...task }) => ({ ...task, resources: [...new Set([jira, plan, ...(task.resources ?? [])])].filter(Boolean) });
-const tasks = new Map((await loadTasks()).map((task) => [task.id, upgrade(task)]));
+const tasks = new Map((await loadTasks()).map((task) => [task.id, settle(upgrade(task))]));
 const listeners = new Set();
 
 // Runs changes one at a time, so two edits to the same task can't overwrite each other.
@@ -76,11 +78,10 @@ function change(apply) {
   return result;
 }
 
-// A claimed task waits in Needs Approval until it is approved, however it came to need it.
-// It leaves for To-Do when it is approved, unclaimed, or no longer needs approval.
+// A task waits in Needs Approval until it is approved, claimed or not, and however it came to need it.
+// It leaves for To-Do when it is approved, or no longer needs approval.
 function settle(task) {
-  const waiting = Boolean(task.claimedBy && task.needsApproval && !task.approval);
-  if (waiting) return { ...task, status: 'needs-approval', completedAt: null };
+  if (task.needsApproval && !task.approval) return { ...task, status: 'needs-approval', completedAt: null };
   return task.status === 'needs-approval' ? { ...task, status: 'todo' } : task;
 }
 
@@ -113,7 +114,7 @@ function notify() {
 // only goes through if nobody has moved the task since.
 const undoable = new Map();
 
-async function act(task, user, { action, approved, source, version }) {
+async function act(task, user, { action, approved, source, version, assignee }) {
   if (action === 'undo') {
     const last = undoable.get(task.id);
     if (!last || version !== task.version) throw new HttpError(409, "This task has moved since, so that can't be undone.");
@@ -124,7 +125,8 @@ async function act(task, user, { action, approved, source, version }) {
   }
 
   if (!Object.hasOwn(ACTIONS, action)) throw bad('Unknown action.');
-  const { from, to = task.status, claimed, takes, claims, clears, own, event } = ACTIONS[action];
+  const { from, to = task.status, claimed, takes, claims, clears, own, gives, event } = ACTIONS[action];
+  if (gives && !isAdmin(user)) throw new HttpError(403, 'Only an admin can assign this task.');
   if (!from.includes(task.status)) {
     if (task.status === 'needs-approval') throw new HttpError(409, 'This task needs approval first.');
     throw new HttpError(409, `This task is now in ${STATUSES[task.status]}.`);
@@ -134,6 +136,9 @@ async function act(task, user, { action, approved, source, version }) {
   if (own && !same(task.claimedBy, user) && !isAdmin(user)) {
     throw new HttpError(403, `Only ${task.claimedBy} or an admin can ${action} this task.`);
   }
+
+  const person = gives ? firstName(assignee, 'The name') : user;
+  if (gives && same(person, task.claimedBy ?? '')) throw new HttpError(409, `${task.claimedBy} already has this task.`);
 
   const now = new Date().toISOString();
   const waiting = task.needsApproval && !task.approval;
@@ -154,15 +159,14 @@ async function act(task, user, { action, approved, source, version }) {
     if (approved) approval = approvedBy();
   }
 
-  const releases = clears || (action === 'return' && waiting);
-  const claimedBy = takes || joins ? user : releases ? '' : (task.claimedBy ?? '');
+  const claimedBy = takes || gives || joins ? person : clears ? '' : (task.claimedBy ?? '');
   // Work in progress always has a claimer, so reopening a task that never had one puts it back in To-Do.
   const status = claimedBy || to === 'completed' ? to : 'todo';
-  const events = [...(joins ? ['claimed'] : []), action === 'return' && releases ? 'unclaimed' : event];
+  const events = [...(joins ? ['claimed'] : []), event];
   if (action === 'claim' && approval && !task.approval) events.push('approved'); // confirmed while claiming
   const saved = await save({
     ...task,
-    history: [...(task.history ?? []), ...events.map((type) => ({ type, by: user, at: now }))].slice(-200),
+    history: [...(task.history ?? []), ...events.map((type) => ({ type, by: person, at: now, ...(gives && { assignedBy: user }) }))].slice(-200),
     status,
     claimedBy,
     approval,
@@ -318,7 +322,7 @@ function text(value, label, max, required = false) {
   return out;
 }
 
-const firstName = (value) => text(value, 'Your first name', 80, true).split(/\s+/)[0];
+const firstName = (value, label = 'Your first name') => text(value, label, 80, true).split(/\s+/)[0];
 
 // Only http(s) links are stored, so a javascript: link can never reach the page.
 function link(value, label) {

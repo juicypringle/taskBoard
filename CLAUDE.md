@@ -61,7 +61,7 @@ A new file in `public/` must also be added to `STATIC` in `server.js`.
 - **Views:** `layout` is `list`, `cards` or `board`, called the view on the page. `taskItem()` draws a row and `taskCard()` a card, from the same parts. `render()` decides between sections, one after the other, and `lanes()`, the columns of the board. The board fills the window and its columns scroll on their own, so `keepLanes()` puts them back after each redraw.
 - **Workflow:** `ACTIONS` in `server.js` lists each action, the statuses it is allowed from and where it leads. `nextStep()` and `taskActions()` in `app.js` decide which ones the progress bar offers. Change them together.
 - **Who updated a task:** `save()` takes who made the change, and records it with the time only if a field in `clean` is different. Progress, claims, approval and comments leave it alone. They used to count, so `lastUpdate()` in `app.js` ignores a time that matches one of them.
-- **Approval:** `settle()` runs on every save. It keeps a claimed task that isn't approved in `needs-approval`, however it got that way. Don't set that status anywhere else.
+- **Approval:** `settle()` runs on every save. It keeps every task that requires approval and doesn't have it in `needs-approval`, claimed or not and however it got that way. Tasks also go through it when they are loaded. Don't set that status anywhere else.
 - **Progress bar:** tasks keep a full `history`. `currentSteps()` reduces it to the steps that still stand, and `nextStep()` says what comes next and which action does it. In an open task the bar is where the status is changed: the next step opens a menu, filled by `taskActions()`, with that step first. On a completed task the Completed step does.
 - **Resources:** every link of a task is in `resources`, with nothing to say what kind it is. `ticketId()` in `app.js` recognizes a Jira ticket by its address, and `ticketOf()` finds the first one, for the list and Group By. Tickets and plans used to be in `jira` and `plan`, so `upgrade()` in `server.js` moves them when older tasks are loaded. The file changes the next time the task is saved.
 - **Screen sizes:** the page is made for desktops. From 1680px the open task sits beside the list, as a `<dialog>` opened with `show()`. Below that it is a window, opened with `showModal()`. From 2500px the tasks are in two columns. Below 1200px the sidebar moves to the top, and below 900px each task takes two lines. Both widths are in `style.css` and in `ui.js` or `app.js`, so change them together.
@@ -96,7 +96,7 @@ Each task is one file named after its `id`. `examples/tasks/` has 17 made-up one
 
 Times are ISO 8601 in UTC, like `2026-12-19T09:10:00.000Z`.
 
-`history` types are `claimed`, `unclaimed`, `approved`, `unapproved`, `started`, `held`, `resumed`, `completed`, `reopened` and `returned`, which is moving back to To-Do.
+`history` types are `claimed`, `unclaimed`, `approved`, `unapproved`, `started`, `held`, `resumed`, `completed`, `reopened` and `returned`, which is moving back to To-Do. When an admin assigned the task, `claimed` has the new claimer in `by` and the admin in `assignedBy`.
 
 Each comment has `id`, `parentId` (null unless it is a reply), `by`, `text`, `html`, `reactions` (like `{ "👍": ["Maya"] }`) and `createdAt`. Edited ones also have `editedAt` and `editedBy`. Deleted ones that still have replies have `deletedAt` and empty text.
 

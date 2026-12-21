@@ -128,7 +128,7 @@ The end of a task, or the bottom of a card, shows who has claimed it:
 | A name on a blue background | You have it |
 | A plain name | Someone else has it |
 
-An open task shows the same under its title, beside a person icon. Under its description is when it was created and by whom, and the same for its last update if there has been one. An update is a change to what the task says or its links: anything in its form, or a resource added or removed. Its progress, claimer, approval and comments don't count. Older tasks may not say who updated them.
+An open task shows the same under its title, beside a person icon. Admins also have a pencil there, to [give the task to someone](#who-can-do-what). Under its description is when it was created and by whom, and the same for its last update if there has been one. An update is a change to what the task says or its links: anything in its form, or a resource added or removed. Its progress, claimer, approval and comments don't count. Older tasks may not say who updated them.
 
 ## Resources
 
@@ -147,14 +147,14 @@ Each status has its own place on the left, and a section under **All**.
 |---|---|---|---|
 | **To-Do** | Gray | Not started. May or may not be claimed | **Start**, which also claims it if nobody has |
 | **In-Progress** | Cyan | Being worked on | **Put On Hold**, or **Complete**, which is the same as ticking the checkbox |
-| **Needs Approval** | Yellow | Claimed, but waiting for approval | **Mark Approved**, which returns it to To-Do, ready to start |
+| **Needs Approval** | Yellow | Waiting for approval, whether or not anyone has claimed it | **Mark Approved**, which moves it to To-Do, ready to start |
 | **On-Hold** | Orange | Started, then paused | **Resume** |
 | **Completed** | Green | Finished | **Reopen**, or untick the checkbox |
 
 ```mermaid
 flowchart LR
-  T[To-Do] -->|Claim, needs approval| A[Needs Approval]
-  A -->|Mark Approved| T
+  N([Requires Approval]) --> A[Needs Approval]
+  A -->|Mark Approved| T[To-Do]
   T -->|Start| P[In-Progress]
   P -->|Put On Hold| H[On-Hold]
   H -->|Resume| P
@@ -163,20 +163,20 @@ flowchart LR
   P & H & C -->|Move to To-Do| T
 ```
 
-- Claiming a task doesn't start it. It stays in To-Do until someone starts it.
-- Starting a task nobody has claimed puts your name on it. If it still needs approval, it has to be claimed and approved first.
-- **Move to To-Do** is in the menu of every other status. The task keeps its claimer and approval, except in Needs Approval, where it is also unclaimed.
-- Unclaiming always returns a task to To-Do. It keeps its approval if it has one.
+- Claiming a task doesn't start it. It stays where it is until someone starts it.
+- Starting a task nobody has claimed puts your name on it. If it still needs approval, it has to be approved first.
+- **Move to To-Do** is in the menu of In-Progress, On-Hold and Completed. The task keeps its claimer and approval.
+- Unclaiming returns a task to To-Do, or leaves it in Needs Approval if it isn't approved. It keeps its approval if it has one.
 
 ## Approval
 
 Approval is given somewhere else, and recorded here. Choose **Requires Approval** when creating or editing a task.
 
-- Claiming a task that needs approval asks whether it has been approved. If not, it goes to **Needs Approval**.
+- Every task that requires approval is in **Needs Approval** until it has it, from the moment it is created.
+- Claiming one asks whether it has been approved. If so, it moves to To-Do.
 - **Mark Approved** asks for an optional link to where the approval was given.
-- A claimed task can't be started, resumed or completed until it is approved.
-- **Remove Approval** sends a claimed task back to Needs Approval, whatever its status was, including Completed.
-- An unclaimed task stays in To-Do even if it needs approval.
+- A task can't be started, resumed or completed until it is approved.
+- **Remove Approval** sends a task back to Needs Approval, whatever its status was, including Completed.
 
 ## Progress bar
 
@@ -215,11 +215,13 @@ Going backwards removes the steps it undid. A task that is claimed and then uncl
 | Add a resource | ✓ | ✓ | ✓ | ✓ |
 | Take ownership of someone else's task | ✓ | – | ✓ | ✓ |
 | Unclaim | – | ✓ | – | ✓ |
+| Assign or reassign the task to someone | – | – | – | ✓ |
 | Edit the task, remove a resource | – | ✓ | ✓ | ✓ |
 | Delete the task | – | – | ✓ | ✓ |
 | Edit or delete a comment | – | – | – | ✓ |
 
 - Whoever wrote a comment can also edit and delete it. A task's creator has no say over other people's comments.
+- To assign a task, an admin opens it and clicks the pencil beside its claimer. It suggests everyone who appears on a task, and any other first name can be typed. The progress bar then says who assigned it. A completed task has to be reopened first.
 - Only the person who made a change can undo it.
 - Admins are chosen by whoever runs the page.
 

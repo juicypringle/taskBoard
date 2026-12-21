@@ -273,6 +273,19 @@
   </form>
 </dialog>
 
+<dialog id="assign" aria-labelledby="assign-title">
+  <form id="assign-form" novalidate>
+    <h2 id="assign-title">Assign this task</h2>
+    <p class="hint"></p>
+    <label for="assign-name">First name</label>
+    <input id="assign-name" maxlength="80" autocomplete="off">
+    <footer>
+      <button id="assign-cancel" type="button">Cancel</button>
+      <button class="primary" type="submit">Assign</button>
+    </footer>
+  </form>
+</dialog>
+
 <template id="editor">
   <div class="editor">
     <div class="toolbar" role="toolbar" aria-label="Formatting">

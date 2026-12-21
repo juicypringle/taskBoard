@@ -15,7 +15,7 @@ $('description-editor').replaceWith(description.element);
 const STATUSES = [
   { id: 'todo', label: 'To-Do', empty: ['Nothing to do', 'Choose Create Task to add one.'] },
   { id: 'in-progress', label: 'In-Progress', empty: ['Nothing in progress', 'Tasks appear here once they are started.'] },
-  { id: 'needs-approval', label: 'Needs Approval', empty: ['Nothing waiting for approval', 'Claimed tasks that still need approval will appear here.'] },
+  { id: 'needs-approval', label: 'Needs Approval', empty: ['Nothing waiting for approval', 'Tasks that still need approval will appear here.'] },
   { id: 'on-hold', label: 'On-Hold', empty: ['Nothing on hold', 'Tasks that are paused will appear here.'] },
   { id: 'completed', label: 'Completed', empty: ['Nothing completed yet', 'Tasks you check off will appear here.'] },
 ];
@@ -24,7 +24,8 @@ const STATUSES = [
 const ACTIONS = {
   claim: ['Claim', 'You claimed'],
   'take-over': ['Take Ownership', 'You took ownership of'],
-  unclaim: ['Unclaim', 'Moved to To-Do:'],
+  assign: ['Assign', 'Assigned'],
+  unclaim: ['Unclaim', 'Unclaimed'],
   start: ['Start', 'Moved to In-Progress:'],
   hold: ['Put On Hold', 'Put on hold:'],
   resume: ['Resume', 'Resumed'],
@@ -328,12 +329,12 @@ function currentSteps(task) {
 // so it has no single action. A completed task isn't waiting for anything.
 function nextStep(task) {
   if (task.status === 'completed') return null;
-  if (task.status === 'todo' && !task.claimedBy) {
-    return needsApprovalNow(task)
-      ? { waiting: 'Needs Claimed and Approval', action: 'claim' }
-      : { waiting: 'Needs Claimed', action: 'start' };
+  if (needsApprovalNow(task)) {
+    return task.claimedBy
+      ? { waiting: 'Pending Approval', action: 'approve' }
+      : { waiting: 'Needs Claimed and Approval', action: 'claim' };
   }
-  if (needsApprovalNow(task)) return { waiting: 'Pending Approval', action: 'approve' };
+  if (task.status === 'todo' && !task.claimedBy) return { waiting: 'Needs Claimed', action: 'start' };
   return {
     todo: { waiting: 'Pending Start', action: 'start' },
     'in-progress': { waiting: 'Pending Completion', action: null },
@@ -384,8 +385,8 @@ function timeline(task) {
     button.append(...content);
     return button;
   };
-  const steps = done.map(({ type, by, at }, i) => {
-    const lines = [STEPS[type], by ? `By ${by}` : null, when(at)].filter(Boolean);
+  const steps = done.map(({ type, by, at, assignedBy }, i) => {
+    const lines = [STEPS[type], by ? `By ${by}` : null, assignedBy ? `Assigned by ${assignedBy}` : null, when(at)].filter(Boolean);
     const current = i === done.length - 1;
     const name = h('b', {}, STEPS[type]);
     // With nothing to come next, the menu is on the step the task is at.
@@ -430,7 +431,7 @@ const taskHead = (task) => [
   h('div', { className: 'meta' },
     h('span', {}, ...priorityLabel(task)),
     h('span', { className: 'status', 'data-status': task.status }, statusLabel(task)),
-    h('span', { className: `person ${isMe(task.claimedBy) ? 'me' : ''}` }, owner(task))),
+    h('span', { className: `person ${isMe(task.claimedBy) ? 'me' : ''}` }, owner(task), assignButton(task))),
 ];
 
 const taskBody = (task) => [
@@ -440,19 +441,28 @@ const taskBody = (task) => [
   section(null, discussion(task)),
 ];
 
+// Admins can give a task to anyone. Other people can only claim it or take it over themselves.
+const assignButton = (task) => (!admin || task.status === 'completed' ? null : h('button', {
+  type: 'button',
+  className: 'icon edit',
+  title: task.claimedBy ? 'Reassign' : 'Assign',
+  'aria-label': `${task.claimedBy ? 'Reassign' : 'Assign'}: ${task.name}`,
+  'data-focus': `assign-${task.id}`,
+  onclick: () => act(task, 'assign'),
+}));
+
 const label = (kind, text) => h('span', { className: `pill ${kind}` }, text);
 
 /* ---------- status menu ---------- */
 
 // Everything that can be done to a task, starting with its next step.
 function taskActions(task) {
-  const claim = [...(isMe(task.claimedBy) ? [] : ['take-over']), ...(canUnclaim(task) ? ['unclaim'] : [])];
+  const claim = !task.claimedBy ? ['claim'] : [...(isMe(task.claimedBy) ? [] : ['take-over']), ...(canUnclaim(task) ? ['unclaim'] : [])];
   const approval = !task.needsApproval ? [] : [task.approval ? 'remove-approval' : 'approve'];
   const actions = {
-    todo: [...(task.claimedBy ? claim : ['claim']), ...approval],
+    todo: [...claim, ...approval],
     'in-progress': ['complete', 'hold', 'return', ...claim, ...approval],
-    // Here moving it to To-Do also unclaims it, as it would only come back otherwise.
-    'needs-approval': ['return', ...claim.filter((action) => action !== 'unclaim')],
+    'needs-approval': [...approval, ...claim],
     'on-hold': ['return', ...claim, ...approval],
     completed: ['reopen', 'return', ...approval],
   }[task.status];
@@ -742,7 +752,7 @@ const checkbox = (task) => (!checkable(task) ? null : h('label', { className: 'c
     onchange: (event) => act(task, event.target.checked ? 'complete' : 'reopen'),
   })));
 
-const owner = (task) => (task.status === 'todo' && !task.claimedBy
+const owner = (task) => (['todo', 'needs-approval'].includes(task.status) && !task.claimedBy
   ? h('button', {
     type: 'button',
     className: 'owner claim',
@@ -1138,6 +1148,32 @@ $('source-form').addEventListener('submit', (event) => {
 });
 $('source-cancel').addEventListener('click', () => $('source').close(''));
 
+// Resolves to a first name, or '' if the person cancels.
+function askAssignee(task) {
+  $('assign-form').reset();
+  $('assign-title').textContent = task.claimedBy ? 'Reassign this task' : 'Assign this task';
+  $('assign').querySelector('.hint').textContent = task.claimedBy ? `${task.claimedBy} has it now.` : 'Nobody has it now.';
+  assigning = task;
+  return ask($('assign'));
+}
+let assigning = null;
+
+// Everyone who appears on a task, as there is no list of the team. Anyone else can be typed.
+function knownPeople() {
+  const names = (tasks ?? []).flatMap((task) => [task.createdBy, task.claimedBy, ...(task.comments ?? []).map(({ by }) => by), ...(task.history ?? []).map(({ by }) => by)]);
+  const people = new Map([me, ...names].filter(Boolean).map((name) => [name.toLowerCase(), name]));
+  people.delete(assigning?.claimedBy?.toLowerCase());
+  return [...people.values()].sort((a, b) => a.localeCompare(b));
+}
+$('assign-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const name = $('assign-name').value.trim();
+  if (!name) return $('assign-name').focus();
+  $('assign').close(name);
+});
+$('assign-cancel').addEventListener('click', () => $('assign').close(''));
+createSuggestions($('assign-name'), knownPeople);
+
 const scrolling = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 let arrived = null; // a task that was just moved, highlighted for a moment
@@ -1176,11 +1212,16 @@ async function act(task, action, version) {
       source = await askSource(task);
       if (source === null) return;
     }
+    let assignee;
+    if (action === 'assign') {
+      assignee = await askAssignee(task);
+      if (!assignee) return;
+    }
     // Where it is now, not where it was drawn: an undo starts from the new spot. Read before
     // sending, because the live update can arrive ahead of the reply.
     const before = tasks.find(({ id }) => id === task.id)?.status;
-    const moved = await api('POST', `/api/tasks/${task.id}/actions`, { action, approved, source, version });
-    if (action !== 'undo') toast(`${ACTIONS[action][1]} “${task.name}”`, () => act(task, 'undo', moved.version));
+    const moved = await api('POST', `/api/tasks/${task.id}/actions`, { action, approved, source, version, assignee });
+    if (action !== 'undo') toast(`${ACTIONS[action][1]} “${task.name}”${assignee ? ` to ${moved.claimedBy}` : ''}`, () => act(task, 'undo', moved.version));
     tasks = tasks.map((item) => (item.id === moved.id ? moved : item));
     if (moved.status === before) render();
     else follow(moved);
@@ -1400,7 +1441,7 @@ $('form').addEventListener('submit', async (event) => {
       created = await api('POST', '/api/tasks', body);
       search.value = '';
       clearFilters();
-      if (STATUSES.some(({ id }) => location.hash === `#${id}`)) location.hash = '#todo';
+      if (STATUSES.some(({ id }) => location.hash === `#${id}`)) location.hash = `#${created.status}`;
     }
     resetForm();
     dialog.close();

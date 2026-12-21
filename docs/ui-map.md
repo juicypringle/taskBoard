@@ -191,6 +191,7 @@ All of the code is in `public/private.js`, inside `createPrivateList()` unless m
 | Text editor and its toolbar | `createEditor()` in `rich.js`, from the `#editor` template | `.editor`, `.toolbar`, `.link-row`, `.editor-box` | Descriptions, comments |
 | Showing formatted text | `richText()` in `rich.js` | `.rich` | Descriptions, comments |
 | Message at the bottom, with Undo | `toast()`, `placeToast()`; its element is `#toast` | `#toast` | Both lists |
+| Scroll bars | | `::-webkit-scrollbar`, `--scrollbar` near the top of `style.css` | Everything that scrolls |
 | Colors | | `:root` at the top of `style.css` | Everything |
 | Wide and narrow layouts | `beside` in `ui.js`, `wide` in `app.js` | "screen sizes" at the end of `style.css` | Everything |
 

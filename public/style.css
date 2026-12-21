@@ -29,6 +29,10 @@
   --completed: #76d69a;
   --danger: #fb817f; /* also high priority */
 
+  /* Scroll bars, see-through so they suit every background */
+  --scrollbar: rgb(255 255 255 / 0.42);
+  --scrollbar-held: rgb(255 255 255 / 0.6);
+
   --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
   --top: 60px; /* height of what stays at the top of the page */
 }
@@ -51,6 +55,21 @@ body {
 }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Scroll bars like Safari's: a rounded gray bar with nothing behind it. The transparent border is the gap around it.
+   The page and the board's columns always keep room for one, so nothing moves when it appears. */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { min-width: 36px; min-height: 36px; border: 2px solid transparent; border-radius: 6px; background: var(--scrollbar) padding-box; }
+  ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--scrollbar-held); }
+  :root { overflow-y: scroll; } /* Chromium ignores scrollbar-gutter here */
+  .lane .lane-tasks { padding-right: 0; scrollbar-gutter: stable; }
+}
+/* Firefox only lets the color and width be set */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-color: var(--scrollbar) transparent; scrollbar-width: thin; }
+}
 
 button {
   min-height: 38px;

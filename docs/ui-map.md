@@ -64,7 +64,7 @@ Template:  #editor
 | Project and Claimed By filters | `#filter-project`, `#filter-person` | `offer()`, `passes()`, `drawFilters()` | `.filters`, `.select` |
 | Clear filters | `#clear-filters` | `clearFilters()` | `#clear-filters` |
 | Group By | `#group` | `GROUPS`, `groupedTasks()`, `savePreferences()` | `.view` |
-| Dragging the statuses | `#statuses` | `createReorder()` in `ui.js`, `applyPreferences()` | `.dragging`, and the dots in `#statuses a::after` |
+| Dragging the statuses | `#statuses` | `createReorder()` in `ui.js`, `applyPreferences()` | `.lifted` is the copy that follows the pointer, `.gap` is where it would land, and the dots are in `#statuses a::after` |
 | Sort By | `#sort` | `SORTS`, `taskList()`, `savePreferences()` | `.view` |
 | List, Cards and Board | `#layout` | `layouts`, `applyPreferences()`, `savePreferences()` | `#layout` |
 | Create Task button | `#new` | `openForm()` | `.top .primary` |

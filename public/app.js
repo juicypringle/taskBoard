@@ -1379,7 +1379,7 @@ function applyPreferences({ statuses, group, sort, layout } = {}) {
   STATUSES.sort((a, b) => preferences.statuses.indexOf(a.id) - preferences.statuses.indexOf(b.id));
   // Moving a link takes the focus off it, so only if they are out of order.
   const tabs = STATUSES.map(({ id }) => $(`tab-${id}`));
-  if ([...$('statuses').querySelectorAll('a[data-status]')].some((tab, i) => tab !== tabs[i])) $('statuses').append(...tabs);
+  if ([...$('statuses').querySelectorAll('a[data-status]:not(.lifted)')].some((tab, i) => tab !== tabs[i])) $('statuses').append(...tabs);
   for (const button of layouts) button.setAttribute('aria-pressed', String(button.value === preferences.layout));
   // A board needs columns, so there it can't be ungrouped. The choice is kept for the other views.
   const board = preferences.layout === 'board';
@@ -1422,7 +1422,7 @@ function restorePreferences() {
 for (const id of ['group', 'sort']) $(id).addEventListener('change', () => savePreferences({ [id]: $(id).value }));
 for (const button of layouts) button.addEventListener('click', () => savePreferences({ layout: button.value }));
 createReorder($('statuses'), 'a[data-status]', (tabs) => savePreferences({ statuses: tabs.map((tab) => tab.dataset.status) }));
-for (const tab of $('statuses').querySelectorAll('a[data-status]')) tab.title = 'Drag to reorder, or press Alt and an arrow key';
+for (const tab of $('statuses').querySelectorAll('a[data-status]')) tab.title = 'Hold and drag to reorder, or press Alt and an arrow key';
 
 applyPreferences(restorePreferences());
 loadPreferences();

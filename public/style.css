@@ -123,10 +123,16 @@ nav a:hover { color: var(--ink); }
 #statuses span { margin-left: auto; font-variant-numeric: tabular-nums; }
 #tab-all { position: relative; margin-bottom: 21px; }
 #tab-all::after { content: ""; position: absolute; inset: auto 10px -11px; border-top: 1px solid var(--line); }
-/* The statuses can be dragged. Dots at the edge say so. */
+/* The statuses can be dragged, from anywhere on them. Dots at the edge say so. */
 #statuses a[data-status] { position: relative; user-select: none; }
 #statuses a[data-status]:hover::after { content: ""; position: absolute; top: calc(50% - 6px); left: 1px; width: 6px; height: 12px; background: radial-gradient(circle, var(--field) 1px, transparent 1.4px) 0 0 / 3px 4px; }
-#statuses .dragging { background: var(--hover); color: var(--ink); cursor: grabbing; opacity: 0.85; }
+/* The one being dragged is a copy that follows the pointer. The status itself is the gap it would land in. */
+#statuses .lifted { position: fixed; inset: auto; margin: 0; border: 0; overflow: visible; background: var(--hover); color: var(--ink); box-shadow: 0 0 0 1px var(--field), 0 12px 32px rgb(0 0 0 / 0.55); pointer-events: none; scale: 1.05; transition: scale 0.15s ease-out, box-shadow 0.15s ease-out; }
+@starting-style { #statuses .lifted { scale: 1; box-shadow: 0 0 0 1px transparent, 0 0 0 transparent; } }
+#statuses .gap { background: none; outline: 1px dashed var(--field); outline-offset: -1px; }
+#statuses .gap, #statuses .gap span { color: transparent; }
+#statuses .gap::before, #statuses .gap::after { visibility: hidden; }
+#statuses:has(.lifted), #statuses:has(.lifted) a { cursor: grabbing; }
 .dot, .status::before, #statuses a[data-status]::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--status); }
 #private-note { margin: 0; padding: 0 10px; }
 

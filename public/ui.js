@@ -172,19 +172,71 @@ export function createPopover(element) {
 }
 
 // Lets the items of a list be put in another order, by dragging or with Alt and the up and down arrows.
-// Calls back with the items in their new order.
+// Holding an item, or starting to drag it, lifts it out: a copy (.lifted) follows the pointer anywhere on the
+// page, while the item itself (.gap) shows where it would land. Calls back with the items in their new order.
+const HOLD = 180; // how long to press before an item lifts, in milliseconds
+
 export function createReorder(list, selector, callback) {
-  const items = () => [...list.querySelectorAll(selector)];
+  const items = () => [...list.querySelectorAll(`${selector}:not(.lifted)`)];
+  const duration = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160);
   let drag = null;
   let before = null; // the order when the drag started
+  let land = () => {}; // finishes putting down the last item, which takes a moment
+
+  // Where an item belongs, even while it is still sliding there.
+  function place(item) {
+    const box = list.getBoundingClientRect();
+    const left = box.left + item.offsetLeft - list.offsetLeft;
+    const top = box.top + item.offsetTop - list.offsetTop;
+    return { left, top, right: left + item.offsetWidth, bottom: top + item.offsetHeight };
+  }
+
+  // Changes the order, and slides the items that make room.
+  function rearrange(apply) {
+    const from = new Map(items().map((item) => [item, item.getBoundingClientRect()]));
+    apply();
+    for (const [item, was] of from) {
+      const now = place(item);
+      const [x, y] = [was.left - now.left, was.top - now.top];
+      item.getAnimations().forEach((animation) => animation.id === 'slide' && animation.cancel());
+      if (Math.abs(x) + Math.abs(y) < 1) continue;
+      item.animate({ translate: [`${x}px ${y}px`, '0px 0px'] }, { id: 'slide', duration: duration(), easing: 'ease-out' });
+    }
+  }
+
+  function lift() {
+    const { item } = drag;
+    const at = place(item);
+    const copy = item.cloneNode(true);
+    for (const name of ['id', 'href', 'title', 'aria-current']) copy.removeAttribute(name);
+    copy.classList.add('lifted');
+    copy.setAttribute('aria-hidden', 'true');
+    copy.popover = 'manual'; // above everything, and not cut off by the sidebar
+    Object.assign(copy.style, { left: `${at.left}px`, top: `${at.top}px`, width: `${item.offsetWidth}px`, height: `${item.offsetHeight}px` });
+    list.append(copy);
+    copy.showPopover();
+    item.classList.add('gap');
+    drag.copy = copy;
+    drag.at = at;
+  }
 
   function end(keep) {
     if (!drag) return;
-    const { item, moved } = drag;
+    const { item, copy, at, moved, timer } = drag;
+    clearTimeout(timer);
     drag = null;
-    if (!moved) return;
-    item.classList.remove('dragging');
-    if (!keep) before.forEach((each) => list.append(each));
+    if (!copy) return;
+    land = () => {
+      land = () => {};
+      copy.remove();
+      item.classList.remove('gap');
+    };
+    if (!moved) return land(); // held and let go in place, which still opens it
+    if (!keep) rearrange(() => before.forEach((each) => list.append(each)));
+    const to = place(item);
+    const landing = land;
+    copy.animate({ translate: `${to.left - at.left}px ${to.top - at.top}px`, scale: 1 }, { duration: duration(), easing: 'ease-out', fill: 'forwards' })
+      .onfinish = () => { if (land === landing) land(); };
     // Letting go of a link would also follow it.
     const ignore = (event) => { event.preventDefault(); event.stopPropagation(); };
     addEventListener('click', ignore, { capture: true, once: true });
@@ -196,33 +248,35 @@ export function createReorder(list, selector, callback) {
   list.addEventListener('pointerdown', (event) => {
     const item = event.target.closest(selector);
     if (!item || event.button !== 0 || event.pointerType === 'touch') return;
+    land();
     before = items();
-    drag = { item, x: event.clientX, y: event.clientY, moved: false };
+    drag = { item, x: event.clientX, y: event.clientY, moved: false, timer: setTimeout(lift, HOLD) };
   });
   addEventListener('pointermove', (event) => {
     if (!drag) return;
     if (!event.buttons) return end(false); // let go outside the window
+    const { clientX: x, clientY: y } = event;
+    if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 5) return; // still a click
+    if (!drag.moved) {
+      clearTimeout(drag.timer);
+      if (!drag.copy) lift();
+      drag.moved = true;
+      list.setPointerCapture(event.pointerId); // so nothing it passes over lights up
+    }
+    drag.copy.style.translate = `${x - drag.x}px ${y - drag.y}px`;
+
+    // It lands beside whichever item is nearest, however far away the pointer is.
     const { item } = drag;
-    if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 5) return; // still a click
-    drag.moved = true;
-    item.classList.add('dragging');
-    // Leaving the list sideways still counts as being over it.
-    const box = list.getBoundingClientRect();
-    const x = Math.min(Math.max(event.clientX, box.left + 1), box.right - 1);
-    const y = Math.min(Math.max(event.clientY, box.top + 1), box.bottom - 1);
     const all = items();
-    const over = all.find((each) => {
-      const at = each.getBoundingClientRect();
-      return each !== item && x >= at.left && x <= at.right && y >= at.top && y <= at.bottom;
-    });
-    if (!over) return;
+    const away = (at) => Math.hypot(Math.max(at.left - x, 0, x - at.right), Math.max(at.top - y, 0, y - at.bottom));
+    const over = all.reduce((nearest, each) => (away(place(each)) < away(place(nearest)) ? each : nearest));
+    if (over === item) return;
     // Only past its middle, so two items of different sizes don't keep swapping.
-    const at = over.getBoundingClientRect();
-    const from = item.getBoundingClientRect();
-    const past = Math.abs(from.top - at.top) > 2 ? y - (at.top + at.bottom) / 2 : x - (at.left + at.right) / 2;
+    const at = place(over);
+    const past = Math.abs(place(item).top - at.top) > 2 ? y - (at.top + at.bottom) / 2 : x - (at.left + at.right) / 2;
     const forward = all.indexOf(over) > all.indexOf(item);
-    if (forward && past > 0) over.after(item);
-    else if (!forward && past < 0) over.before(item);
+    if (forward && past > 0) rearrange(() => over.after(item));
+    else if (!forward && past < 0) rearrange(() => over.before(item));
   });
   addEventListener('pointerup', () => end(true));
   addEventListener('pointercancel', () => end(false));
@@ -231,12 +285,11 @@ export function createReorder(list, selector, callback) {
   list.addEventListener('keydown', (event) => {
     const item = event.target.closest(selector);
     const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
-    if (!item || !step || !event.altKey) return;
+    if (!item || !step || !event.altKey || drag) return;
     event.preventDefault();
     const other = items()[items().indexOf(item) + step];
     if (!other) return;
-    if (step > 0) other.after(item);
-    else other.before(item);
+    rearrange(() => (step > 0 ? other.after(item) : other.before(item)));
     item.focus();
     callback(items());
   });

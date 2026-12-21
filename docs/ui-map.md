@@ -30,8 +30,7 @@ Where each part of the page lives in the code. Find what you see on the page, th
 │  │        └─ li.task          taskItem(), one cell for each column
 │  └─ #private-view             Individual
 │     └─ #private-list          drawn by render() in private.js
-└─ .panel                       right side from 1680px. Otherwise takes no space
-   ├─ .placeholder              nothing is open
+└─ .panel                       right side from 1680px, while a task is open. Otherwise takes no space
    ├─ #task-dialog              the open team task
    │  ├─ .task-head             taskHead(): .check, title, .controls, .meta
    │  ├─ .close                 X

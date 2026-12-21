@@ -19,7 +19,7 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 
 - **Team** and **Individual**, at the top left, switch between the team's tasks and your own [individual tasks](#individual-tasks). Everything else here is about the team's.
 - **Create Task** opens a form. Fields marked `*` are required. Clicking outside the form closes it but keeps what you typed, in your browser, until you add the task or press **Clear**. The Jira ticket, operation plan and resources are under **Links**.
-- **Click a task** to open it, with its description, resources, labels, progress and comments. On a wide screen it opens beside the list, so you can click from one task to the next. On others it opens in a window. Close it with the **X** or Escape, or by clicking outside the window. A comment you haven't sent is still there when you open the task again, until you refresh the page.
+- **Click a task** to open it, with its description, resources, labels, progress and comments. On a wide screen the list makes room and it opens beside it, so you can click from one task to the next. On others it opens in a window. Close it with the **X** or Escape, or by clicking outside the window. A comment you haven't sent is still there when you open the task again, until you refresh the page.
 - **Claim** puts your name on a task. The **⋮** menu, which appears when you point at a task, has the other status changes.
 - **Search** looks through every status at once: titles, descriptions, people, projects, tickets, labels, links and comments.
 - **The statuses on the left** show one status at a time. **All Open** shows every task that isn't completed.

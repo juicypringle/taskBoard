@@ -356,7 +356,6 @@ main:has(.lanes) #public-view { display: flex; flex: 1; flex-direction: column; 
 .stamps b { color: var(--body); font-weight: 500; }
 .details .stamps { white-space: normal; }
 .details p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.about .actions { margin-top: 16px; }
 
 /* Timeline: slanted steps side by side on one line, with straight outer ends, in the color of the task's status */
 .timeline { --slant: 9px; display: flex; margin: 0; padding: 0; list-style: none; }
@@ -414,7 +413,6 @@ main:has(.lanes) #public-view { display: flex; flex: 1; flex-direction: column; 
 
 
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.about .actions button { min-height: 36px; padding: 0 12px; font-size: 14px; }
 button.danger { border-color: var(--danger); color: var(--danger); }
 
 .icon { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 34px; min-height: 32px; padding: 0 8px; font-size: 13px; }
@@ -500,6 +498,7 @@ button.text:hover { color: var(--ink); text-decoration: underline; }
 .menu button, .options > * { display: block; width: 100%; padding: 0 12px; border: 0; border-radius: 6px; background: none; text-align: left; }
 .menu button:hover, .options > :hover { background: var(--hover); }
 .menu button:focus-visible { outline-offset: -2px; }
+.menu button { user-select: none; }
 .menu .apart { position: relative; margin-top: 13px; }
 .menu .apart::before { content: ""; position: absolute; inset: -7px 6px auto; border-top: 1px solid var(--line); }
 .options { max-height: min(300px, 60vh); overflow-y: auto; overscroll-behavior: contain; }

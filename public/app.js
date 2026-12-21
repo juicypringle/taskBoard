@@ -397,32 +397,15 @@ function timeline(task) {
   return h('ol', { className: steps.length > 10 ? 'timeline many' : 'timeline', 'data-status': task.status, 'aria-label': 'Progress' }, ...steps);
 }
 
-// The timeline, and the buttons for managing the task.
-function taskAbout(task) {
-  const confirming = confirmingDelete === task.id;
-  const buttons = [
-    canEdit(task) && h('button', { type: 'button', 'data-focus': `edit-${task.id}`, onclick: () => openForm(task) }, 'Edit'),
-    canManage(task) && h('button', {
-      type: 'button',
-      className: confirming ? 'danger' : '',
-      'data-focus': `delete-${task.id}`,
-      onclick: () => (confirming ? remove(task) : (confirmingDelete = task.id, render())),
-    }, confirming ? 'Delete for everyone?' : 'Delete'),
-  ].filter(Boolean);
-  return h('div', { className: 'about' }, section(null,
-    timeline(task),
-    buttons.length ? h('div', { className: 'actions' }, ...buttons) : null));
-}
-
 /* ---------- open task ---------- */
 
 // Only one task is open at a time, beside the list or in a window over it. render() keeps it up to date.
 const taskWindow = createTaskWindow($('task-dialog'), (id) => {
   statusMenu.close();
+  manageMenu.close();
   reactionPicker.close();
   showTip(null);
   addingResource.clear();
-  confirmingDelete = null;
   confirmingComment = null;
   list.querySelector('.open')?.classList.remove('open');
   // The browser returns focus to what opened the task, unless that has been redrawn since.
@@ -433,6 +416,7 @@ const openTask = (id) => taskWindow.open(id, render);
 const taskHead = (task) => [
   checkbox(task),
   h('h2', { id: 'task-title' }, task.name),
+  canEdit(task) ? h('div', { className: 'controls' }, manageButton(task)) : null, // whoever can delete it can also edit it
   h('div', { className: 'meta' },
     h('span', {}, ...priorityLabel(task)),
     h('span', { className: 'status', 'data-status': task.status }, statusLabel(task)),
@@ -442,7 +426,7 @@ const taskHead = (task) => [
 const taskBody = (task) => [
   taskDetails(task),
   section(null, h('div', { className: 'pills', role: 'group', 'aria-label': 'Labels' }, ...taskLabels(task))),
-  taskAbout(task),
+  section(null, timeline(task)),
   section(null, discussion(task)),
 ];
 
@@ -484,6 +468,34 @@ function fillMenu(task) {
     className: !FORWARD.includes(action) && FORWARD.includes(actions[i - 1]) ? 'apart' : '',
     onclick: () => { statusMenu.close(); act(task, action); },
   }, actionLabel(task, action))));
+}
+
+/* ---------- edit and delete ---------- */
+
+const manage = $('manage');
+const manageMenu = createPopover(manage);
+manage.addEventListener('toggle', (event) => { if (event.newState === 'closed') confirmingDelete = null; });
+
+const manageButton = (task) => manageMenu.toggleButton(`manage-${task.id}`, {
+  className: 'icon more',
+  title: 'Edit or delete',
+  'aria-label': `Edit or delete: ${task.name}`,
+}, () => fillManageMenu(task));
+
+// Deleting can't be undone, so its item asks once more before doing it.
+function fillManageMenu(task) {
+  const confirming = confirmingDelete === task.id;
+  const item = (text, onclick, className = '') => h('button', { type: 'button', role: 'menuitem', className, onclick }, text);
+  manage.replaceChildren(...[
+    item('Edit', () => { manageMenu.close(); openForm(task); }),
+    canManage(task) && item(confirming ? 'Delete for everyone?' : 'Delete', (event) => {
+      if (event.detail > 1) return; // a double click isn't a second answer
+      if (confirming) { manageMenu.close(); return remove(task); }
+      confirmingDelete = task.id;
+      fillManageMenu(task);
+      manage.lastChild.focus();
+    }, 'danger'),
+  ].filter(Boolean));
 }
 
 /* ---------- comments ---------- */
@@ -998,13 +1010,15 @@ function render() {
   }
   if (tipFor && !tipFor.isConnected) showTip(null);
   // An open menu follows live changes to its task, such as someone else claiming it first.
-  const menuKey = statusMenu.key();
-  const menuTask = tasks.find(({ id }) => `next-${id}` === menuKey);
-  if (menuTask && document.querySelector(`[data-focus="${menuKey}"]`)) {
-    const inMenu = menu.contains(document.activeElement);
-    fillMenu(menuTask);
-    if (inMenu) menu.firstChild.focus({ preventScroll: true });
-  } else statusMenu.close();
+  for (const [popover, element, kind, fill] of [[statusMenu, menu, 'next', fillMenu], [manageMenu, manage, 'manage', fillManageMenu]]) {
+    const key = popover.key();
+    const task = tasks.find(({ id }) => `${kind}-${id}` === key);
+    if (task && document.querySelector(`[data-focus="${key}"]`)) {
+      const at = [...element.children].indexOf(document.activeElement);
+      fill(task);
+      if (at >= 0) (element.children[at] ?? element.lastChild).focus({ preventScroll: true });
+    } else popover.close();
+  }
   if (!taskWindow.body.querySelector(`[data-focus="${reactionPicker.key()}"]`)) reactionPicker.close();
   if (focusKey) {
     const target = place.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`)

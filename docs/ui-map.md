@@ -36,18 +36,18 @@ Where each part of the page lives in the code. Find what you see on the page, th
 │     └─ #private-list          drawn by render() in private.js
 └─ .panel                       right side from 1680px, while a task is open. Otherwise takes no space
    ├─ #task-dialog              the open team task
-   │  ├─ .task-head             taskHead(): .check, title, .meta
+   │  ├─ .task-head             taskHead(): .check, title, .controls, .meta
    │  ├─ .close                 X
    │  ├─ .task-body             taskBody()
    │  │  ├─ .details            Description, Resources
    │  │  ├─ .section            Labels
-   │  │  ├─ .about              Progress, Edit, Delete
+   │  │  ├─ .section            Progress
    │  │  └─ .section            Comments
    │  └─ #tip                   tooltip of the progress bar
    └─ #private-task-dialog      the open individual task, built the same way
 
 Dialogs:   #dialog  #private-dialog  #who  #approve  #source
-Floating:  #menu  #reactions  #toast, which move into the open dialog
+Floating:  #menu  #manage  #reactions  #toast, which move into the open dialog
 Template:  #editor
 ```
 
@@ -106,8 +106,9 @@ Everything here is built in code. `taskItem()` draws a task in the list and `tas
 | When it was created and updated | `stamp()`, `updatedStamp()`, `lastUpdate()` | `.stamps` | `save()` |
 | Resource links and their × | `taskDetails()`, `resourceTitle()`, `removeResource()` | `.resources`, `.resource`, `.remove` | `removeResource()` |
 | + button and its link box | `toggleResourceForm()`, `resourceForm()`, `closeResourceForms()` | `.add`, `.resource-form` | `addResource()` |
-| Edit | `taskAbout()`, `openForm()` | `.about`, `.actions` | `PATCH` in `handle()`, `requireEditor()` |
-| Delete, and its confirmation | `taskAbout()`, `remove()`, `confirmingDelete` | `.about`, `.danger` | `remove()`, `requireManager()` |
+| ⋮ beside the X, with Edit and Delete | `manageButton()`, `fillManageMenu()`; its popover is `#manage` | `.controls`, `.more`, `.menu` | |
+| Edit | `fillManageMenu()`, `openForm()` | `.menu` | `PATCH` in `handle()`, `requireEditor()` |
+| Delete, and its confirmation | `fillManageMenu()`, `remove()`, `confirmingDelete` | `.menu`, `.danger` | `remove()`, `requireManager()` |
 
 ### Labels
 

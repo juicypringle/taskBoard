@@ -326,7 +326,7 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 .timeline { --slant: 9px; display: flex; margin: 0; padding: 0; list-style: none; }
 .timeline.many { --slant: 4px; }
 .timeline li {
-  flex: 1 1 0;
+  flex: 0 1 104px; /* finished steps are all the same size, and shrink if there are many */
   padding: 0 calc(var(--slant) + 5px);
   background: var(--steps);
   color: #fff;
@@ -339,6 +339,8 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
   clip-path: polygon(var(--left) 0, 100% 0, calc(100% - var(--right)) 100%, 0 100%);
   cursor: default;
 }
+/* A completed task has no next step, so its steps share the whole bar */
+.timeline:not(:has(.ahead)) li { flex: 1 1 0; }
 .timeline li + li { margin-left: calc(3px - var(--slant)); }
 .timeline li:first-child { --left: 0px; border-radius: 6px 0 0 6px; }
 .timeline li:last-child { --right: 0px; border-radius: 0 6px 6px 0; }
@@ -347,7 +349,7 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 /* What the task is waiting for: a blinking outline. The slanted shape cuts off a normal border, so this
    is a purple block with a slightly smaller one on top of it. */
 .timeline .ahead { background: none; color: var(--ink); }
-/* Always readable, as it has no tooltip. The steps before it shrink instead. */
+/* Fills the rest of the bar. Always readable, as it has no tooltip: the steps before it shrink instead. */
 .timeline .ahead { flex: 1 0 auto; container-type: normal; }
 .timeline .ahead b { position: relative; z-index: 1; }
 .timeline .ahead::before, .timeline .ahead::after { content: ""; position: absolute; border-radius: inherit; }
@@ -585,7 +587,7 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
   .task-dialog[open]:not(:modal) { position: static; width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; }
   .panel .timeline { --slant: 7px; }
   .panel .timeline li { padding-inline: calc(var(--slant) + 2px); }
-  .panel .timeline .ahead { flex-grow: 0; padding-inline: 16px; }
+  .panel .timeline .ahead { padding-inline: 16px; }
 }
 /* Two columns of tasks. The same width is in app.js. */
 @media (min-width: 2500px) { body { font-size: 16px; } .task { min-height: 44px; } }

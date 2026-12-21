@@ -143,7 +143,7 @@ Approval is given somewhere else, and recorded here. Choose **Requires Approval*
 | Look | Meaning |
 |---|---|
 | Solid purple | Steps that have happened. The last one is where the task is now |
-| Blinking purple outline | What the task is waiting for next |
+| Blinking purple outline | What the task is waiting for next. It fills the rest of the bar |
 
 Hover over a finished step to see who did it and when. The usual path is:
 

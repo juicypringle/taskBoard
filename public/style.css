@@ -56,12 +56,17 @@ body {
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Scroll bars like Safari's: a rounded gray bar with nothing behind it. The transparent border is the gap around it.
-   The page and the board's columns always keep room for one, so nothing moves when it appears. */
+/* Scroll bars like Safari's: a rounded gray bar with nothing behind it, which fades away when nothing is scrolling.
+   ui.js adds .scrolling. The bar can't have a transition of its own, so the color changes on what it belongs to.
+   The transparent border is the gap around it. The page, the list and the board's columns always keep room for one,
+   so nothing moves when it appears. */
+@property --bar { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @supports selector(::-webkit-scrollbar) {
+  * { --bar: transparent; transition: --bar 0.4s; }
+  .scrolling { --bar: var(--scrollbar); transition-duration: 0.1s; }
   ::-webkit-scrollbar { width: 11px; height: 11px; }
   ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
-  ::-webkit-scrollbar-thumb { min-width: 36px; min-height: 36px; border: 2px solid transparent; border-radius: 6px; background: var(--scrollbar) padding-box; }
+  ::-webkit-scrollbar-thumb { min-width: 36px; min-height: 36px; border: 2px solid transparent; border-radius: 6px; background: var(--bar) padding-box; }
   ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--scrollbar-held); }
   :root { overflow-y: scroll; } /* Chromium ignores scrollbar-gutter here */
   .lane .lane-tasks { padding-right: 0; scrollbar-gutter: stable; }
@@ -666,6 +671,11 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
   .task-dialog[open]:not(:modal) { position: static; width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; }
   .panel .timeline { --slant: 7px; }
 }
+/* Beside an open task the list scrolls instead of the page, so its bar is between the two. ui.js keeps its place.
+   Not limited to a width, so the place isn't lost when the window gets too narrow and the task moves. */
+:root:has(.task-dialog[open]:not(:modal)) { overflow-y: auto; }
+:root:has(.task-dialog[open]:not(:modal)) main { height: calc(100dvh - var(--top)); overflow-y: auto; scrollbar-gutter: stable; }
+:root:has(.task-dialog[open]:not(:modal)) .top header { padding-right: 31px; } /* the room the page's bar had, so the buttons stay put */
 /* Two columns of tasks. The same width is in app.js. */
 @media (min-width: 2500px) { body { font-size: 16px; } .task { min-height: 44px; } }
 

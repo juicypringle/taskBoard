@@ -186,12 +186,12 @@ All of the code is in `public/private.js`, inside `createPrivateList()` unless m
 | Building any element | `h()` in `ui.js` | | Everything |
 | Popovers | `createPopover()` in `ui.js` | `.popover` | Progress bar, ⋮ menus, reactions, dropdowns |
 | Dropdowns | `createSelect()` in `ui.js` | `.select`, `.options` | Filters, Group By, Sort By, both forms |
-| Where a task opens | `createTaskWindow()`, `beside` in `ui.js` | `.panel`, `.task-dialog` | Both lists |
+| Where a task opens, and the list scrolling beside it | `createTaskWindow()`, `beside`, `keepPlace()` in `ui.js` | `.panel`, `.task-dialog` | Both lists |
 | Clicking outside a window | `onPressOutside()` in `ui.js` | | Open tasks, both forms |
 | Text editor and its toolbar | `createEditor()` in `rich.js`, from the `#editor` template | `.editor`, `.toolbar`, `.link-row`, `.editor-box` | Descriptions, comments |
 | Showing formatted text | `richText()` in `rich.js` | `.rich` | Descriptions, comments |
 | Message at the bottom, with Undo | `toast()`, `placeToast()`; its element is `#toast` | `#toast` | Both lists |
-| Scroll bars | | `::-webkit-scrollbar`, `--scrollbar` near the top of `style.css` | Everything that scrolls |
+| Scroll bars, and their fading | the `scroll` listener and `restoreScroll()` in `ui.js` | `::-webkit-scrollbar`, `--bar`, `.scrolling` near the top of `style.css` | Everything that scrolls |
 | Colors | | `:root` at the top of `style.css` | Everything |
 | Wide and narrow layouts | `beside` in `ui.js`, `wide` in `app.js` | "screen sizes" at the end of `style.css` | Everything |
 

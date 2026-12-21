@@ -1,6 +1,6 @@
 import { createEditor, richText } from './rich.js';
 import { createPrivateList } from './private.js';
-import { createPopover, createReorder, createSelect, createSuggestions, createTaskWindow, h, onPressOutside, priorityIcon } from './ui.js';
+import { createPopover, createReorder, createSelect, createSuggestions, createTaskWindow, h, onPressOutside, priorityIcon, restoreScroll } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const list = $('list');
@@ -978,8 +978,8 @@ function keepLanes() {
   const across = list.querySelector('.lanes')?.scrollLeft;
   const down = [...list.querySelectorAll('[data-lane]')].map((lane) => [lane.dataset.lane, lane.scrollTop]);
   return () => {
-    if (across) list.querySelector('.lanes')?.scrollTo({ left: across });
-    for (const [id, top] of down) if (top) list.querySelector(`[data-lane="${CSS.escape(id)}"]`)?.scrollTo({ top });
+    if (across) restoreScroll(list.querySelector('.lanes'), { left: across });
+    for (const [id, top] of down) if (top) restoreScroll(list.querySelector(`[data-lane="${CSS.escape(id)}"]`), { top });
   };
 }
 

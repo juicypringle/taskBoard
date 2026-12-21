@@ -44,13 +44,44 @@ export function priorityIcon(priority, name) {
 // Wide enough for the open task to sit beside the list. The same width is in style.css.
 const beside = matchMedia('(min-width: 1680px)');
 
+// Shows the scroll bar of whatever is being scrolled, and lets it fade once that stops.
+const fading = new WeakMap();
+const quiet = new WeakSet();
+addEventListener('scroll', ({ target }) => {
+  const element = target === document ? document.documentElement : target;
+  if (quiet.delete(element)) return;
+  element.classList.add('scrolling');
+  clearTimeout(fading.get(element));
+  fading.set(element, setTimeout(() => element.classList.remove('scrolling'), 900));
+}, { passive: true, capture: true });
+
+// Puts something back where it was after a redraw, without showing its scroll bar.
+export function restoreScroll(element, place) {
+  if (!element) return;
+  quiet.add(element);
+  element.scrollTo(place);
+}
+
+// Beside an open task the list scrolls, and otherwise the page does. Whichever takes over continues from the same
+// place, with the open task where it was even if the cards now fit differently.
+function keepPlace(change) {
+  const main = document.querySelector('main');
+  const task = main.querySelector('.open');
+  const top = task?.getBoundingClientRect().top;
+  const place = scrollY + main.scrollTop; // one of them is always 0
+  const go = (y) => { scrollTo({ top: y }); main.scrollTop = y; };
+  change();
+  go(place);
+  if (task) go(scrollY + main.scrollTop + task.getBoundingClientRect().top - top);
+}
+
 // Where a task opens: beside the list if there is room, or else in a window over it. It closes with its X
 // or with Escape, and the window also by clicking outside it.
 // draw(head, body) fills it, and can be called again while it is open. onClose is given the task's id.
 export function createTaskWindow(dialog, onClose) {
   const [head, body] = ['.task-head', '.task-body'].map((name) => dialog.querySelector(name));
   let openId = null;
-  const close = () => dialog.close();
+  const close = () => { if (dialog.open) keepPlace(() => dialog.close()); };
   const draw = (headContent, bodyContent) => {
     head.replaceChildren(...headContent.filter(Boolean));
     body.replaceChildren(...bodyContent.filter(Boolean));
@@ -60,8 +91,10 @@ export function createTaskWindow(dialog, onClose) {
   const show = () => (beside.matches ? dialog.show() : dialog.showModal());
   beside.addEventListener('change', () => {
     if (!openId) return;
-    dialog.close();
-    show();
+    keepPlace(() => {
+      dialog.close();
+      show();
+    });
   });
   // The browser does this only for windows. An open menu closes first.
   dialog.addEventListener('keydown', (event) => {
@@ -90,7 +123,7 @@ export function createTaskWindow(dialog, onClose) {
       openId = id;
       if (last && last !== id) onClose(last); // beside the list, another task can be open already
       render();
-      if (!dialog.open) show();
+      if (!dialog.open) keepPlace(show);
       body.focus({ preventScroll: true });
       body.scrollTop = 0;
     },

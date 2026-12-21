@@ -264,7 +264,7 @@ export function createSelect(select, { labelInside = false } = {}) {
     },
   }, () => {
     popover.style.minWidth = `${button.offsetWidth}px`;
-    popover.replaceChildren(...[...select.options].map((option) => h('button', {
+    popover.replaceChildren(...[...select.options].filter((option) => !option.hidden).map((option) => h('button', {
       type: 'button',
       role: 'option',
       'aria-selected': String(option.selected),

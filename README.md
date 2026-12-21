@@ -17,6 +17,27 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 
 ## Using the page
 
+### Views
+
+**List**, **Cards** and **Board**, at the top right, show the same tasks in different ways:
+
+| View | Good for |
+|---|---|
+| **List** | Seeing the most tasks at once, one line each |
+| **Cards** | Reading: each card has the whole title and the start of the description |
+| **Board** | Seeing where work stands: a column for each status, side by side |
+
+![The board, with a column for each status](docs/board.png)
+
+- The columns of the board follow **Group By**, so it can also have one for each project, priority, person or ticket. **None** isn't offered there.
+- Each column of the board scrolls on its own. If they don't all fit, scroll sideways.
+- When you choose one status on the left, the board shows its tasks as cards, as there is only one column.
+- The filters, sorting and search work the same in every view, and so do the buttons on each task.
+
+![The same tasks as cards](docs/cards.png)
+
+### Finding and changing tasks
+
 - **Team** and **Individual**, at the top left, switch between the team's tasks and your own [individual tasks](#individual-tasks). Everything else here is about the team's.
 - **Create Task** opens a form. Fields marked `*` are required. Clicking outside the form closes it but keeps what you typed, in your browser, until you add the task or press **Clear**. The Jira ticket, operation plan and resources are under **Links**.
 - **Click a task** to open it, with its description, resources, labels, progress and comments. On a wide screen the list makes room and it opens beside it, so you can click from one task to the next. On others it opens in a window. Close it with the **X** or Escape, or by clicking outside the window. A comment you haven't sent is still there when you open the task again, until you refresh the page.
@@ -24,11 +45,11 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 - **Search** looks through every status at once: titles, descriptions, people, projects, tickets, labels, links and comments.
 - **The statuses on the left** show one status at a time. **All Open** shows every task that isn't completed.
 - **Filters** narrow down what is shown, and the numbers on the left. **Mine**, **Unclaimed** and **High Priority** are one click, and you can also choose a **Project** or who a task is **Claimed By**. They are cleared when you refresh the page.
-- **Group By** starts as **Status**. You can also group by project, priority, claimer or ticket, or choose **None**. A colored dot then shows each task's [status](#statuses).
+- **Group By** starts as **Status**. You can also group by project, priority, claimer or ticket, or choose **None**. A colored dot then shows each task's [status](#statuses), with its name on cards.
 - **Sort By** starts as **Priority**, with the newest first within each priority. You can also sort by last updated or date created: **↓** puts the newest first, and **↑** the oldest.
 - **Drag a status** on the left to change the order they are in, there and in the list. Alt with the up or down arrow does the same.
 
-The order of the statuses, **Group By** and **Sort By** are your own. They are saved under your name, so they are the same on any computer once you have given it.
+The view, the order of the statuses, **Group By** and **Sort By** are your own. They are saved under your name, so they are the same on any computer once you have given it.
 
 When you change a task's status, the page follows it to its new place. Most changes can be undone from the message that appears.
 
@@ -79,26 +100,32 @@ The arrows at the start of a task are its priority:
 | Arrows | Priority |
 |---|---|
 | Three, red | High |
-| Two, pale purple | Medium |
+| Two, white | Medium |
 | One, gray | Low |
 
-Labels are the rounded pills. **A label with a ↗ arrow is a link** and opens in a new tab. The list shows the project, the ticket, and whether a task has been approved or, in To-Do, still needs to be. Open the task to see them all.
+Labels come in three kinds, so you can tell them apart without reading them:
 
-| Label | Color | Meaning |
+- **Gray** is a fact, like the project.
+- **Outlined with a ↗ arrow** is a link, and opens in a new tab.
+- **Colored** says where the task stands.
+
+The list shows the project, the ticket, and whether a task has been approved or, in To-Do, still needs to be. Open the task to see them all.
+
+| Label | Look | Meaning |
 |---|---|---|
 | `Needs Approval` | Yellow | Requires approval and doesn't have it yet |
 | `Approved` | Green | Approved. With an arrow, it links to where the approval was given |
-| Project, like `PIZZAMAN` | Pink | The project the task belongs to |
-| Ticket, like `CIV-142` | Blue | The Jira ticket |
-| `Op plan` | Orange | The operation plan |
-| A page name | Teal | A resource link |
+| Project, like `PIZZAMAN` | Gray | The project the task belongs to |
+| Ticket, like `CIV-142` | Outlined | The Jira ticket |
+| `Op plan` | Outlined | The operation plan |
+| A page name | Outlined | A resource link |
 
-The end of a task shows who has claimed it:
+The end of a task, or the bottom of a card, shows who has claimed it:
 
 | Look | Meaning |
 |---|---|
-| `Claim`, with a dashed purple outline | Nobody has it. Click to claim it |
-| A name in solid purple | You have it |
+| `Claim`, with a dashed outline | Nobody has it. Click to claim it |
+| A name on a white background | You have it |
 | A plain name | Someone else has it |
 
 An open task shows the same under its title, beside a person icon. Under its description is when it was created and by whom, and the same for its last update if there has been one. Tasks from before this was recorded may not say who updated them.
@@ -148,10 +175,11 @@ Approval is given somewhere else, and recorded here. Choose **Requires Approval*
 
 | Look | Meaning |
 |---|---|
-| Solid purple | Steps that have happened. The last one is where the task is now |
-| Blinking purple outline | The next step. Click its name to do it, or its arrow for other changes, like moving the task back or taking ownership |
+| Dark | Steps that have happened |
+| Bright | Where the task is now |
+| Blinking outline | The next step. Click its name to do it, or its arrow for other changes, like moving the task back or taking ownership |
 
-Hover over a finished step to see who did it and when, or over the next one to see what the task is waiting for. The usual path is:
+The bar is in the color of the task's [status](#statuses). Hover over a finished step to see who did it and when, or over the next one to see what the task is waiting for. The usual path is:
 
 **Created → Claimed → Approved** (if needed) **→ In-Progress → Completed**
 

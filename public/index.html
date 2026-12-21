@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Civ Tasks</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23a98bf5'/%3E%3Cpath d='M4.5 8.2l2.4 2.4 4.6-5' fill='none' stroke='%23170d2b' stroke-width='1.8'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23d6ecf9'/%3E%3Cpath d='M4.5 8.2l2.4 2.4 4.6-5' fill='none' stroke='%23101c28' stroke-width='1.8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" type="module"></script>
 </head>
@@ -15,6 +15,11 @@
   <header>
     <h1>Civ Tasks</h1>
     <input id="search" type="search" placeholder="Search all tasks" aria-label="Search all tasks" autocomplete="off">
+    <div id="layout" role="group" aria-label="View">
+      <button type="button" value="list" title="List" aria-pressed="true"><svg viewBox="0 0 16 16"><path d="M2 4h12M2 8h12M2 12h12"/></svg>List</button>
+      <button type="button" value="cards" title="Cards" aria-pressed="false"><svg viewBox="0 0 16 16"><path d="M2.500 2.500h4v4h-4zM9.500 2.500h4v4h-4zM2.500 9.500h4v4h-4zM9.500 9.500h4v4h-4z"/></svg>Cards</button>
+      <button type="button" value="board" title="Board" aria-pressed="false"><svg viewBox="0 0 16 16"><path d="M2 2.500h3v11H2zM6.500 2.500h3v7h-3zM11 2.500h3v9h-3z"/></svg>Board</button>
+    </div>
     <button id="new" class="primary" type="button">Create Task</button>
     <button id="private-new" class="primary" type="button" hidden>Create Task</button>
   </header>
@@ -69,7 +74,7 @@
           <div>
             <label for="sort">Sort By</label>
             <select id="sort">
-                <option value="by-priority">Priority</option>
+              <option value="by-priority">Priority</option>
               <option value="updated" title="Newest first">Last Updated ↓</option>
               <option value="updated-asc" title="Oldest first">Last Updated ↑</option>
               <option value="created" title="Newest first">Date Created ↓</option>

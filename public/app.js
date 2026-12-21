@@ -400,7 +400,7 @@ function timeline(task) {
       ]
       : [menuButton(key, props, h('b', {}, text))])), [next.waiting, next.does]));
   }
-  return h('ol', { className: steps.length > 10 ? 'timeline many' : 'timeline', 'aria-label': 'Progress' }, ...steps);
+  return h('ol', { className: steps.length > 10 ? 'timeline many' : 'timeline', 'data-status': task.status, 'aria-label': 'Progress' }, ...steps);
 }
 
 // The timeline, and the buttons for managing the task.
@@ -441,7 +441,7 @@ const taskHead = (task) => [
   h('h2', { id: 'task-title' }, task.name),
   h('div', { className: 'meta' },
     h('span', {}, ...priorityLabel(task)),
-    h('span', { className: 'status', 'data-status': task.status }, STATUSES.find(({ id }) => id === task.status).label),
+    h('span', { className: 'status', 'data-status': task.status }, statusLabel(task)),
     h('span', { className: `person ${isMe(task.claimedBy) ? 'me' : ''}` }, owner(task))),
 ];
 
@@ -729,31 +729,46 @@ const owner = (task) => (task.status === 'todo' && !task.claimedBy
     title: task.claimedBy ? `Claimed by ${task.claimedBy}` : 'Nobody claimed this',
   }, task.claimedBy || 'Unclaimed'));
 
-// A task in the list, on one line. Clicking anything but its links and buttons opens it.
-// In a list of several statuses, a dot shows which one each task has.
-function taskItem(task, mixed) {
-  const { label: status } = STATUSES.find(({ id }) => id === task.status);
-  const comments = (task.comments ?? []).some((comment) => !comment.deletedAt);
-  const cell = (name, content) => h('div', { className: name }, content);
-  const open = (event) => { if (!event.target.closest('a, button:not(.title), .check')) openTask(task.id); };
+const cell = (name, ...content) => h('div', { className: name }, ...content);
+const statusLabel = (task) => STATUSES.find(({ id }) => id === task.status).label;
+const hasComments = (task) => (task.comments ?? []).some((comment) => !comment.deletedAt);
+const projectLabel = (task) => h('span', { className: 'pill project', title: task.project }, task.project);
+const ticketLabel = (task) => (task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null);
+// In Needs Approval, the status already says so.
+const approvalLabel = (task) => (task.needsApproval && task.approval ? label('approved', 'Approved')
+  : task.status === 'todo' && needsApprovalNow(task) ? label('waiting', 'Needs Approval') : null);
 
-  return h('li', {
-    className: ['task', task.status === 'completed' && 'done', arrived === task.id && 'arrived', taskWindow.id() === task.id && 'open'].filter(Boolean).join(' '),
-    'data-task': task.id,
-    onclick: open,
-  },
+// A task in any of the views. Clicking anything but its links and buttons opens it.
+const taskElement = (kind, task, ...content) => h('li', {
+  className: [kind, task.status === 'completed' && 'done', arrived === task.id && 'arrived', taskWindow.id() === task.id && 'open'].filter(Boolean).join(' '),
+  'data-task': task.id,
+  onclick: (event) => { if (!event.target.closest('a, button:not(.title), .check')) openTask(task.id); },
+}, ...content);
+const titleButton = (task, ...content) =>
+  h('button', { type: 'button', className: 'title', 'aria-haspopup': 'dialog', 'data-focus': `title-${task.id}` }, ...content);
+
+// A task in the list, on one line. In a list of several statuses, a dot shows which one each task has.
+const taskItem = (task, mixed) => taskElement('task', task,
   cell('mark', priorityMark(task)),
   cell('tick', checkbox(task)),
-  h('button', { type: 'button', className: 'title', 'aria-haspopup': 'dialog', 'data-focus': `title-${task.id}` },
-    mixed ? h('span', { className: 'dot', 'data-status': task.status, role: 'img', 'aria-label': status, title: status }) : null,
+  titleButton(task,
+    mixed ? h('span', { className: 'dot', 'data-status': task.status, role: 'img', 'aria-label': statusLabel(task), title: statusLabel(task) }) : null,
     h('b', { title: task.name }, task.name),
-    task.needsApproval && task.approval ? label('approved', 'Approved')
-      : task.status === 'todo' && needsApprovalNow(task) ? label('waiting', 'Needs Approval') : null),
-  cell('in-project', h('span', { className: 'pill project', title: task.project }, task.project)),
-  cell('in-ticket', task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null),
-  cell('talk', comments ? commentToggle(task) : null),
+    approvalLabel(task)),
+  cell('in-project', projectLabel(task)),
+  cell('in-ticket', ticketLabel(task)),
+  cell('talk', hasComments(task) ? commentToggle(task) : null),
   cell('who', owner(task)));
-}
+
+// A task as a card, which has room for its whole title and the start of its description.
+const taskCard = (task, mixed) => taskElement('card', task,
+  cell('card-top',
+    h('span', {}, priorityMark(task), PRIORITIES[priorityOf(task)]),
+    mixed ? h('span', { className: 'status', 'data-status': task.status }, statusLabel(task)) : null),
+  cell('card-title', checkbox(task), titleButton(task, h('b', {}, task.name))),
+  task.description ? h('p', { className: 'excerpt' }, task.description) : null,
+  cell('pills', approvalLabel(task), projectLabel(task), ticketLabel(task)),
+  cell('card-end', owner(task), hasComments(task) ? commentToggle(task) : null));
 
 /* ---------- filters ---------- */
 
@@ -829,14 +844,18 @@ const GROUPS = {
   ticket: { of: (task) => (task.jira ? jiraId(task.jira) : ''), rest: 'No ticket' },
 };
 
-// The column for checkboxes is left out of lists that have none.
-const taskList = (items, mixed) =>
-  h('ul', { className: `tasks ${items.some(checkable) ? 'ticks' : ''}` },
-    ...items.sort(SORTS[$('sort').value]).map((task) => taskItem(task, mixed)));
+// The tasks as rows, or as cards. The column for checkboxes is left out of rows that have none.
+function taskList(items, mixed) {
+  const sorted = items.sort(SORTS[$('sort').value]);
+  return preferences.layout === 'list'
+    ? h('ul', { className: `tasks ${items.some(checkable) ? 'ticks' : ''}` }, ...sorted.map((task) => taskItem(task, mixed)))
+    : h('ul', { className: 'cards' }, ...sorted.map((task) => taskCard(task, mixed)));
+}
 
-function groupedTasks(items, mixed = false) {
+// The groups in order, each with its heading. Null if not grouped, or by status, which render() takes care of.
+function groupItems(items) {
   const group = GROUPS[$('group').value];
-  if (!group) return [taskList(items, mixed)]; // not grouped, or by status, which render() takes care of
+  if (!group) return null;
   const groups = new Map();
   for (const task of items) {
     const name = group.of(task);
@@ -844,25 +863,44 @@ function groupedTasks(items, mixed = false) {
   }
   const compare = (a, b) => (!a - !b)
     || (group.order ? group.order.indexOf(a) - group.order.indexOf(b) : a.localeCompare(b, undefined, { numeric: true }));
-  return [...groups.keys()].sort(compare).flatMap((name) => [
-    h('h3', {}, name || group.rest, h('span', {}, String(groups.get(name).length))),
-    taskList(groups.get(name), mixed),
-  ]);
+  return [...groups.keys()].sort(compare).map((name) => ({
+    id: name,
+    title: h('h3', {}, name || group.rest, h('span', {}, String(groups.get(name).length))),
+    items: groups.get(name),
+  }));
 }
+
+const groupedTasks = (items, mixed = false) =>
+  groupItems(items)?.flatMap((group) => [group.title, taskList(group.items, mixed)]) ?? [taskList(items, mixed)];
 
 const statusTitle = ({ id, label, items }) => h('h2', { className: 'status', 'data-status': id }, label, h('span', {}, String(items.length)));
 const statusSection = (section) => h('section', {}, statusTitle(section), ...groupedTasks(section.items));
 
-// All open tasks by status.
+// The board: a column for each status or group, side by side. Each scrolls on its own.
+const lanes = (columns, mixed) => h('div', { className: 'lanes' }, ...columns.map(({ id, title, items, empty: [nothing] = [] }) =>
+  h('section', { className: 'lane' }, title,
+    h('div', { className: 'lane-tasks', 'data-lane': id }, items.length ? taskList(items, mixed) : h('p', { className: 'empty' }, nothing)))));
+
+// Redrawing would send each column back to its top.
+function keepLanes() {
+  const across = list.querySelector('.lanes')?.scrollLeft;
+  const down = [...list.querySelectorAll('[data-lane]')].map((lane) => [lane.dataset.lane, lane.scrollTop]);
+  return () => {
+    if (across) list.querySelector('.lanes')?.scrollTo({ left: across });
+    for (const [id, top] of down) if (top) list.querySelector(`[data-lane="${CSS.escape(id)}"]`)?.scrollTo({ top });
+  };
+}
+
+// All open tasks by status, one after the other.
 const wide = matchMedia('(min-width: 2500px)'); // room for two columns. The same width is in style.css
 wide.addEventListener('change', render);
 
-function board(sections) {
+function stacked(sections) {
   // Sections without tasks are only worth showing when nothing has been filtered out.
   const shown = sections.filter(({ items }) => items.length || !filtering());
   const drawn = shown.map((section) => (section.items.length ? statusSection(section)
     : h('section', {}, statusTitle(section), empty(...section.empty))));
-  if (!wide.matches || drawn.length < 2) return drawn;
+  if (!wide.matches || drawn.length < 2 || preferences.layout !== 'list') return drawn;
   // Down the first column and then the second, split where they come out closest in length.
   const lengths = shown.map(({ items }) => items.length + 2); // 2 for the heading
   const sum = (from, to) => lengths.slice(from, to).reduce((total, length) => total + length, 0);
@@ -891,7 +929,7 @@ function showList() {
   const hidden = isPrivate();
   $('public-view').hidden = hidden;
   $('private-view').hidden = !hidden;
-  for (const id of ['search', 'new', 'statuses']) $(id).hidden = hidden;
+  for (const id of ['search', 'layout', 'new', 'statuses']) $(id).hidden = hidden;
   for (const id of ['private-new', 'private-note']) $(id).hidden = !hidden;
   $(hidden ? 'show-private' : 'show-public').setAttribute('aria-current', 'page');
   $(hidden ? 'show-public' : 'show-private').removeAttribute('aria-current');
@@ -939,15 +977,23 @@ function render() {
 
   const byStatus = $('group').value === 'status';
   const items = current ? sections.find(({ id }) => id === current.id).items : open;
+  const inLanes = preferences.layout === 'board' && (searching ? found.length : items.length || !filtering());
   let content;
-  if (searching && found.length) content = sections.filter((section) => section.items.length).map(statusSection);
+  if (inLanes && byStatus && (searching || !current)) {
+    // Every status keeps its column, even without tasks, so they stay in place while filtering.
+    const shown = sections.filter((section) => (searching ? section.items.length : section.id !== 'completed'));
+    content = [lanes(shown.map((section) => ({ ...section, title: statusTitle(section) })))];
+  } else if (inLanes && !byStatus && (searching || items.length)) content = [lanes(groupItems(searching ? found : items), searching || !current)];
+  else if (searching && found.length) content = sections.filter((section) => section.items.length).map(statusSection);
   else if (searching) content = [empty('No matching tasks', filtering() ? 'Try clearing the filters.' : 'Try a name, project, person or ticket ID.')];
   else if (!items.length && filtering()) content = [empty('No matching tasks', 'Try clearing the filters.')];
-  else if (!current && byStatus) content = board(sections.filter(({ id }) => id !== 'completed'));
+  else if (!current && byStatus) content = stacked(sections.filter(({ id }) => id !== 'completed'));
   else if (items.length) content = groupedTasks(items, !current);
   else content = [empty(...(current ?? STATUSES.find(({ id }) => id === 'todo')).empty)];
 
+  const restoreLanes = keepLanes();
   list.replaceChildren(...content);
+  restoreLanes();
   fitNames();
   if (taskWindow.id()) {
     const task = tasks.find(({ id }) => id === taskWindow.id());
@@ -1319,28 +1365,34 @@ createSuggestions($('f-project'), () => [...new Set((tasks ?? []).map(({ project
 
 /* ---------- preferences ---------- */
 
-// The order of the statuses, and how tasks are grouped and sorted. They are saved on the server under the
+// The order of the statuses, how tasks are grouped and sorted, and the view they are in. They are saved on the server under the
 // person's name, so they follow them to other computers. This browser keeps a copy, to show straight away
 // and for people who haven't given a name.
 const preferencesKey = testUser ? `preferences-${testUser.toLowerCase()}` : 'preferences';
-const DEFAULTS = { statuses: STATUSES.map(({ id }) => id), group: 'status', sort: 'by-priority' };
+const layouts = [...$('layout').children]; // List, Cards and Board
+const DEFAULTS = { statuses: STATUSES.map(({ id }) => id), group: 'status', sort: 'by-priority', layout: 'list' };
 let preferences = DEFAULTS;
 let preferenceChanges = 0;
 
 // Anything missing or no longer offered gets its default.
-function applyPreferences({ statuses, group, sort } = {}) {
+function applyPreferences({ statuses, group, sort, layout } = {}) {
   const offered = (id, value) => ([...$(id).options].some((option) => option.value === value) ? value : DEFAULTS[id]);
   const known = (Array.isArray(statuses) ? statuses : []).filter((id, i, all) => DEFAULTS.statuses.includes(id) && all.indexOf(id) === i);
   preferences = {
     statuses: [...known, ...DEFAULTS.statuses.filter((id) => !known.includes(id))],
     group: offered('group', group),
     sort: offered('sort', sort),
+    layout: layouts.some(({ value }) => value === layout) ? layout : DEFAULTS.layout,
   };
   STATUSES.sort((a, b) => preferences.statuses.indexOf(a.id) - preferences.statuses.indexOf(b.id));
   // Moving a link takes the focus off it, so only if they are out of order.
   const tabs = STATUSES.map(({ id }) => $(`tab-${id}`));
   if ([...$('statuses').querySelectorAll('a[data-status]')].some((tab, i) => tab !== tabs[i])) $('statuses').append(...tabs);
-  $('group').value = preferences.group;
+  for (const button of layouts) button.setAttribute('aria-pressed', String(button.value === preferences.layout));
+  // A board needs columns, so there it can't be ungrouped. The choice is kept for the other views.
+  const board = preferences.layout === 'board';
+  $('group').querySelector('[value="ungrouped"]').hidden = board;
+  $('group').value = board && preferences.group === 'ungrouped' ? 'status' : preferences.group;
   $('sort').value = preferences.sort;
   render();
 }
@@ -1376,6 +1428,7 @@ function restorePreferences() {
 }
 
 for (const id of ['group', 'sort']) $(id).addEventListener('change', () => savePreferences({ [id]: $(id).value }));
+for (const button of layouts) button.addEventListener('click', () => savePreferences({ layout: button.value }));
 createReorder($('statuses'), 'a[data-status]', (tabs) => savePreferences({ statuses: tabs.map((tab) => tab.dataset.status) }));
 for (const tab of $('statuses').querySelectorAll('a[data-status]')) tab.title = 'Drag to reorder, or press Alt and an arrow key';
 

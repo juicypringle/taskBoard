@@ -14,7 +14,7 @@ Where each part of the page lives in the code. Find what you see on the page, th
 ```text
 .top                            stays at the top of the page
 ├─ #test-user                   only at /as/<name>
-└─ header                       name, #search, Create Task
+└─ header                       name, #search, #layout, Create Task
 
 .shell
 ├─ .rail                        left side
@@ -26,8 +26,12 @@ Where each part of the page lives in the code. Find what you see on the page, th
 │  │  ├─ .view                  filters, Group By, Sort By
 │  │  ├─ #notice                can't reach the server
 │  │  └─ #list                  drawn by render()
-│  │     └─ ul.tasks
-│  │        └─ li.task          taskItem(), one cell for each column
+│  │     ├─ ul.tasks           List
+│  │     │  └─ li.task          taskItem(), one cell for each column
+│  │     ├─ ul.cards            Cards
+│  │     │  └─ li.card          taskCard()
+│  │     └─ .lanes              Board
+│  │        └─ .lane            a heading, and .lane-tasks with ul.cards
 │  └─ #private-view             Individual
 │     └─ #private-list          drawn by render() in private.js
 └─ .panel                       right side from 1680px, while a task is open. Otherwise takes no space
@@ -62,33 +66,37 @@ Template:  #editor
 | Group By | `#group` | `GROUPS`, `groupedTasks()`, `savePreferences()` | `.view` |
 | Dragging the statuses | `#statuses` | `createReorder()` in `ui.js`, `applyPreferences()` | `.dragging`, and the dots in `#statuses a::after` |
 | Sort By | `#sort` | `SORTS`, `taskList()`, `savePreferences()` | `.view` |
-| Create Task button | `#new` | `openForm()` | `.top button`, `.primary` |
+| List, Cards and Board | `#layout` | `layouts`, `applyPreferences()`, `savePreferences()` | `#layout` |
+| Create Task button | `#new` | `openForm()` | `.top .primary` |
 | Connection error | `#notice` | `notice()`, called by `load()` | `#notice` |
 
 ## Team list
 
 | On the page | Code | Styles |
 |---|---|---|
-| All open tasks, in one or two columns | `board()`, `wide` | `.columns` |
+| All open tasks, in one or two columns | `stacked()`, `wide` | `.columns` |
+| Rows or cards | `taskList()` | `.tasks`, `.cards` |
+| The board and its columns | `lanes()`, `keepLanes()` | `.lanes`, `.lane`, `.lane-tasks`, `main:has(.lanes)` |
 | A status and its heading | `statusSection()`, `statusTitle()` | `h2.status`, `section` |
 | Status colors | `data-status` on the element | `[data-status]` sets `--status` |
-| Group headings, like a project name | `groupedTasks()` | `h3` |
+| Group headings, like a project name | `groupItems()`, `groupedTasks()` | `h3` |
 | "Nothing to do" boxes | `empty()`, with the text in `STATUSES` | `.empty` |
 | Highlight on a task that just moved | `follow()`, `arrived` | `.arrived` |
 
 ## Team task
 
-Everything here is built in code. `taskItem()` draws a task in the list. `taskHead()` and `taskBody()` draw the open one, in `#task-dialog`. Both use the same checkbox, labels and buttons.
+Everything here is built in code. `taskItem()` draws a task in the list and `taskCard()` one on a card, both with `taskElement()`. `taskHead()` and `taskBody()` draw the open one, in `#task-dialog`. Both use the same checkbox, labels and buttons.
 
 | On the page | Code | Styles | Server |
 |---|---|---|---|
 | Task in the list, and its columns | `taskItem()` | `.task`, and `.mark`, `.tick`, `.title`, `.in-project`, `.in-ticket`, `.talk`, `.who` for each column | |
+| Task on a card | `taskCard()` | `.card`, `.card-top`, `.card-title`, `.excerpt`, `.card-end` | |
 | Priority arrows | `priorityMark()`, `priorityLabel()`, and `priorityIcon()` in `ui.js` | `.priority` | |
 | Status dot, when a list has several statuses | `mixed` in `taskItem()` | `.dot` | |
 | Open task, beside the list or in a window | `openTask()`, `taskWindow`, `taskHead()`, `taskBody()`, and `createTaskWindow()` in `ui.js` | `.panel`, `.task-dialog`, `.task-head`, `.task-body` | |
 | Closing it: X, clicking outside, Escape | `createTaskWindow()` and `onPressOutside()` in `ui.js` | `.close` | |
 | Checkbox | `checkbox()`, `checkable()`, then `act()` | `.check`, `.checkable`, `.done` | `complete`, `reopen` in `ACTIONS` |
-| Title in the list | `title` in `taskItem()` | `.title` | |
+| Title in the list | `titleButton()` | `.title` | |
 | Priority, status and claimer under the title of an open task | `taskHead()` | `.meta`, `.person` | |
 | Speech bubble with a count, in the list | `commentToggle()`, `showComments()` | `.icon`, `.comment-toggle` | |
 | Status menu, opened from the [progress bar](#progress-bar) | `otherActions()`, `fillMenu()`, `actionLabel()`; its popover is `#menu` | `.menu`, `.apart` for the line in it | `ACTIONS`, `act()` |
@@ -103,13 +111,13 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 
 ### Labels
 
-`label()` makes a plain label and `pill()` makes one that is a link. The arrow on links comes from `a.pill::after`. All share `.pill`. `taskLabels()` lists the ones in the open task. `taskItem()` shows a few of them in the list.
+`label()` makes a plain label and `pill()` makes one that is a link. The arrow on links comes from `a.pill::after`. All share `.pill`. `taskLabels()` lists the ones in the open task. `taskItem()` and `taskCard()` show a few of them.
 
 | Label | Code | Styles |
 |---|---|---|
-| Needs Approval, Approved | `approvalPill()` when open, `taskItem()` in the list | `.waiting`, `.approved` |
-| Project | `taskLabels()`, `taskItem()` | `.project` |
-| Ticket | `taskLabels()`, `taskItem()`, `jiraId()` | `.jira` |
+| Needs Approval, Approved | `approvalPill()` when open, `approvalLabel()` in the list and on cards | `.waiting`, `.approved` |
+| Project | `taskLabels()`, `projectLabel()` | `.project` |
+| Ticket | `taskLabels()`, `ticketLabel()`, `jiraId()` | `.jira` |
 | Op Plan | `taskLabels()` | `.plan` |
 | Resource links | `taskDetails()`, `resourceTitle()` | `.resources` |
 
@@ -119,6 +127,7 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 |---|---|---|
 | The bar. Its steps are the same size, unless the next one's name needs more | `timeline()` | `.timeline`, `.many` when there are over 10 steps |
 | Which steps are shown, and their names | `currentSteps()`, `STEPS` | `.timeline li` |
+| Where the task is now | `timeline()` | `.timeline [aria-current]` |
 | Blinking next step, and clicking it | `nextStep()`, then `act()`, or `fillMenu()` while in progress | `.ahead`, `.does`, `@keyframes blink` |
 | Its arrow, with the other changes. On a completed task, the Completed step | `otherActions()`, `fillMenu()`; its popover is `#menu` | `.others` |
 | Tooltip with who and when, or what is next | `showTip()`, `tips`; its element is `#tip` | `#tip` |
@@ -141,7 +150,7 @@ All of the code is in `public/private.js`, inside `createPrivateList()` unless m
 
 | On the page | Markup | Code | Styles |
 |---|---|---|---|
-| Note and Create Task button | `#private-note`, `#private-new` | `openForm()`, and `showList()` in `app.js` | `#private-note`, `.top button` |
+| Note and Create Task button | `#private-note`, `#private-new` | `openForm()`, and `showList()` in `app.js` | `#private-note`, `.top .primary` |
 | The list, its order and the folded Completed section | `#private-list` | `render()`, `rows()`, `heading()` | `.fold`, `#private-view` |
 | Task in the list | in code | `row()` | `.task`, shared with Team |
 | Open task | `#private-task-dialog` | `taskWindow`, `taskHead()`, `taskBody()` | `.task-dialog`, shared with Team |
@@ -189,12 +198,13 @@ All of the code is in `public/private.js`, inside `createPrivateList()` unless m
 |---|---|
 | A field on team tasks | `#form` in `index.html`. `FIELDS`, `openForm()`, the `submit` handler, `matches()`, and `taskLabels()` or `taskDetails()` in `app.js`. `clean` in `server.js`. `seed.js`, `examples/tasks/` and the format table in `CLAUDE.md`. Drafts are saved in the order of `FIELDS`, so changing it can misplace a draft someone already has |
 | A field on individual tasks | `#private-form` in `index.html`. `upgrade()`, `openForm()`, `formState()`, the `submit` handler, and `row()` or `taskBody()` in `private.js` |
-| A team status | `#statuses` in `index.html`. `STATUSES`, which sets the order until someone changes it, `otherActions()`, `currentSteps()`, `nextStep()` and `board()` in `app.js`. `STATUSES` and `ACTIONS` in `server.js`. Its color and `[data-status]` in `style.css` |
+| A team status | `#statuses` in `index.html`. `STATUSES`, which sets the order until someone changes it, `otherActions()`, `currentSteps()`, `nextStep()` and `render()` in `app.js`. `STATUSES` and `ACTIONS` in `server.js`. Its color and `[data-status]` in `style.css` |
 | An individual status | `#private-status` in `index.html`. `STATUSES` and `MOVES` in `private.js`. Its color and `[data-status]` in `style.css` |
 | A preference | `DEFAULTS`, `applyPreferences()` and `savePreferences()` in `app.js`. `cleanPreferences()` in `server.js` |
 | A way to group or sort | `#group` or `#sort` in `index.html`. `GROUPS` or `SORTS` in both `app.js` and `server.js` |
 | An action on team tasks | `ACTIONS`, `FORWARD`, and `nextStep()` or `otherActions()` in `app.js`. `ACTIONS` and `act()` in `server.js`. `STEPS` and `currentSteps()` in `app.js` if it shows in the progress bar |
 | Who can do something | `requireEditor()`, `requireManager()`, `changeComment()`, or `own` in `ACTIONS`, in `server.js`. `canEdit()`, `canManage()` and `canUnclaim()` in `app.js` only hide buttons |
 | Priorities | `PRIORITIES` in both `app.js` and `private.js`, `#f-priority` and `#private-priority` in `index.html`, `clean.priority` in `server.js`, `priorityIcon()` in `ui.js`, and `.priority` in `style.css` |
-| How a task looks | `.task`, `.title`, `.change` and `.task-dialog` are shared by both lists, so check Team and Individual, in the list and opened |
+| A view | `#layout` in `index.html`. `taskList()`, `render()` and `applyPreferences()` in `app.js`. `LAYOUTS` in `server.js` |
+| How a task looks | `.task`, `.title`, `.change` and `.task-dialog` are shared by both lists, and `.title` by cards too, so check Team in every view and Individual, in the list and opened |
 | `--chosen` and `--chosen-bg` | Used for whatever is selected: the switch, the status, filters, dropdown choices, the open task, toolbar buttons and your own reactions |

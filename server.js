@@ -359,13 +359,16 @@ const clean = {
 // What people can set for themselves. The page has the same choices.
 const GROUPS = ['status', 'ungrouped', 'project', 'priority', 'claimed', 'ticket'];
 const SORTS = ['by-priority', 'updated', 'updated-asc', 'created', 'created-asc'];
+const LAYOUTS = ['list', 'cards', 'board'];
 
-function cleanPreferences({ statuses, group, sort }) {
+// A page opened before there were layouts doesn't send one.
+function cleanPreferences({ statuses, group, sort, layout = 'list' }) {
   const complete = Array.isArray(statuses) && statuses.length === ANY.length && ANY.every((status) => statuses.includes(status));
   if (!complete) throw bad('The order needs each status once.');
   if (!GROUPS.includes(group)) throw bad('Unknown way to group.');
   if (!SORTS.includes(sort)) throw bad('Unknown way to sort.');
-  return { statuses, group, sort };
+  if (!LAYOUTS.includes(layout)) throw bad('Unknown view.');
+  return { statuses, group, sort, layout };
 }
 
 async function readBody(req) {

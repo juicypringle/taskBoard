@@ -1,44 +1,32 @@
 :root {
   color-scheme: dark;
-  --bg: #121016;
-  --panel: #1a1720;
-  --hover: #221e2a;
-  --line: #2c2835;
-  --tree: #575062;
-  --field: #6f687d;
-  --ink: #ece9f1;
-  --soft: #a59fb1;
-  --accent: #a98bf5;
-  --on-accent: #170d2b;
-  --chosen: #cdbbff; /* what is selected, and your own */
-  --chosen-bg: #2a2140;
-  --steps: #5f47a8;
-  --danger: #ff8d7e;
 
-  /* Labels: one color for each kind, not for each value */
-  --project: #f2a9d3;
-  --project-bg: #451f38;
-  --jira: #9dc4ff;
-  --jira-bg: #1b2f4d;
-  --plan: #ffb98a;
-  --plan-bg: #45291a;
-  --waiting: #f3cb7c;
-  --waiting-bg: #43320f;
-  --approved: #93dda0;
-  --approved-bg: #1c3d23;
-  --resources: #84dccf;
-  --resources-bg: #143a36;
-  --comments: #8fd6dd;
+  /* The page itself is slate and ice. Bright color is kept for where a task stands. */
+  --bg: #111921;
+  --panel: #19222b;
+  --hover: #222c38;
+  --line: #303a47;
+  --tree: #495766;
+  --field: #6c7c8e;
 
-  --high: #ff8d7e;
-  --medium: #c9bfe0;
-  --low: #8d859d;
+  /* Text: titles, then what people wrote, then details */
+  --ink: #f0f4f9;
+  --body: #d2d8df;
+  --soft: #a6b1bd;
+  --link: #a5d5f3;
 
-  --todo: #c3bdd0;
-  --needs-approval: #f0bd63;
-  --in-progress: #7fb0ff;
-  --on-hold: #f39a62;
-  --completed: #86d19a;
+  --accent: #d6ecf9; /* the main button, and what is yours */
+  --on-accent: #101c28;
+  --chosen: #dff2fd; /* what is selected */
+  --chosen-bg: #253d53;
+
+  /* Where a task stands. All about as bright as each other, so none shouts over the rest */
+  --todo: #b4bfca;
+  --needs-approval: #eec55e;
+  --in-progress: #6abef6;
+  --on-hold: #f09866;
+  --completed: #76d69a;
+  --danger: #fb817f; /* also high priority */
 
   --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
   --top: 60px; /* height of what stays at the top of the page */
@@ -100,12 +88,18 @@ textarea { display: block; resize: vertical; }
 /* The bar at the top, the sidebar and the open task stay in place while the list scrolls with the page */
 .top { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--line); background: var(--bg); }
 .top header, .shell { max-width: 2720px; margin: 0 auto; }
-.top header { display: grid; grid-template-columns: 212px minmax(0, 560px) 1fr; align-items: center; gap: 20px; height: 59px; padding: 0 20px; }
+.top header { display: grid; grid-template-columns: 212px minmax(0, 560px) 1fr auto; align-items: center; gap: 20px; height: 59px; padding: 0 20px; }
 .top #search { min-height: 38px; padding-block: 6px; border-color: var(--line); }
-.top button { grid-column: 3; justify-self: end; }
+.top .primary { grid-column: 4; }
+/* List, cards or board */
+#layout { grid-column: 3; justify-self: end; display: flex; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+#layout button { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; border: 0; border-radius: 6px; background: none; color: var(--soft); font-size: 14px; }
+#layout button:hover { color: var(--ink); }
+#layout button[aria-pressed="true"] { background: var(--chosen-bg); color: var(--chosen); }
+#layout svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 h1 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 17px; font-weight: 650; }
-h1::before { content: ""; width: 18px; height: 18px; border-radius: 5px; background: var(--accent); }
-#test-user { height: 36px; margin: 0; padding: 0 16px; background: var(--steps); color: #fff; font-size: 14px; line-height: 36px; text-align: center; white-space: nowrap; }
+h1::before { content: ""; width: 20px; height: 20px; border-radius: 5px; background: var(--accent); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M0 0h16v16H0zM4.100 7.200L3 8.300l3.900 3.900 6.100-6.600-1.150-1.050L6.850 9.950z'/%3E%3C/svg%3E") center / contain no-repeat; }
+#test-user { height: 36px; margin: 0; padding: 0 16px; background: var(--chosen-bg); color: var(--ink); font-size: 14px; line-height: 36px; text-align: center; white-space: nowrap; }
 #test-user a { margin-left: 8px; color: inherit; }
 
 .shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); }
@@ -148,7 +142,7 @@ nav a:hover { color: var(--ink); }
 #clear-filters { padding-inline: 6px; }
 
 h2 { margin: 0 2px 8px; font-size: 15px; font-weight: 620; line-height: 1.4; }
-h2 span, h3 span { margin-left: 9px; color: var(--soft); font-weight: 400; font-variant-numeric: tabular-nums; }
+h2 span, h3 span { margin-left: 9px; font-size: 14px; color: var(--soft); font-weight: 400; font-variant-numeric: tabular-nums; }
 h2.status { display: flex; align-items: center; gap: 9px; }
 h2.status span { margin: 0; color: var(--status); }
 h3 { margin: 22px 2px 8px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
@@ -180,31 +174,33 @@ ul { margin: 0; padding: 0; list-style: none; }
 .ticks .task { --tick: 20px; }
 .ticks .task .title { margin-left: 0; }
 /* The task lights up only where a click would open it, not over its links and buttons */
-.task:hover:not(.open, :has(a:hover, button:not(.title):hover, .check:hover)) { background: var(--hover); }
+:is(.task, .card):hover:not(.open, :has(a:hover, button:not(.title):hover, .check:hover)) { background: var(--hover); }
 .task.open { background: var(--chosen-bg); box-shadow: inset 3px 0 var(--accent); }
 .arrived { animation: arrive 1.5s ease-out; }
 @keyframes arrive { from, 40% { background: color-mix(in srgb, var(--accent) 35%, var(--panel)); } }
 
 .priority { display: block; flex: none; width: 14px; height: 18px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.priority.high { stroke: var(--high); }
-.priority.medium { stroke: var(--medium); }
-.priority.low { stroke: var(--low); }
+.priority.high { stroke: var(--danger); }
+.priority.medium { stroke: var(--body); }
+.priority.low { stroke: var(--field); }
 
 .check { display: grid; place-items: center; align-self: stretch; min-height: 32px; cursor: pointer; }
-.check input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.check input { width: 17px; height: 17px; margin: 0; border: 1.5px solid var(--field); border-radius: 4px; appearance: none; cursor: pointer; }
+.check:hover input { border-color: var(--ink); }
+.check input:checked { border-color: var(--completed); background: var(--completed) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.200l2.700 2.700L11 4.400' fill='none' stroke='%23101c28' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
 .tick { align-self: stretch; display: grid; }
 .tick .check { margin-inline: -6px; } /* easier to hit */
 
 .title { display: flex; align-items: center; gap: 10px; align-self: stretch; min-height: 0; padding: 4px 0; border: 0; border-radius: 4px; background: none; text-align: left; }
 .title:hover { background: none; }
 .title:focus-visible { outline-offset: -2px; }
-.title b { font-weight: 530; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title .pill, .title .repeats { flex: none; }
 .done .title b { color: var(--soft); text-decoration: line-through; }
 .in-project, .in-ticket, .state { display: flex; justify-content: center; }
 .talk { display: flex; }
-.talk .icon { min-width: 0; padding: 0 5px; border-color: transparent; background: none; color: var(--comments); font-weight: 550; }
-.talk .icon:hover { border-color: var(--line); background: var(--panel); }
+.talk .icon { min-width: 0; padding: 0 5px; border-color: transparent; background: none; color: var(--soft); font-weight: 550; }
+.talk .icon:hover { border-color: var(--line); background: var(--panel); color: var(--ink); }
 /* Individual tasks have a menu. It shows on one task: the one being pointed at, or else the one reached with the keyboard */
 .change { margin-left: -6px; }
 .change .icon { min-width: 32px; padding: 0; border-color: transparent; background: none; color: var(--soft); opacity: 0; }
@@ -217,47 +213,47 @@ ul { margin: 0; padding: 0; list-style: none; }
 .who { display: flex; }
 
 .owner { max-width: 100%; color: var(--soft); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mine, .claim { padding: 0 10px; border-radius: 99px; font-size: 13px; font-weight: 600; line-height: 24px; }
+.mine, .claim { padding: 0 9px; border-radius: 5px; font-size: 13px; font-weight: 600; line-height: 24px; }
 .mine { background: var(--accent); color: var(--on-accent); }
-.claim { position: relative; min-height: 0; border: 1px dashed var(--accent); background: none; color: var(--chosen); line-height: 22px; overflow: visible; }
-.claim:hover { background: var(--chosen-bg); }
+.claim { position: relative; min-height: 0; border: 1px dashed var(--field); background: none; color: var(--chosen); line-height: 22px; overflow: visible; }
+.claim:hover { border-color: var(--chosen); background: var(--chosen-bg); }
 .claim::after { content: ""; position: absolute; inset: -6px; } /* easier to hit */
 
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pill {
   max-width: 100%;
-  padding: 1px 10px;
-  border-radius: 99px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
   font-size: 13px;
   font-weight: 550;
-  line-height: 1.7;
+  line-height: 22px;
   overflow: hidden;
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .pill:hover { text-decoration: underline; }
+/* Three looks for three kinds. Filled in gray is a fact, an outline is a link, and a color is where the task stands. */
+.project { background: color-mix(in srgb, var(--ink) 11%, transparent); color: var(--body); }
+.jira, .plan, .resources { border-color: var(--tree); color: var(--link); }
+.waiting { --status: var(--needs-approval); }
+.approved { --status: var(--completed); }
+.waiting, .approved, .status-pill { background: color-mix(in srgb, var(--status) 17%, transparent); color: var(--status); }
 /* Links get an arrow. It sits in the padding, so a long name shortens without hiding it. */
-a.pill { position: relative; padding-right: 25px; }
+a.pill { position: relative; padding-right: 23px; }
 a.pill::after {
   content: "";
   position: absolute;
   top: calc(50% - 4.5px);
-  right: 10px;
+  right: 8px;
   width: 9px;
   height: 9px;
   background: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 7.5l6-6M3 1.500h4.500V6'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.jira { background: var(--jira-bg); color: var(--jira); }
-.plan { background: var(--plan-bg); color: var(--plan); }
-button.pill { min-height: 0; border: 0; }
-.project { background: var(--project-bg); color: var(--project); }
-.waiting { background: var(--waiting-bg); color: var(--waiting); }
-.approved { background: var(--approved-bg); color: var(--approved); }
-.status-pill { background: color-mix(in srgb, var(--status) 20%, var(--panel)); color: var(--status); }
+button.pill { min-height: 0; }
 span.pill:hover { text-decoration: none; }
-.resources { background: var(--resources-bg); color: var(--resources); }
 .resource { position: relative; display: inline-flex; max-width: 100%; }
 .resource .remove {
   position: absolute;
@@ -286,6 +282,36 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 .add:hover { color: var(--ink); }
 .resource-form { display: flex; gap: 8px; margin-top: 10px; }
 .resource-form button { flex: none; min-height: 44px; }
+
+/* ---------- cards and board ---------- */
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.card { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); scroll-margin: calc(var(--top) + 12px) 12px 12px; cursor: pointer; }
+.card.open { border-color: var(--accent); background: var(--chosen-bg); }
+.card-top { display: flex; align-items: center; gap: 14px; color: var(--soft); font-size: 13px; }
+.card-top > span { display: flex; align-items: center; gap: 7px; }
+.card-title { display: flex; align-items: flex-start; gap: 4px; }
+.card .check { align-self: flex-start; width: 26px; min-height: 22px; margin-left: -5px; }
+.card .title { flex: 1; padding: 0; }
+.card .title b { display: -webkit-box; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.excerpt { display: -webkit-box; margin: 0; color: var(--body); font-size: 14px; line-height: 1.45; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.done .excerpt { color: var(--soft); }
+/* Who has it is always along the bottom, so it lines up across a row */
+.card-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; margin-top: auto; padding-top: 2px; }
+.card-end .icon { min-width: 0; min-height: 26px; margin-right: -6px; padding: 0 6px; border-color: transparent; background: none; color: var(--soft); }
+.card-end .icon:hover { border-color: var(--line); background: var(--panel); color: var(--ink); }
+
+/* The board fills the window, and its columns scroll on their own so their names stay in view */
+main:has(.lanes) { display: flex; height: calc(100dvh - var(--top)); min-height: 420px; padding-bottom: 0; }
+main:has(.lanes) #public-view { display: flex; flex: 1; flex-direction: column; }
+#list:has(.lanes) { flex: 1; min-height: 0; }
+.lanes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(262px, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; height: 100%; padding-bottom: 14px; overflow-x: auto; }
+.lane { display: flex; flex-direction: column; margin: 0; border-radius: 10px; background: color-mix(in srgb, var(--panel) 45%, var(--bg)); }
+.lane h2, .lane h3 { flex: none; margin: 0; padding: 11px 14px 9px; font-size: 15px; line-height: 1.4; }
+.lane-tasks { flex: 1; min-height: 0; padding: 0 8px 8px; overflow-y: auto; overscroll-behavior-y: contain; }
+.lane .cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.lane .card { scroll-margin: 8px; }
+.lane .empty { margin: 0; padding: 20px 12px; border-radius: 8px; font-size: 14px; }
 
 /* ---------- open task ---------- */
 
@@ -318,21 +344,21 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 .details { font-size: 15px; }
 /* The parts of an open task. Description and Resources have their name above them */
 .section { padding: 9px 0; }
-.section h4 { margin: 0 0 4px; color: var(--soft); font-size: 13px; font-weight: 600; line-height: 24px; }
+.section h4 { margin: 0 0 4px; color: var(--ink); font-size: 14px; font-weight: 600; line-height: 24px; }
 .stamps { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0; padding: 2px 0 7px; color: var(--soft); font-size: 13px; }
-.stamps b { color: var(--ink); font-weight: 500; }
+.stamps b { color: var(--body); font-weight: 500; }
 .details .stamps { white-space: normal; }
 .details p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .about .actions { margin-top: 16px; }
 
-/* Timeline: slanted steps side by side on one line, with straight outer ends */
+/* Timeline: slanted steps side by side on one line, with straight outer ends, in the color of the task's status */
 .timeline { --slant: 9px; display: flex; margin: 0; padding: 0; list-style: none; }
 .timeline.many { --slant: 4px; }
 .timeline li {
   flex: 1 1 0; /* all the same size */
   padding: 0 calc(var(--slant) + 2px); /* the same for all, or it would change their size */
-  background: var(--steps);
-  color: #fff;
+  background: color-mix(in srgb, var(--status) 26%, var(--panel));
+  color: var(--ink);
   font-size: 12px;
   line-height: 32px;
   text-align: center;
@@ -346,11 +372,13 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 .timeline li:first-child { --left: 0px; border-radius: 6px 0 0 6px; }
 .timeline li:last-child { --right: 0px; border-radius: 0 6px 6px 0; }
 .timeline b { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+/* Where the task is now */
+.timeline [aria-current] { background-color: var(--status); color: var(--on-accent); }
 /* The next step: a button with a blinking outline. The slanted shape cuts off a normal border, so this
-   is a purple block with a slightly smaller one on top of it. */
+   is a colored block with a slightly smaller one on top of it. */
 .timeline .ahead { display: flex; min-width: max-content; background: none; color: var(--ink); container-type: normal; } /* always room for its name */
 .timeline .ahead::before, .timeline .ahead::after { content: ""; position: absolute; border-radius: inherit; }
-.timeline .ahead::before { inset: 0; background: var(--accent); animation: blink 1.6s ease-in-out infinite; }
+.timeline .ahead::before { inset: 0; background: var(--status); animation: blink 1.6s ease-in-out infinite; }
 .timeline .ahead::after {
   inset: 2px;
   background: var(--panel);
@@ -405,10 +433,10 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .icon[aria-expanded="true"] { border-color: var(--field); background: var(--hover); }
 
 .comments { padding-bottom: 7px; font-size: 15px; }
-.boxed { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.boxed { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--body); }
 .thread { margin-bottom: 12px; }
 .comment-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
-.comment-head b { font-weight: 600; overflow-wrap: anywhere; }
+.comment-head b { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
 .comment-head time { flex: none; color: var(--soft); font-size: 13px; }
 .comment-head span { color: var(--soft); font-size: 13px; }
 .comment.deleted { color: var(--soft); font-size: 14px; font-style: italic; }
@@ -521,7 +549,8 @@ summary small { margin-left: 4px; color: var(--soft); font-size: 13px; font-weig
 .rich ul { list-style: disc; }
 .rich ol { list-style: decimal; }
 .rich ul ul { list-style: circle; }
-.rich a { color: var(--accent); }
+.rich a { color: var(--link); }
+.rich b, .rich strong { color: var(--ink); }
 .rich { overflow-wrap: anywhere; }
 
 .form-error { min-height: 24px; margin: 10px 0; color: var(--danger); font-size: 15px; }
@@ -613,7 +642,7 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
   #statuses a { gap: 7px; padding: 5px 8px; font-size: 14px; }
   #tab-all { margin: 0; }
   #tab-all::after { content: none; }
-  .top header { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .top header { grid-template-columns: auto minmax(0, 1fr) auto auto; }
   main { padding-inline: 20px; }
 }
 @media (max-width: 899px) {
@@ -635,4 +664,6 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 599px) {
   #public-view .task { grid-template: "mark tick title title title title" 32px "mark tick project ticket talk who" 30px / 18px var(--tick) minmax(0, auto) minmax(0, auto) auto minmax(60px, 1fr); }
 }
+/* The names of the views don't fit, so only their icons and tooltips */
+@media (max-width: 759px) { #layout button { width: 34px; padding: 0; justify-content: center; font-size: 0; } .top header { gap: 12px; } }
 @media (max-width: 560px) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } #form .pair > :first-child { grid-column: 1 / -1; } }

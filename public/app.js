@@ -331,13 +331,6 @@ function nextStep(task) {
   }[task.status];
 }
 
-// Everything else that can be done from the progress bar. Claiming and completing have their own
-// controls in the list, so only the bar offers them as actions.
-function otherActions(task) {
-  const own = task.status === 'todo' && !task.claimedBy ? ['claim'] : task.status === 'in-progress' ? ['complete'] : [];
-  return [...own, ...statusActions(task)].filter((action) => action !== nextStep(task)?.action);
-}
-
 // Details shown when pointing at something, or moving to it with the keyboard.
 const tip = $('tip');
 const tips = new WeakMap(); // element -> its lines, the first in bold
@@ -377,7 +370,7 @@ function timeline(task) {
   // The last step keeps its key whatever it does, so the keyboard stays on it as the task moves along.
   const key = `next-${task.id}`;
   const menuButton = (name, props, ...content) => {
-    const button = statusMenu.toggleButton(name, props, () => fillMenu(task, otherActions(task)));
+    const button = statusMenu.toggleButton(name, props, () => fillMenu(task));
     button.append(...content);
     return button;
   };
@@ -463,29 +456,23 @@ const label = (kind, text) => h('span', { className: `pill ${kind}` }, text);
 
 /* ---------- status menu ---------- */
 
-function statusActions(task) {
+// Everything that can be done to a task besides its next step, which has its own button.
+function otherActions(task) {
   const claim = [...(isMe(task.claimedBy) ? [] : ['take-over']), ...(canUnclaim(task) ? ['unclaim'] : [])];
   const approval = !task.needsApproval ? [] : [task.approval ? 'remove-approval' : 'approve'];
-  switch (task.status) {
-    // Claiming has its own button. Starting a task nobody has claims it too, unless it needs approval first.
-    case 'todo': return [...(task.claimedBy ? ['start', ...claim] : needsApprovalNow(task) ? [] : ['start']), ...approval];
-    case 'in-progress': return ['hold', 'return', ...claim, ...approval];
+  const actions = {
+    todo: [...(task.claimedBy ? claim : ['claim']), ...approval],
+    'in-progress': ['complete', 'hold', 'return', ...claim, ...approval],
     // Here moving it to To-Do also unclaims it, as it would only come back otherwise.
-    case 'needs-approval': return [...approval, 'return', ...claim.filter((action) => action !== 'unclaim')];
-    case 'on-hold': return ['resume', 'return', ...claim, ...approval];
-    default: return ['reopen', 'return', ...approval];
-  }
+    'needs-approval': ['return', ...claim.filter((action) => action !== 'unclaim')],
+    'on-hold': ['return', ...claim, ...approval],
+    completed: ['reopen', 'return', ...approval],
+  }[task.status];
+  return actions.filter((action) => action !== nextStep(task)?.action);
 }
 
 const menu = $('menu');
 const statusMenu = createPopover(menu);
-
-// For tasks in the list. An open one has the same changes in its progress bar.
-const menuToggle = (task) => statusMenu.toggleButton(`menu-${task.id}`, {
-  className: 'icon more',
-  title: 'Change status',
-  'aria-label': `Change status: ${task.name}`,
-}, () => fillMenu(task, statusActions(task)));
 
 // Says whose claim is being removed, as an admin can also clear someone else's.
 const actionLabel = (task, action) =>
@@ -494,7 +481,8 @@ const actionLabel = (task, action) =>
 // The ways forward. A line separates them from what undoes a step or changes who has the task.
 const FORWARD = ['claim', 'start', 'complete', 'hold', 'resume', 'reopen', 'approve'];
 
-function fillMenu(task, actions) {
+function fillMenu(task) {
+  const actions = otherActions(task);
   menu.replaceChildren(...actions.map((action, i) => h('button', {
     type: 'button',
     role: 'menuitem',
@@ -764,8 +752,7 @@ function taskItem(task, mixed) {
   cell('in-project', h('span', { className: 'pill project', title: task.project }, task.project)),
   cell('in-ticket', task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null),
   cell('talk', comments ? commentToggle(task) : null),
-  cell('who', owner(task)),
-  cell('change', statusActions(task).length ? menuToggle(task) : null));
+  cell('who', owner(task)));
 }
 
 /* ---------- filters ---------- */
@@ -973,11 +960,11 @@ function render() {
   if (tipFor && !tipFor.isConnected) showTip(null);
   // An open menu follows live changes to its task, such as someone else claiming it first.
   const menuKey = statusMenu.key();
-  const menuTask = tasks.find(({ id }) => [`menu-${id}`, `next-${id}`, `others-${id}`].includes(menuKey));
+  const menuTask = tasks.find(({ id }) => [`next-${id}`, `others-${id}`].includes(menuKey));
   // The next step doesn't always open a menu.
   if (menuTask && document.querySelector(`[data-focus="${menuKey}"][aria-haspopup]`)) {
     const inMenu = menu.contains(document.activeElement);
-    fillMenu(menuTask, menuKey === `menu-${menuTask.id}` ? statusActions(menuTask) : otherActions(menuTask));
+    fillMenu(menuTask);
     if (inMenu) menu.firstChild.focus({ preventScroll: true });
   } else statusMenu.close();
   if (!taskWindow.body.querySelector(`[data-focus="${reactionPicker.key()}"]`)) reactionPicker.close();
@@ -1304,7 +1291,7 @@ $('f-project').addEventListener('input', ({ target }) => {
   target.value = tidy(target.value);
   target.setSelectionRange(caret, caret);
 });
-// The ⋮ of only one task shows: the one being pointed at, or else the one reached with the keyboard.
+// The ⋮ of only one individual task shows: the one being pointed at, or else the one reached with the keyboard.
 addEventListener('pointermove', () => document.documentElement.setAttribute('data-pointing', ''), { passive: true });
 addEventListener('keydown', () => document.documentElement.removeAttribute('data-pointing'));
 addEventListener('hashchange', showList);

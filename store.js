@@ -1,6 +1,7 @@
-// Where tasks are kept: one JSON file per task, named <task id>.json.
-// To move to a bucket, reimplement these three functions with one object per task
+// Where tasks are kept: one JSON file per task, named <task id>.json, and one per person for their
+// preferences, in preferences/. To move to a bucket, reimplement these functions with one object per file
 // (list + get, put, delete). Nothing else in the app touches storage.
+import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,13 +22,37 @@ export async function loadTasks() {
   }));
 }
 
-export async function putTask(task) {
-  // Write then rename, so a crash never leaves a half-written task.
-  const temp = `${fileFor(task.id)}.tmp`;
-  await writeFile(temp, JSON.stringify(task, null, 2));
-  await rename(temp, fileFor(task.id));
+// Writes then renames, so a crash never leaves a half-written file.
+async function write(file, value) {
+  const temp = `${file}.tmp`;
+  await writeFile(temp, JSON.stringify(value, null, 2));
+  await rename(temp, file);
 }
+
+export const putTask = (task) => write(fileFor(task.id), task);
 
 export async function deleteTask(id) {
   await rm(fileFor(id), { force: true });
+}
+
+// Names are compared ignoring case. One that wouldn't be safe as a file name is replaced by a hash of it.
+function preferencesFor(name) {
+  const key = name.toLowerCase().normalize();
+  const safe = /^[\p{L}\p{N}_-]{1,50}$/u.test(key);
+  return join(DIR, 'preferences', `${safe ? key : createHash('sha256').update(key).digest('hex')}.json`);
+}
+
+// Returns null if nothing has been saved.
+export async function loadPreferences(name) {
+  try {
+    return JSON.parse(await readFile(preferencesFor(name), 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+export async function putPreferences(name, preferences) {
+  await mkdir(join(DIR, 'preferences'), { recursive: true });
+  await write(preferencesFor(name), preferences);
 }

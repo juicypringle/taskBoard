@@ -21,7 +21,7 @@ Settings are environment variables:
 | `PORT` | `3000` | Port to listen on |
 | `HOST` | `127.0.0.1` | `0.0.0.0` lets other computers connect |
 | `ADMINS` | none | First names of the admins, separated by commas |
-| `DATA_DIR` | `data/tasks` | Where tasks are saved |
+| `DATA_DIR` | `data/tasks` | Where tasks are saved, and preferences in a folder inside it |
 | `JIRA_BASE_URL` | none | Lets people type `ABC-123` instead of a full link |
 | `TEST_USERS` | off | `1` turns on test users |
 
@@ -34,7 +34,7 @@ Settings are environment variables:
 | File | What's in it |
 |---|---|
 | `server.js` | Workflow, permissions, validation and the API |
-| `store.js` | Loading, saving and deleting tasks |
+| `store.js` | Loading, saving and deleting tasks, and people's preferences |
 | `seed.js` | Sample tasks, saved as `sample-01.json` and so on |
 | `public/index.html` | The page, its dialogs and the editor template |
 | `public/app.js` | Drawing the list, tasks, comments and the form |
@@ -55,9 +55,11 @@ A new file in `public/` must also be added to `STATIC` in `server.js`.
 
 - **Storage:** one JSON file per task, `data/tasks/<id>.json`. This is meant to move to a bucket, one object per task. Only `store.js` should need to change. The server loads everything at startup, so only one copy can run at a time.
 - **Saving:** every change goes through `change()`, which runs them one at a time, and then `save()`, which writes to storage before updating memory.
+- **Preferences:** the order of the statuses, Group By and Sort By, in `preferences/<name>.json` inside `DATA_DIR`, as `{ "statuses": [...], "group": "status", "sort": "by-priority" }`. `GET` and `PUT /api/preferences` read and write those of the person in `X-User`, and `cleanPreferences()` checks them. The page keeps a copy in `localStorage`, which is all there is until someone gives a name. To add one, change `DEFAULTS` and `applyPreferences()` in `app.js` and `cleanPreferences()` in `server.js`.
 - **Live updates:** `save()` notifies every open page through `/api/events`, and each page fetches the tasks again.
 - **Private tasks:** called Individual on the page, as the public ones are called Team. Kept in the browser's `localStorage`, and never sent to the server. It trusts whatever name it is given, so anything stored there could be read by anyone. They use the address `#private`, and each test user has a list of their own. Tasks have `id`, `title`, `description`, `descriptionHtml`, `priority`, `status`, `repeat`, `scheduledAt`, `createdAt`, `completedAt` and `returnedAt`. `repeat` is always a cron schedule: the choices in the form are written as one, and `readSchedule()` reads them back. Nothing runs while the page is closed, so `resetIfDue()` puts recurring tasks back in To-Do whenever the list is read. `upgrade()` in `private.js` fills in what older ones lack.
 - **Workflow:** `ACTIONS` in `server.js` lists each action, the statuses it is allowed from and where it leads. `statusActions()` in `app.js` decides which ones the menu offers. Change both together.
+- **Who updated a task:** `save()` takes who made the change and records it with the time. Pass null for something that isn't an update, like a reaction. `lastUpdate()` in `app.js` works it out for older tasks.
 - **Approval:** `settle()` runs on every save. It keeps a claimed task that isn't approved in `needs-approval`, however it got that way. Don't set that status anywhere else.
 - **Progress bar:** tasks keep a full `history`. `currentSteps()` reduces it to the steps that still stand, and `nextStep()` names what comes next.
 - **Screen sizes:** the page is made for desktops. From 1680px the open task sits beside the list, as a `<dialog>` opened with `show()`. Below that it is a window, opened with `showModal()`. From 2500px the tasks are in two columns. Below 1200px the sidebar moves to the top, and below 900px each task takes two lines. Both widths are in `style.css` and in `ui.js` or `app.js`, so change them together.
@@ -87,12 +89,13 @@ Each task is one file named after its `id`. `examples/tasks/` has 17 made-up one
 | `history` | list | `type`, `by` and `at` for everything that happened. `at` can be null on older tasks |
 | `createdBy` | text | First name |
 | `createdAt`, `updatedAt` | time | |
+| `updatedBy` | text | First name. Missing on older tasks |
 | `completedAt` | time or null | |
 | `version` | number | Goes up with each action, for undo |
 
 Times are ISO 8601 in UTC, like `2026-12-19T09:10:00.000Z`.
 
-`history` types are `claimed`, `unclaimed`, `approved`, `unapproved`, `started`, `held`, `resumed`, `completed` and `reopened`.
+`history` types are `claimed`, `unclaimed`, `approved`, `unapproved`, `started`, `held`, `resumed`, `completed`, `reopened` and `returned`, which is moving back to To-Do.
 
 Each comment has `id`, `parentId` (null unless it is a reply), `by`, `text`, `html`, `reactions` (like `{ "👍": ["Maya"] }`) and `createdAt`. Edited ones also have `editedAt` and `editedBy`. Deleted ones that still have replies have `deletedAt` and empty text.
 

@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deleteTask, loadTasks, putTask } from './store.js';
+import { deleteTask, loadPreferences, loadTasks, putPreferences, putTask } from './store.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT ?? 3000);
@@ -56,6 +56,8 @@ const ACTIONS = {
   resume: { from: ['on-hold'], to: 'in-progress', event: 'resumed' },
   complete: { from: ['in-progress'], to: 'completed', event: 'completed' },
   reopen: { from: ['completed'], to: 'in-progress', event: 'reopened' },
+  // Back to the start, keeping the claim, unless it is what makes the task wait for approval.
+  return: { from: ANY.filter((status) => status !== 'todo'), to: 'todo', event: 'returned' },
   approve: { from: ANY, event: 'approved' },
   'remove-approval': { from: ANY, event: 'unapproved' },
 };
@@ -79,8 +81,9 @@ function settle(task) {
 }
 
 // Storage is updated first, so the page never shows a change that wasn't saved.
-async function save(changed, { touch = true } = {}) {
-  const task = settle(touch ? { ...changed, updatedAt: new Date().toISOString() } : changed);
+// by is whoever changed it, or null for something that doesn't count as an update.
+async function save(changed, by) {
+  const task = settle(by ? { ...changed, updatedAt: new Date().toISOString(), updatedBy: by } : changed);
   await putTask(task);
   tasks.set(task.id, task);
   notify();
@@ -109,7 +112,7 @@ async function act(task, user, { action, approved, source, version }) {
     // Otherwise undoing someone's claim would be a way around the unclaim rule.
     if (!same(last.by, user)) throw new HttpError(403, `Only ${last.by} can undo that.`);
     undoable.delete(task.id);
-    return save({ ...task, ...last.before, version: task.version + 1 });
+    return save({ ...task, ...last.before, version: task.version + 1 }, user);
   }
 
   if (!Object.hasOwn(ACTIONS, action)) throw bad('Unknown action.');
@@ -140,10 +143,11 @@ async function act(task, user, { action, approved, source, version }) {
     if (approved) approval = approvedBy();
   }
 
-  const claimedBy = takes ? user : clears ? '' : (task.claimedBy ?? '');
+  const releases = clears || (action === 'return' && waiting);
+  const claimedBy = takes ? user : releases ? '' : (task.claimedBy ?? '');
   // Work in progress always has a claimer, so reopening a task that never had one puts it back in To-Do.
   const status = claimedBy || to === 'completed' ? to : 'todo';
-  const events = [event];
+  const events = [action === 'return' && releases ? 'unclaimed' : event];
   if (action === 'claim' && approval && !task.approval) events.push('approved'); // confirmed while claiming
   const saved = await save({
     ...task,
@@ -153,7 +157,7 @@ async function act(task, user, { action, approved, source, version }) {
     approval,
     version: (task.version ?? 0) + 1,
     completedAt: status !== 'completed' ? null : task.status === 'completed' ? task.completedAt : now,
-  });
+  }, user);
   undoable.set(task.id, {
     by: user,
     before: {
@@ -172,15 +176,15 @@ function removeResource(task, user, { url }) {
   requireEditor(task, user, 'remove resources from');
   const resources = task.resources ?? [];
   if (!resources.includes(url)) throw new HttpError(404, 'That resource was already removed.');
-  return save({ ...task, resources: resources.filter((href) => href !== url) });
+  return save({ ...task, resources: resources.filter((href) => href !== url) }, user);
 }
 
-function addResource(task, { url }) {
+function addResource(task, user, { url }) {
   const href = link(url, 'The resource');
   if (!href) throw bad('Paste a link to add.');
   const resources = task.resources ?? [];
   if (resources.includes(href)) throw new HttpError(409, 'This task already has that resource.');
-  return save({ ...task, resources: clean.resources([...resources, href]) });
+  return save({ ...task, resources: clean.resources([...resources, href]) }, user);
 }
 
 // The text is kept beside the formatted version, for searching and for older comments.
@@ -203,7 +207,7 @@ function comment(task, user, body) {
       ...commentText(body),
       createdAt: new Date().toISOString(),
     }],
-  });
+  }, user);
 }
 
 // Comments can be changed by whoever wrote them, or an admin. Anyone can reply or react.
@@ -222,7 +226,7 @@ function changeComment(task, id, user, what, body) {
     reactions[emoji] = others.length < people.length ? others : [...people, user];
     if (!reactions[emoji].length) delete reactions[emoji];
     if (Object.keys(reactions).length > 20) throw bad('This comment has enough different reactions.');
-    return save({ ...task, comments: replace({ reactions }) }, { touch: false });
+    return save({ ...task, comments: replace({ reactions }) }, null);
   }
 
   if (!same(current.by, user) && !isAdmin(user)) {
@@ -233,7 +237,7 @@ function changeComment(task, id, user, what, body) {
       ...commentText(body),
       editedAt: new Date().toISOString(),
       editedBy: user,
-    }) });
+    }) }, user);
   }
 
   // A deleted comment leaves a placeholder while it still has replies, so they keep their place.
@@ -242,7 +246,7 @@ function changeComment(task, id, user, what, body) {
     before = left.length;
     left = left.filter((item) => !item.deletedAt || left.some((reply) => reply.parentId === item.id));
   }
-  return save({ ...task, comments: left });
+  return save({ ...task, comments: left }, user);
 }
 
 class HttpError extends Error {
@@ -348,6 +352,18 @@ const clean = {
   },
 };
 
+// What people can set for themselves. The page has the same choices.
+const GROUPS = ['status', 'ungrouped', 'project', 'priority', 'claimed', 'ticket'];
+const SORTS = ['by-priority', 'updated', 'created'];
+
+function cleanPreferences({ statuses, group, sort }) {
+  const complete = Array.isArray(statuses) && statuses.length === ANY.length && ANY.every((status) => statuses.includes(status));
+  if (!complete) throw bad('The order needs each status once.');
+  if (!GROUPS.includes(group)) throw bad('Unknown way to group.');
+  if (!SORTS.includes(sort)) throw bad('Unknown way to sort.');
+  return { statuses, group, sort };
+}
+
 async function readBody(req) {
   // Requiring JSON also stops other sites from posting here with a plain form.
   if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) throw new HttpError(415, 'Send JSON.');
@@ -395,6 +411,19 @@ async function handle(req, res) {
     return send(res, 200, { tasks: [...tasks.values()], jiraIds: Boolean(JIRA_BASE_URL), admin: isAdmin(currentUser(req)) });
   }
 
+  // Each person has their own, by the name the browser sends.
+  if (route === 'GET /api/preferences') {
+    const user = currentUser(req);
+    return send(res, 200, (user && await loadPreferences(user)) || {});
+  }
+
+  if (route === 'PUT /api/preferences') {
+    const user = requireUser(req);
+    const preferences = cleanPreferences(await readBody(req));
+    await change(() => putPreferences(user, preferences));
+    return send(res, 200, preferences);
+  }
+
   if (route === 'GET /api/events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
     res.write(': connected\n\n');
@@ -415,7 +444,7 @@ async function handle(req, res) {
     task.comments = [];
     task.history = [];
     task.completedAt = null;
-    return send(res, 201, await change(() => save(task)));
+    return send(res, 201, await change(() => save(task, task.createdBy)));
   }
 
   const id = pathname.match(/^\/api\/tasks\/([\w-]+)$/)?.[1];
@@ -436,7 +465,7 @@ async function handle(req, res) {
       const updated = { ...current };
       for (const key of Object.keys(clean)) if (key in body) updated[key] = clean[key](body[key]);
       if (!updated.needsApproval) updated.approval = null;
-      return save(updated);
+      return save(updated, user);
     });
     return send(res, 200, result);
   }
@@ -450,7 +479,7 @@ async function handle(req, res) {
       const task = tasks.get(targetId);
       if (!task) throw new HttpError(404, 'That task no longer exists.');
       if (removing) return removeResource(task, user, body);
-      if (kind === 'resources') return addResource(task, body);
+      if (kind === 'resources') return addResource(task, user, body);
       return kind === 'actions' ? act(task, user, body) : comment(task, user, body);
     }));
   }

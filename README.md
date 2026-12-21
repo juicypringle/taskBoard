@@ -24,8 +24,11 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 - **Search** looks through every status at once: titles, descriptions, people, projects, tickets, labels, links and comments.
 - **The statuses on the left** show one status at a time. **All Open** shows every task that isn't completed.
 - **Filters** narrow down what is shown, and the numbers on the left. **Mine**, **Unclaimed** and **High Priority** are one click, and you can also choose a **Project** or who a task is **Claimed By**. They are cleared when you refresh the page.
-- **Group By** starts as **Status**. A long status shows only its first tasks, and **Show All** shows the rest. You can also group by project, priority, claimer or ticket, or choose **None**. A colored dot then shows each task's [status](#statuses).
-- **Sort By** priority, last updated or date created. **Default** puts the highest priority first and then the newest, but lists claimed tasks before unclaimed ones in To-Do.
+- **Group By** starts as **Status**. You can also group by project, priority, claimer or ticket, or choose **None**. A colored dot then shows each task's [status](#statuses).
+- **Sort By** starts as **Priority**, with the newest first within each priority. You can also sort by last updated or date created.
+- **Drag a status** on the left to change the order they are in, there and in the list. Alt with the up or down arrow does the same.
+
+The order of the statuses, **Group By** and **Sort By** are your own. They are saved under your name, so they are the same on any computer once you have given it.
 
 When you change a task's status, the page follows it to its new place. Most changes can be undone from the message that appears.
 
@@ -79,7 +82,7 @@ The arrows at the start of a task are its priority:
 | Two, pale purple | Medium |
 | One, gray | Low |
 
-Labels are the rounded pills. **A label with a ↗ arrow is a link** and opens in a new tab. The list shows the project, the ticket and whether a task in To-Do still needs approval. Open the task to see them all.
+Labels are the rounded pills. **A label with a ↗ arrow is a link** and opens in a new tab. The list shows the project, the ticket, and whether a task has been approved or, in To-Do, still needs to be. Open the task to see them all.
 
 | Label | Color | Meaning |
 |---|---|---|
@@ -98,7 +101,7 @@ The end of a task shows who has claimed it:
 | A name in solid purple | You have it |
 | A plain name | Someone else has it |
 
-An open task shows the same under its title, beside a person icon.
+An open task shows the same under its title, beside a person icon. Under its description is when it was created and last updated, and by whom. Tasks from before this was recorded may not say who updated them.
 
 ## Statuses
 
@@ -121,9 +124,11 @@ flowchart LR
   H -->|Resume| P
   P -->|Complete| C[Completed]
   C -->|Reopen| P
+  P & H & C -->|Move to To-Do| T
 ```
 
 - Claiming a task doesn't start it. It stays in To-Do until someone marks it In-Progress.
+- **Move to To-Do** is in the ⋮ menu of every other status. The task keeps its claimer and approval, except in Needs Approval, where it is also unclaimed.
 - Unclaiming always returns a task to To-Do. It keeps its approval if it has one.
 
 ## Approval
@@ -165,7 +170,7 @@ Going backwards removes the steps it undid. A task that is claimed and then uncl
 | Action | Anyone | Claimer | Creator | Admin |
 |---|:-:|:-:|:-:|:-:|
 | Create, claim, comment, react | ✓ | ✓ | ✓ | ✓ |
-| Start, hold, resume, complete, reopen | ✓ | ✓ | ✓ | ✓ |
+| Start, hold, resume, complete, reopen, move to To-Do | ✓ | ✓ | ✓ | ✓ |
 | Mark approved, remove approval | ✓ | ✓ | ✓ | ✓ |
 | Add a resource link | ✓ | ✓ | ✓ | ✓ |
 | Take ownership of someone else's task | ✓ | – | ✓ | ✓ |

@@ -126,8 +126,12 @@ nav a:hover { color: var(--ink); }
 #statuses a:hover { background: var(--panel); }
 #statuses a[aria-current] { background: var(--chosen-bg); color: var(--ink); font-weight: 550; }
 #statuses span { margin-left: auto; font-variant-numeric: tabular-nums; }
-#tab-completed { position: relative; margin-top: 21px; }
-#tab-completed::after { content: ""; position: absolute; inset: -11px 10px auto; border-top: 1px solid var(--line); }
+#tab-all { position: relative; margin-bottom: 21px; }
+#tab-all::after { content: ""; position: absolute; inset: auto 10px -11px; border-top: 1px solid var(--line); }
+/* The statuses can be dragged. Dots at the edge say so. */
+#statuses a[data-status] { position: relative; user-select: none; }
+#statuses a[data-status]:hover::after { content: ""; position: absolute; top: calc(50% - 6px); left: 1px; width: 6px; height: 12px; background: radial-gradient(circle, var(--field) 1px, transparent 1.4px) 0 0 / 3px 4px; }
+#statuses .dragging { background: var(--hover); color: var(--ink); cursor: grabbing; opacity: 0.85; }
 .dot, .status::before, #statuses a[data-status]::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--status); }
 #private-note { margin: 0; padding: 0 10px; }
 
@@ -218,10 +222,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .claim { position: relative; min-height: 0; border: 1px dashed var(--accent); background: none; color: var(--chosen); line-height: 22px; overflow: visible; }
 .claim:hover { background: var(--chosen-bg); }
 .claim::after { content: ""; position: absolute; inset: -6px; } /* easier to hit */
-
-.show-more button { width: 100%; border: 0; border-radius: 0; background: none; color: var(--chosen); font-size: 14px; text-align: left; padding: 0 14px; }
-.show-more button:hover { background: var(--hover); }
-.show-more button:focus-visible { outline-offset: -2px; }
 
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pill {
@@ -319,6 +319,9 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 /* The parts of an open task. Description and Resources have their name above them */
 .section { padding: 9px 0; }
 .section h4 { margin: 0 0 4px; color: var(--soft); font-size: 13px; font-weight: 600; line-height: 24px; }
+.stamps { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0; padding: 2px 0 7px; color: var(--soft); font-size: 13px; }
+.stamps b { color: var(--ink); font-weight: 500; }
+.details .stamps { white-space: normal; }
 .details p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .about .actions { margin-top: 16px; }
 
@@ -326,8 +329,8 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 .timeline { --slant: 9px; display: flex; margin: 0; padding: 0; list-style: none; }
 .timeline.many { --slant: 4px; }
 .timeline li {
-  flex: 0 1 104px; /* finished steps are all the same size, and shrink if there are many */
-  padding: 0 calc(var(--slant) + 5px);
+  flex: 1 1 0; /* all the same size */
+  padding: 0 calc(var(--slant) + 2px); /* the same for all, or it would change their size */
   background: var(--steps);
   color: #fff;
   font-size: 12px;
@@ -339,20 +342,15 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
   clip-path: polygon(var(--left) 0, 100% 0, calc(100% - var(--right)) 100%, 0 100%);
   cursor: default;
 }
-/* In a window every step is the same size, and so are those of a completed task, which has no next step */
-.task-dialog:modal .timeline li, .timeline:not(:has(.ahead)) li { flex: 1 1 0; }
-.task-dialog:modal .timeline li { padding-inline: calc(var(--slant) + 2px); } /* the same for all, or it would change their size */
-.task-dialog:modal .timeline .ahead { min-width: max-content; } /* wider only if its name needs it */
 .timeline li + li { margin-left: calc(3px - var(--slant)); }
 .timeline li:first-child { --left: 0px; border-radius: 6px 0 0 6px; }
 .timeline li:last-child { --right: 0px; border-radius: 0 6px 6px 0; }
-.timeline.many li { padding: 0 var(--slant); }
 .timeline b { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 /* What the task is waiting for: a blinking outline. The slanted shape cuts off a normal border, so this
    is a purple block with a slightly smaller one on top of it. */
 .timeline .ahead { background: none; color: var(--ink); }
-/* Fills the rest of the bar. Always readable, as it has no tooltip: the steps before it shrink instead. */
-.timeline .ahead { flex: 1 0 auto; container-type: normal; }
+/* Wider than the others only if its name needs it, as it has no tooltip */
+.timeline .ahead { min-width: max-content; container-type: normal; }
 .timeline .ahead b { position: relative; z-index: 1; }
 .timeline .ahead::before, .timeline .ahead::after { content: ""; position: absolute; border-radius: inherit; }
 .timeline .ahead::before { inset: 0; background: var(--accent); animation: blink 1.6s ease-in-out infinite; }
@@ -489,6 +487,7 @@ summary small { margin-left: 4px; color: var(--soft); font-size: 13px; font-weig
 /* Description editor */
 .editor { border: 1px solid var(--field); border-radius: 8px; background: var(--panel); overflow: hidden; }
 .editor:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.composer .editor:focus-within { outline: 0; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-bottom: 1px solid var(--line); }
 .toolbar button { display: grid; place-items: center; width: 34px; min-height: 32px; padding: 0; border: 0; background: none; font-size: 15px; font-weight: 500; }
 .toolbar button:hover { background: var(--hover); }
@@ -550,7 +549,7 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 /* ---------- individual ---------- */
 
 #private-view .task { grid-template-columns: 18px var(--tick) minmax(0, 1fr) auto 32px; }
-#private-view .show-more, #private-list { max-width: 1300px; }
+#private-list { max-width: 1300px; }
 .repeats { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: 13px; font-weight: 400; }
 .repeats::before {
   content: "";
@@ -588,8 +587,6 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
   .panel:has(.task-dialog[open]:not(:modal)) { display: block; border-left: 1px solid var(--line); background: var(--panel); }
   .task-dialog[open]:not(:modal) { position: static; width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; }
   .panel .timeline { --slant: 7px; }
-  .panel .timeline li { padding-inline: calc(var(--slant) + 2px); }
-  .panel .timeline .ahead { padding-inline: 16px; }
 }
 /* Two columns of tasks. The same width is in app.js. */
 @media (min-width: 2500px) { body { font-size: 16px; } .task { min-height: 44px; } }
@@ -601,8 +598,8 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
   .switch { flex: none; width: 180px; margin: 0; }
   #statuses { display: flex; flex-wrap: wrap; }
   #statuses a { gap: 7px; padding: 5px 8px; font-size: 14px; }
-  #tab-completed { margin: 0; }
-  #tab-completed::after { content: none; }
+  #tab-all { margin: 0; }
+  #tab-all::after { content: none; }
   .top header { grid-template-columns: auto minmax(0, 1fr) auto; }
   main { padding-inline: 20px; }
 }

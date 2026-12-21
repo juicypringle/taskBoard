@@ -1,6 +1,6 @@
 import { createEditor, richText } from './rich.js';
 import { createPrivateList } from './private.js';
-import { createPopover, createSelect, createSuggestions, createTaskWindow, h, onPressOutside, priorityIcon } from './ui.js';
+import { createPopover, createReorder, createSelect, createSuggestions, createTaskWindow, h, onPressOutside, priorityIcon } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const list = $('list');
@@ -11,7 +11,7 @@ description.box.id = 'f-description';
 description.box.setAttribute('aria-required', 'true');
 $('description-editor').replaceWith(description.element);
 
-// In the order they are listed. The ids match the links in the sidebar (#todo) and the status values the server stores.
+// In the order they are listed, which each person can change. The ids match the links in the sidebar (#todo) and the status values the server stores.
 const STATUSES = [
   { id: 'todo', label: 'To-Do', empty: ['Nothing to do', 'Choose Create Task to add one.'] },
   { id: 'in-progress', label: 'In-Progress', empty: ['Nothing in progress', 'Claimed tasks appear here once they are marked In-Progress.'] },
@@ -28,6 +28,7 @@ const ACTIONS = {
   start: ['Mark In-Progress', 'Moved to In-Progress:'],
   hold: ['Put On Hold', 'Put on hold:'],
   resume: ['Resume', 'Resumed'],
+  return: ['Move to To-Do', 'Moved to To-Do:'],
   approve: ['Mark Approved', 'Marked approved:'],
   'remove-approval': ['Remove Approval', 'Approval removed from'],
   complete: ['', 'Completed'],
@@ -83,8 +84,10 @@ if (testUser) {
 let me = testUser || remembered.get('firstName');
 function setMe(name) {
   if (testUser) return;
+  const switched = Boolean(me) && !isMe(name.trim().split(/\s+/)[0]);
   me = name.trim().split(/\s+/)[0];
   remembered.set('firstName', me);
+  loadPreferences(switched);
   load(); // being an admin depends on the name
   render();
 }
@@ -144,12 +147,22 @@ function matches(task, words) {
 // One part of an open task. Parts that speak for themselves have no title.
 const section = (title, ...content) => h('div', { className: 'section' }, title ? h('h4', {}, title) : null, h('div', {}, ...content));
 
+// When something happened and who did it, if that is known.
+function stamp(what, { at, by }) {
+  const time = new Date(at);
+  const year = time.getFullYear() === new Date().getFullYear() ? undefined : 'numeric';
+  return h('span', { title: time.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' }) }, `${what} `,
+    h('b', {}, time.toLocaleString(undefined, { day: 'numeric', month: 'short', year, hour: 'numeric', minute: '2-digit' })),
+    ...(by ? [' by ', h('b', {}, by)] : []));
+}
+
 function taskDetails(task) {
   const adding = addingResource.has(task.id);
   return h('div', { className: 'details' },
     task.description ? section('Description', h('div', { className: 'boxed' }, task.descriptionHtml
       ? h('div', { className: 'rich' }, richText(task.descriptionHtml))
       : h('p', {}, task.description))) : null,
+    h('p', { className: 'stamps' }, stamp('Created', { at: task.createdAt, by: task.createdBy }), stamp('Updated', lastUpdate(task))),
     section('Resources', h('div', { className: 'pills' },
       ...task.resources.map((href, i) => h('span', { className: 'resource' },
         pill('resources', resourceTitle(href), href, `${task.id}-${i}`),
@@ -280,6 +293,7 @@ function currentSteps(task) {
       case 'resumed': held = null; break;
       case 'completed': completed = event; break;
       case 'reopened': completed = null; break;
+      case 'returned': started = held = completed = null; break;
     }
   }
   if (!task.approval) early = early.filter(({ type }) => type !== 'approved');
@@ -414,10 +428,11 @@ function statusActions(task) {
   switch (task.status) {
     // Claiming has its own button.
     case 'todo': return [...(task.claimedBy ? ['start', ...claim] : []), ...approval];
-    case 'in-progress': return ['hold', ...claim, ...approval];
-    case 'needs-approval': return [...approval, ...claim];
-    case 'on-hold': return ['resume', ...claim, ...approval];
-    default: return ['reopen', ...approval];
+    case 'in-progress': return ['hold', 'return', ...claim, ...approval];
+    // Here moving it to To-Do also unclaims it, as it would only come back otherwise.
+    case 'needs-approval': return [...approval, 'return', ...claim.filter((action) => action !== 'unclaim')];
+    case 'on-hold': return ['resume', 'return', ...claim, ...approval];
+    default: return ['reopen', 'return', ...approval];
   }
 }
 
@@ -699,7 +714,8 @@ function taskItem(task, mixed) {
   h('button', { type: 'button', className: 'title', 'aria-haspopup': 'dialog', 'data-focus': `title-${task.id}` },
     mixed ? h('span', { className: 'dot', 'data-status': task.status, role: 'img', 'aria-label': status, title: status }) : null,
     h('b', { title: task.name }, task.name),
-    task.status === 'todo' && needsApprovalNow(task) ? label('waiting', 'Needs Approval') : null),
+    task.needsApproval && task.approval ? label('approved', 'Approved')
+      : task.status === 'todo' && needsApprovalNow(task) ? label('waiting', 'Needs Approval') : null),
   cell('in-project', h('span', { className: 'pill project', title: task.project }, task.project)),
   cell('in-ticket', task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null),
   cell('talk', comments ? commentToggle(task) : null),
@@ -747,19 +763,25 @@ function clearFilters() {
 
 /* ---------- grouping and sorting ---------- */
 
-// Tasks saved before updates were recorded use the latest thing known to have happened.
-const updatedAt = (task) => task.updatedAt ?? [
-  task.createdAt, task.completedAt, ...(task.history ?? []).map(({ at }) => at), ...(task.comments ?? []).map((comment) => comment.createdAt),
-].filter(Boolean).sort().at(-1);
+// Older tasks don't say who updated them, or even when, so they use the latest thing known to have happened.
+function lastUpdate(task) {
+  if (task.updatedAt && task.updatedBy) return { at: task.updatedAt, by: task.updatedBy };
+  const last = [
+    { at: task.createdAt, by: task.createdBy },
+    { at: task.completedAt, by: task.claimedBy },
+    ...(task.history ?? []),
+    ...(task.comments ?? []).map(({ createdAt, by, editedAt, editedBy }) => (editedAt ? { at: editedAt, by: editedBy } : { at: createdAt, by })),
+  ].filter(({ at }) => at).sort((a, b) => a.at.localeCompare(b.at)).at(-1);
+  if (!task.updatedAt) return last;
+  // Something else may have been changed after that, by someone unknown.
+  return { at: task.updatedAt, by: new Date(task.updatedAt) - new Date(last.at) < 1000 ? last.by : '' };
+}
+const updatedAt = (task) => task.updatedAt ?? lastUpdate(task).at;
 
 // Newest first, except that priority puts the most urgent first and then the newest.
 const newest = (a, b) => (b.completedAt ?? b.createdAt).localeCompare(a.completedAt ?? a.createdAt);
-const statusRank = (task) => STATUSES.findIndex(({ id }) => id === task.status);
 const byPriority = (a, b) => priorityRank(a) - priorityRank(b) || newest(a, b);
 const SORTS = {
-  // By status, for lists that have several. To-Do puts claimed tasks first.
-  default: (a, b) => statusRank(a) - statusRank(b) || (a.status === 'todo' && !a.claimedBy - !b.claimedBy) || byPriority(a, b),
-  // Not called 'priority': browsers saved that as the old default, and it should now mean the new one.
   'by-priority': byPriority,
   updated: (a, b) => updatedAt(b).localeCompare(updatedAt(a)),
   created: (a, b) => b.createdAt.localeCompare(a.createdAt),
@@ -774,13 +796,13 @@ const GROUPS = {
 };
 
 // The column for checkboxes is left out of lists that have none.
-const taskList = (items, { mixed = false, limit = Infinity, more = null } = {}) =>
+const taskList = (items, mixed) =>
   h('ul', { className: `tasks ${items.some(checkable) ? 'ticks' : ''}` },
-    ...items.sort(SORTS[$('sort').value]).slice(0, limit).map((task) => taskItem(task, mixed)), more);
+    ...items.sort(SORTS[$('sort').value]).map((task) => taskItem(task, mixed)));
 
 function groupedTasks(items, mixed = false) {
   const group = GROUPS[$('group').value];
-  if (!group) return [taskList(items, { mixed })]; // not grouped, or by status, which render() takes care of
+  if (!group) return [taskList(items, mixed)]; // not grouped, or by status, which render() takes care of
   const groups = new Map();
   for (const task of items) {
     const name = group.of(task);
@@ -790,39 +812,29 @@ function groupedTasks(items, mixed = false) {
     || (group.order ? group.order.indexOf(a) - group.order.indexOf(b) : a.localeCompare(b, undefined, { numeric: true }));
   return [...groups.keys()].sort(compare).flatMap((name) => [
     h('h3', {}, name || group.rest, h('span', {}, String(groups.get(name).length))),
-    taskList(groups.get(name), { mixed }),
+    taskList(groups.get(name), mixed),
   ]);
 }
 
 const statusTitle = ({ id, label, items }) => h('h2', { className: 'status', 'data-status': id }, label, h('span', {}, String(items.length)));
 const statusSection = (section) => h('section', {}, statusTitle(section), ...groupedTasks(section.items));
 
-// All open tasks by status. Long sections show only their first tasks, so the ones below are easy to reach.
-const expanded = new Set(); // sections showing all of their tasks
+// All open tasks by status.
 const wide = matchMedia('(min-width: 2500px)'); // room for two columns. The same width is in style.css
 wide.addEventListener('change', render);
 
-function boardSection({ id, items, empty: message, ...section }) {
-  const limit = id === 'todo' && wide.matches ? 25 : 10; // To-Do has a column to itself
-  const all = expanded.has(id);
-  const more = items.length <= limit ? null : h('li', { className: 'show-more' }, h('button', {
-    type: 'button',
-    'aria-expanded': String(all),
-    'data-focus': `more-${id}`,
-    onclick: () => { if (!expanded.delete(id)) expanded.add(id); render(); },
-  }, all ? 'Show Fewer' : `Show All ${items.length}`));
-  return h('section', {}, statusTitle({ id, items, ...section }),
-    items.length ? taskList(items, { limit: all ? Infinity : limit, more }) : empty(...message));
-}
-
 function board(sections) {
   // Sections without tasks are only worth showing when nothing has been filtered out.
-  const shown = new Map(sections.filter(({ items }) => items.length || !filtering()).map((section) => [section.id, boardSection(section)]));
-  const { todo, ...others } = Object.fromEntries(shown);
-  // Each column stacks on its own, so a long list only pushes down what is under it.
-  return wide.matches && todo && Object.keys(others).length
-    ? [h('div', { className: 'columns' }, h('div', {}, todo), h('div', {}, ...Object.values(others)))]
-    : [...shown.values()];
+  const shown = sections.filter(({ items }) => items.length || !filtering());
+  const drawn = shown.map((section) => (section.items.length ? statusSection(section)
+    : h('section', {}, statusTitle(section), empty(...section.empty))));
+  if (!wide.matches || drawn.length < 2) return drawn;
+  // Down the first column and then the second, split where they come out closest in length.
+  const lengths = shown.map(({ items }) => items.length + 2); // 2 for the heading
+  const sum = (from, to) => lengths.slice(from, to).reduce((total, length) => total + length, 0);
+  const longest = (split) => Math.max(sum(0, split), sum(split));
+  const split = lengths.map((_, i) => i).slice(1).reduce((best, i) => (longest(i) < longest(best) ? i : best));
+  return [h('div', { className: 'columns' }, h('div', {}, ...drawn.slice(0, split)), h('div', {}, ...drawn.slice(split)))];
 }
 
 const empty = (title, hint) => h('div', { className: 'empty' }, h('b', {}, title), hint);
@@ -1018,10 +1030,6 @@ function follow(task) {
   const alone = STATUSES.some(({ id }) => location.hash === `#${id}`);
   if (!search.value.trim() && alone) location.hash = `#${task.status}`;
   render();
-  if (!list.querySelector(`[data-task="${task.id}"]`) && !alone) {
-    expanded.add(task.status); // it may be further down than its section shows
-    render();
-  }
   const card = list.querySelector(`[data-task="${task.id}"]`);
   if (!card) return;
   if (!taskWindow.id()) card.querySelector('.title').focus({ preventScroll: true });
@@ -1266,22 +1274,75 @@ $('unclaimed').addEventListener('click', () => { claimer.value = claimer.value =
 $('high').addEventListener('click', () => { highOnly = !highOnly; render(); });
 $('clear-filters').addEventListener('click', () => { clearFilters(); render(); $('mine').focus(); });
 
-// The grouping and sorting are remembered in this browser. Not grouping used to be the default and was saved
-// as 'none', so it is now 'ungrouped': browsers with the old default get the new one.
-function choose(id, value) {
-  if ([...$(id).options].some((option) => option.value === value)) $(id).value = value;
-  remembered.set(id, $(id).value);
-}
 for (const id of ['group', 'sort', 'filter-project', 'filter-person']) createSelect($(id), { labelInside: true });
 for (const select of [inProject, claimer]) select.addEventListener('change', render);
 createSelect($('f-priority'));
 createSuggestions($('f-project'), () => [...new Set((tasks ?? []).map(({ project }) => project))].sort());
 
-for (const id of ['group', 'sort']) {
-  choose(id, remembered.get(id));
-  $(id).addEventListener('change', () => { choose(id, $(id).value); render(); });
+/* ---------- preferences ---------- */
+
+// The order of the statuses, and how tasks are grouped and sorted. They are saved on the server under the
+// person's name, so they follow them to other computers. This browser keeps a copy, to show straight away
+// and for people who haven't given a name.
+const preferencesKey = testUser ? `preferences-${testUser.toLowerCase()}` : 'preferences';
+const DEFAULTS = { statuses: STATUSES.map(({ id }) => id), group: 'status', sort: 'by-priority' };
+let preferences = DEFAULTS;
+let preferenceChanges = 0;
+
+// Anything missing or no longer offered gets its default.
+function applyPreferences({ statuses, group, sort } = {}) {
+  const offered = (id, value) => ([...$(id).options].some((option) => option.value === value) ? value : DEFAULTS[id]);
+  const known = (Array.isArray(statuses) ? statuses : []).filter((id, i, all) => DEFAULTS.statuses.includes(id) && all.indexOf(id) === i);
+  preferences = {
+    statuses: [...known, ...DEFAULTS.statuses.filter((id) => !known.includes(id))],
+    group: offered('group', group),
+    sort: offered('sort', sort),
+  };
+  STATUSES.sort((a, b) => preferences.statuses.indexOf(a.id) - preferences.statuses.indexOf(b.id));
+  // Moving a link takes the focus off it, so only if they are out of order.
+  const tabs = STATUSES.map(({ id }) => $(`tab-${id}`));
+  if ([...$('statuses').querySelectorAll('a[data-status]')].some((tab, i) => tab !== tabs[i])) $('statuses').append(...tabs);
+  $('group').value = preferences.group;
+  $('sort').value = preferences.sort;
+  render();
 }
 
+async function savePreferences(changes) {
+  preferenceChanges++;
+  applyPreferences({ ...preferences, ...changes });
+  remembered.set(preferencesKey, JSON.stringify(preferences));
+  if (!me) return;
+  try { await api('PUT', '/api/preferences', preferences); } catch (error) { toast(error.message); }
+}
+
+// switched is whether someone else was using this browser, whose preferences shouldn't be passed on.
+async function loadPreferences(switched = false) {
+  if (!me) return;
+  const changes = preferenceChanges;
+  let saved;
+  try { saved = await api('GET', '/api/preferences'); } catch { return; } // the copy in this browser will do
+  if (changes !== preferenceChanges) return; // changed while waiting
+  if (saved.statuses || switched) {
+    applyPreferences(saved);
+    remembered.set(preferencesKey, JSON.stringify(preferences));
+  } else if (remembered.get(preferencesKey)) savePreferences({});
+}
+
+function restorePreferences() {
+  try { return JSON.parse(remembered.get(preferencesKey)); } catch { /* none yet */ }
+  if (testUser) return {};
+  // Grouping and sorting used to be saved on their own.
+  const old = { group: remembered.get('group'), sort: remembered.get('sort') };
+  if (old.group || old.sort) remembered.set(preferencesKey, JSON.stringify(old));
+  return old;
+}
+
+for (const id of ['group', 'sort']) $(id).addEventListener('change', () => savePreferences({ [id]: $(id).value }));
+createReorder($('statuses'), 'a[data-status]', (tabs) => savePreferences({ statuses: tabs.map((tab) => tab.dataset.status) }));
+for (const tab of $('statuses').querySelectorAll('a[data-status]')) tab.title = 'Drag to reorder, or press Alt and an arrow key';
+
+applyPreferences(restorePreferences());
+loadPreferences();
 showList();
 load();
 const events = new EventSource('/api/events');

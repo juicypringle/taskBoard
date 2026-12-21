@@ -171,6 +171,77 @@ export function createPopover(element) {
   };
 }
 
+// Lets the items of a list be put in another order, by dragging or with Alt and the up and down arrows.
+// Calls back with the items in their new order.
+export function createReorder(list, selector, callback) {
+  const items = () => [...list.querySelectorAll(selector)];
+  let drag = null;
+  let before = null; // the order when the drag started
+
+  function end(keep) {
+    if (!drag) return;
+    const { item, moved } = drag;
+    drag = null;
+    if (!moved) return;
+    item.classList.remove('dragging');
+    if (!keep) before.forEach((each) => list.append(each));
+    // Letting go of a link would also follow it.
+    const ignore = (event) => { event.preventDefault(); event.stopPropagation(); };
+    addEventListener('click', ignore, { capture: true, once: true });
+    setTimeout(() => removeEventListener('click', ignore, { capture: true }));
+    if (keep && items().some((each, i) => each !== before[i])) callback(items());
+  }
+
+  list.addEventListener('dragstart', (event) => event.preventDefault()); // the browser's own way of dragging links
+  list.addEventListener('pointerdown', (event) => {
+    const item = event.target.closest(selector);
+    if (!item || event.button !== 0 || event.pointerType === 'touch') return;
+    before = items();
+    drag = { item, x: event.clientX, y: event.clientY, moved: false };
+  });
+  addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    if (!event.buttons) return end(false); // let go outside the window
+    const { item } = drag;
+    if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 5) return; // still a click
+    drag.moved = true;
+    item.classList.add('dragging');
+    // Leaving the list sideways still counts as being over it.
+    const box = list.getBoundingClientRect();
+    const x = Math.min(Math.max(event.clientX, box.left + 1), box.right - 1);
+    const y = Math.min(Math.max(event.clientY, box.top + 1), box.bottom - 1);
+    const all = items();
+    const over = all.find((each) => {
+      const at = each.getBoundingClientRect();
+      return each !== item && x >= at.left && x <= at.right && y >= at.top && y <= at.bottom;
+    });
+    if (!over) return;
+    // Only past its middle, so two items of different sizes don't keep swapping.
+    const at = over.getBoundingClientRect();
+    const from = item.getBoundingClientRect();
+    const past = Math.abs(from.top - at.top) > 2 ? y - (at.top + at.bottom) / 2 : x - (at.left + at.right) / 2;
+    const forward = all.indexOf(over) > all.indexOf(item);
+    if (forward && past > 0) over.after(item);
+    else if (!forward && past < 0) over.before(item);
+  });
+  addEventListener('pointerup', () => end(true));
+  addEventListener('pointercancel', () => end(false));
+  addEventListener('keydown', (event) => event.key === 'Escape' && end(false));
+
+  list.addEventListener('keydown', (event) => {
+    const item = event.target.closest(selector);
+    const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!item || !step || !event.altKey) return;
+    event.preventDefault();
+    const other = items()[items().indexOf(item) + step];
+    if (!other) return;
+    if (step > 0) other.after(item);
+    else other.before(item);
+    item.focus();
+    callback(items());
+  });
+}
+
 // Puts a dropdown in the page's own style in place of a <select>. The select stays, hidden, and
 // keeps the value, so other code reads, sets and resets it and hears its change events as usual.
 // With labelInside, the label is shown in the button, like "Sort By: Priority".

@@ -59,8 +59,9 @@ Template:  #editor
 | Mine, Unclaimed, High Priority | `#mine`, `#unclaimed`, `#high` | `passes()`, `drawFilters()`, click handlers under "start" | `.chip` |
 | Project and Claimed By filters | `#filter-project`, `#filter-person` | `offer()`, `passes()`, `drawFilters()` | `.filters`, `.select` |
 | Clear filters | `#clear-filters` | `clearFilters()` | `#clear-filters` |
-| Group By | `#group` | `GROUPS`, `groupedTasks()`, `choose()` | `.view` |
-| Sort By | `#sort` | `SORTS`, `taskList()`, `choose()` | `.view` |
+| Group By | `#group` | `GROUPS`, `groupedTasks()`, `savePreferences()` | `.view` |
+| Dragging the statuses | `#statuses` | `createReorder()` in `ui.js`, `applyPreferences()` | `.dragging`, and the dots in `#statuses a::after` |
+| Sort By | `#sort` | `SORTS`, `taskList()`, `savePreferences()` | `.view` |
 | Create Task button | `#new` | `openForm()` | `.top button`, `.primary` |
 | Connection error | `#notice` | `notice()`, called by `load()` | `#notice` |
 
@@ -69,8 +70,7 @@ Template:  #editor
 | On the page | Code | Styles |
 |---|---|---|
 | All open tasks, in one or two columns | `board()`, `wide` | `.columns` |
-| A status and its heading | `statusSection()`, `boardSection()`, `statusTitle()` | `h2.status`, `section` |
-| Show All and Show Fewer | `boardSection()`, `expanded` | `.show-more` |
+| A status and its heading | `statusSection()`, `statusTitle()` | `h2.status`, `section` |
 | Status colors | `data-status` on the element | `[data-status]` sets `--status` |
 | Group headings, like a project name | `groupedTasks()` | `h3` |
 | "Nothing to do" boxes | `empty()`, with the text in `STATUSES` | `.empty` |
@@ -96,6 +96,7 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 | Claim button, or the claimer's name | `owner()`, and `fitNames()` for the width of the column | `.owner`, `.claim`, `.mine` | `claim` in `ACTIONS` |
 | Parts of an open task, and the names above Description and Resources | `section()` | `.section` | |
 | Description | `taskDetails()`, `richText()` in `rich.js` | `.details`, `.boxed`, `.rich` | |
+| When it was created and updated | `stamp()`, `lastUpdate()` | `.stamps` | `save()` |
 | Resource links and their × | `taskDetails()`, `resourceTitle()`, `removeResource()` | `.resources`, `.resource`, `.remove` | `removeResource()` |
 | + button and its link box | `toggleResourceForm()`, `resourceForm()`, `closeResourceForms()` | `.add`, `.resource-form` | `addResource()` |
 | Edit | `taskAbout()`, `openForm()` | `.about`, `.actions` | `PATCH` in `handle()`, `requireEditor()` |
@@ -107,7 +108,7 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 
 | Label | Code | Styles |
 |---|---|---|
-| Needs Approval, Approved | `approvalPill()` | `.waiting`, `.approved` |
+| Needs Approval, Approved | `approvalPill()` when open, `taskItem()` in the list | `.waiting`, `.approved` |
 | Project | `taskLabels()`, `taskItem()` | `.project` |
 | Ticket | `taskLabels()`, `taskItem()`, `jiraId()` | `.jira` |
 | Op Plan | `taskLabels()` | `.plan` |
@@ -117,7 +118,7 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 
 | On the page | Code | Styles |
 |---|---|---|
-| The bar. Its steps are the same size in a window, and beside the list the next one fills the rest | `timeline()` | `.timeline`, `.many` when there are over 10 steps |
+| The bar. Its steps are the same size, unless the next one's name needs more | `timeline()` | `.timeline`, `.many` when there are over 10 steps |
 | Which steps are shown, and their names | `currentSteps()`, `STEPS` | `.timeline li` |
 | Blinking next step | `nextStep()` | `.ahead`, `@keyframes blink` |
 | Tooltip with who and when | `showTip()`, `tips`; its element is `#tip` | `#tip` |
@@ -187,8 +188,10 @@ All of the code is in `public/private.js`, inside `createPrivateList()` unless m
 |---|---|
 | A field on team tasks | `#form` in `index.html`. `FIELDS`, `openForm()`, the `submit` handler, `matches()`, and `taskLabels()` or `taskDetails()` in `app.js`. `clean` in `server.js`. `seed.js`, `examples/tasks/` and the format table in `CLAUDE.md`. Drafts are saved in the order of `FIELDS`, so changing it can misplace a draft someone already has |
 | A field on individual tasks | `#private-form` in `index.html`. `upgrade()`, `openForm()`, `formState()`, the `submit` handler, and `row()` or `taskBody()` in `private.js` |
-| A team status | `#statuses` in `index.html`. `STATUSES`, which sets the order, `statusActions()`, `currentSteps()`, `nextStep()` and `board()` in `app.js`. `STATUSES` and `ACTIONS` in `server.js`. Its color and `[data-status]` in `style.css` |
+| A team status | `#statuses` in `index.html`. `STATUSES`, which sets the order until someone changes it, `statusActions()`, `currentSteps()`, `nextStep()` and `board()` in `app.js`. `STATUSES` and `ACTIONS` in `server.js`. Its color and `[data-status]` in `style.css` |
 | An individual status | `#private-status` in `index.html`. `STATUSES` and `MOVES` in `private.js`. Its color and `[data-status]` in `style.css` |
+| A preference | `DEFAULTS`, `applyPreferences()` and `savePreferences()` in `app.js`. `cleanPreferences()` in `server.js` |
+| A way to group or sort | `#group` or `#sort` in `index.html`. `GROUPS` or `SORTS` in both `app.js` and `server.js` |
 | An action in the team ⋮ menu | `ACTIONS` and `statusActions()` in `app.js`. `ACTIONS` and `act()` in `server.js`. `STEPS` and `currentSteps()` in `app.js` if it shows in the progress bar |
 | Who can do something | `requireEditor()`, `requireManager()`, `changeComment()`, or `own` in `ACTIONS`, in `server.js`. `canEdit()`, `canManage()` and `canUnclaim()` in `app.js` only hide buttons |
 | Priorities | `PRIORITIES` in both `app.js` and `private.js`, `#f-priority` and `#private-priority` in `index.html`, `clean.priority` in `server.js`, `priorityIcon()` in `ui.js`, and `.priority` in `style.css` |

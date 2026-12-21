@@ -363,42 +363,49 @@ addEventListener('focusout', () => showTip(null));
 addEventListener('scroll', () => showTip(null), { passive: true, capture: true }); // the open task scrolls on its own
 addEventListener('keydown', (event) => event.key === 'Escape' && showTip(null));
 
-// The steps so far, the last one being where the task is now, then a button for the next one and a menu
-// of other changes. Always on one line: steps shrink to fit, so their names and details are in the tooltip.
+// The steps so far, the last one being where the task is now, then the next one, which is also where the
+// status is changed. Always on one line: steps shrink to fit, so their names and details are in the tooltip.
 function timeline(task) {
   const when = (at) => (at ? new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Time not recorded');
   const done = currentSteps(task);
   const next = nextStep(task);
-  const withTip = (step, lines) => {
-    step.dataset.tip = '';
-    tips.set(step, lines);
-    return step;
+  const withTip = (element, lines) => {
+    element.dataset.tip = '';
+    tips.set(element, lines);
+    return element;
+  };
+  // The last step keeps its key whatever it does, so the keyboard stays on it as the task moves along.
+  const key = `next-${task.id}`;
+  const menuButton = (name, props, ...content) => {
+    const button = statusMenu.toggleButton(name, props, () => fillMenu(task, otherActions(task)));
+    button.append(...content);
+    return button;
   };
   const steps = done.map(({ type, by, at }, i) => {
     const lines = [STEPS[type], by ? `By ${by}` : null, when(at)].filter(Boolean);
+    const current = i === done.length - 1;
+    const name = h('b', {}, STEPS[type]);
+    // With nothing to come next, the menu is on the step the task is at.
+    if (current && !next) return withTip(h('li', { 'aria-current': 'step' }, menuButton(key, { 'aria-label': `${lines.join(', ')}. Change status` }, name)), lines);
     return withTip(h('li', {
-      ...(i === done.length - 1 && { 'aria-current': 'step' }),
+      ...(current && { 'aria-current': 'step' }),
       'aria-label': lines.join(', '),
       tabIndex: 0,
       'data-focus': `step-${i}-${task.id}`,
-    }, h('b', {}, STEPS[type])), lines);
+    }, name), lines);
   });
 
-  // The next step keeps its key whatever it does, so the keyboard stays on it as the task moves along.
+  // One click does the next step, and the arrow at its end opens the other changes. While the task is in
+  // progress there are several ways on, so all of it opens the menu.
   if (next) {
     const text = next.action ? actionLabel(task, next.action) : 'Next Step';
-    const key = `next-${task.id}`;
     const props = { 'aria-label': `${text}, ${next.waiting}` };
-    const button = next.action
-      ? h('button', { type: 'button', 'data-focus': key, onclick: () => act(task, next.action), ...props })
-      : statusMenu.toggleButton(key, props, () => fillMenu(task, otherActions(task)));
-    button.append(h('b', {}, text));
-    steps.push(withTip(h('li', { className: 'ahead' }, button), [next.waiting, next.does]));
-  }
-  if (next?.action !== null && otherActions(task).length) {
-    steps.push(withTip(h('li', { className: 'others' }, statusMenu.toggleButton(`others-${task.id}`, {
-      'aria-label': `Other changes: ${task.name}`,
-    }, () => fillMenu(task, otherActions(task)))), ['Other changes']));
+    steps.push(withTip(h('li', { className: 'ahead' }, ...(next.action
+      ? [
+        h('button', { type: 'button', className: 'does', 'data-focus': key, onclick: () => act(task, next.action), ...props }, h('b', {}, text)),
+        withTip(menuButton(`others-${task.id}`, { className: 'others', 'aria-label': `Other changes: ${task.name}` }), ['Other changes']),
+      ]
+      : [menuButton(key, props, h('b', {}, text))])), [next.waiting, next.does]));
   }
   return h('ol', { className: steps.length > 10 ? 'timeline many' : 'timeline', 'aria-label': 'Progress' }, ...steps);
 }
@@ -967,7 +974,7 @@ function render() {
   // An open menu follows live changes to its task, such as someone else claiming it first.
   const menuKey = statusMenu.key();
   const menuTask = tasks.find(({ id }) => [`menu-${id}`, `next-${id}`, `others-${id}`].includes(menuKey));
-  // The next step opens a menu only while the task is in progress.
+  // The next step doesn't always open a menu.
   if (menuTask && document.querySelector(`[data-focus="${menuKey}"][aria-haspopup]`)) {
     const inMenu = menu.contains(document.activeElement);
     fillMenu(menuTask, menuKey === `menu-${menuTask.id}` ? statusActions(menuTask) : otherActions(menuTask));
@@ -977,8 +984,7 @@ function render() {
   if (focusKey) {
     const inPlace = (key) => place.querySelector(`[data-focus="${CSS.escape(key)}"]`);
     const target = inPlace(focusKey)
-      // Which of these two the progress bar has depends on the status.
-      ?? inPlace(focusKey.startsWith('next-') ? focusKey.replace('next-', 'others-') : focusKey.replace('others-', 'next-'))
+      ?? inPlace(focusKey.replace('others-', 'next-')) // the progress bar doesn't always have both
       ?? (place === list ? null : taskWindow.body); // stays in the open task if what had focus is gone
     target?.focus({ preventScroll: true });
     if (selection) target?.setSelectionRange?.(...selection);

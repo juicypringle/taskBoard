@@ -346,31 +346,34 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 .timeline li:first-child { --left: 0px; border-radius: 6px 0 0 6px; }
 .timeline li:last-child { --right: 0px; border-radius: 0 6px 6px 0; }
 .timeline b { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-/* What can be done from here: a button for the next step, with a blinking outline, and a menu of other changes.
-   The slanted shape cuts off a normal border, so each is a purple block with a slightly smaller one on top. */
-.timeline .ahead, .timeline .others { background: none; color: var(--ink); container-type: normal; }
-.timeline .ahead { min-width: max-content; } /* always room for its name */
-.timeline .others { flex: none; width: 40px; color: var(--soft); }
-.timeline .ahead::before, .timeline .ahead::after, .timeline .others::before, .timeline .others::after { content: ""; position: absolute; border-radius: inherit; }
-.timeline .ahead::before, .timeline .others::before { inset: 0; background: var(--steps); }
-.timeline .ahead::before { background: var(--accent); animation: blink 1.6s ease-in-out infinite; }
-.timeline .ahead::after, .timeline .others::after {
+/* The next step: a button with a blinking outline. The slanted shape cuts off a normal border, so this
+   is a purple block with a slightly smaller one on top of it. */
+.timeline .ahead { display: flex; min-width: max-content; background: none; color: var(--ink); container-type: normal; } /* always room for its name */
+.timeline .ahead::before, .timeline .ahead::after { content: ""; position: absolute; border-radius: inherit; }
+.timeline .ahead::before { inset: 0; background: var(--accent); animation: blink 1.6s ease-in-out infinite; }
+.timeline .ahead::after {
   inset: 2px;
   background: var(--panel);
   clip-path: polygon(calc(var(--left) * 0.93) 0, calc(100% - var(--right) * 0.07) 0, calc(100% - var(--right) * 0.93) 100%, calc(var(--left) * 0.07) 100%);
 }
-.timeline button { display: block; width: 100%; min-height: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; }
-.timeline button::before { content: ""; position: absolute; z-index: 2; inset: 0; } /* the whole step can be clicked */
-.timeline button b, .timeline [aria-haspopup]::after { position: relative; z-index: 1; }
-.timeline .ahead b { display: inline-block; vertical-align: top; }
-.timeline [aria-haspopup]::after { content: ""; display: inline-block; width: 10px; height: 6px; margin-left: 7px; background: currentColor; vertical-align: 1px; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E") center / contain no-repeat; }
-.timeline .others [aria-haspopup]::after { margin-left: 0; }
-.timeline li:is(.ahead, .others):is(:hover, :has(:focus-visible, [aria-expanded="true"])) { color: var(--chosen); }
-.timeline li:is(.ahead, .others):is(:hover, :has(:focus-visible, [aria-expanded="true"]))::after { background: var(--chosen-bg); }
-.timeline li:has(button:focus-visible)::before { background: var(--accent); animation: none; }
+.timeline .ahead:has(:focus-visible)::before { animation: none; }
+/* Its buttons, and the one on the last step of a completed task */
+.timeline button { display: block; width: 100%; min-height: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; white-space: nowrap; }
+.timeline button::before { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: 0 6px 6px 0; } /* the whole step can be clicked */
+.timeline .ahead button:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--chosen); }
+.timeline .ahead button:is(:hover, :focus-visible, [aria-expanded="true"])::before { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.timeline button b, .timeline [aria-haspopup]::after { position: relative; z-index: 2; pointer-events: none; }
+.timeline button b { display: inline-block; max-width: 100%; vertical-align: top; }
+.timeline li:not(.ahead) button b { max-width: calc(100% - 15px); }
+.timeline [aria-haspopup]::after { content: ""; display: inline-block; width: 10px; height: 6px; margin-left: 5px; background: currentColor; vertical-align: 1px; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* The arrow that opens the other changes, and the line before it */
+.timeline .does::before { right: 32px; border-radius: 0; }
+.timeline .others { flex: none; width: 24px; }
+.timeline .others::before { left: auto; width: 32px; border-left: 1px solid var(--steps); }
+.timeline .others::after { margin-left: 4px; }
 @keyframes blink { 50% { opacity: 0.15; } }
 @media (prefers-reduced-motion: reduce) { .timeline .ahead::before { animation: none; } }
-.timeline li:not(.ahead, .others):is(:hover, :focus-visible) { background-image: linear-gradient(0deg, color-mix(in srgb, currentColor 18%, transparent) 0 100%); }
+.timeline li:not(.ahead):is(:hover, :focus-visible, :has(:focus-visible, [aria-expanded="true"])) { background-image: linear-gradient(0deg, color-mix(in srgb, currentColor 18%, transparent) 0 100%); }
 /* Too narrow for even a couple of letters, so color and the tooltip say it all */
 .timeline li { container-type: inline-size; }
 @container (max-width: 24px) { .timeline b { visibility: hidden; } }

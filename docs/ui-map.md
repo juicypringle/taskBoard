@@ -120,8 +120,8 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 |---|---|---|
 | The bar. Its steps are the same size, unless the next one's name needs more | `timeline()` | `.timeline`, `.many` when there are over 10 steps |
 | Which steps are shown, and their names | `currentSteps()`, `STEPS` | `.timeline li` |
-| Blinking next step, a button or a menu | `nextStep()`, then `act()` or `fillMenu()` | `.ahead`, `@keyframes blink` |
-| Arrow at the end, with the other changes | `otherActions()`, `fillMenu()`; its popover is `#menu` | `.others` |
+| Blinking next step, and clicking it | `nextStep()`, then `act()`, or `fillMenu()` while in progress | `.ahead`, `.does`, `@keyframes blink` |
+| Its arrow, with the other changes. On a completed task, the Completed step | `otherActions()`, `fillMenu()`; its popover is `#menu` | `.others` |
 | Tooltip with who and when, or what is next | `showTip()`, `tips`; its element is `#tip` | `#tip` |
 
 ### Comments

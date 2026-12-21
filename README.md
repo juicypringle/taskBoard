@@ -149,8 +149,7 @@ Approval is given somewhere else, and recorded here. Choose **Requires Approval*
 | Look | Meaning |
 |---|---|
 | Solid purple | Steps that have happened. The last one is where the task is now |
-| Blinking purple outline | The next step. Click it to do it |
-| Arrow at the end | A menu of other changes, like moving the task back or taking ownership |
+| Blinking purple outline | The next step. Click its name to do it, or its arrow for other changes, like moving the task back or taking ownership |
 
 Hover over a finished step to see who did it and when, or over the next one to see what the task is waiting for. The usual path is:
 
@@ -165,7 +164,7 @@ Hover over a finished step to see who did it and when, or over the next one to s
 | **Next Step** | Pending Completion | Opens a menu: **Complete**, **Put On Hold**, and the other changes |
 | **Resume** | Pending Resume | Moves it back to In-Progress |
 
-A completed task has no next step, but **Reopen** is in the menu at the end.
+A completed task has no next step. Click **Completed** itself for **Reopen** and the other changes.
 
 Going backwards removes the steps it undid. A task that is claimed and then unclaimed goes back to just **Created**. **On Hold** appears only while a task is on hold, and taking ownership adds another **Claimed** step. The full history is still saved with the task.
 

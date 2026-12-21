@@ -241,8 +241,8 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 .task-dialog[open] { display: flex; flex-direction: column; }
 .task-head { display: flex; flex: none; align-items: flex-start; gap: 6px 12px; padding: 14px 62px 14px 20px; border-bottom: 1px solid var(--line); }
 .task-head h2 { flex: 1; max-height: 30dvh; margin: 0; padding-block: 3px; font-size: 18px; line-height: 26px; overflow-y: auto; overflow-wrap: anywhere; }
-.task-head h2 > :first-child { margin-right: 10px; } /* not on the label, which can wrap to its own line */
-.task-head h2 .pill { display: inline-block; padding-block: 1px; overflow: visible; vertical-align: 1px; }
+.task-head h2 > :first-child { margin-right: 10px; font-weight: inherit; } /* not on the label, which can wrap to its own line */
+.task-head h2 .pill { display: inline-block; margin: 0; padding-block: 1px; overflow: visible; vertical-align: 1px; }
 .task-head .check { position: static; width: auto; height: 32px; }
 .task-head .controls { padding: 0; }
 .task-body { min-height: 0; padding: 10px 20px 14px; outline: 0; overflow-y: auto; overscroll-behavior: contain; }

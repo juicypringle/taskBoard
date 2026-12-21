@@ -332,7 +332,7 @@ export function createPrivateList({ list, taskDialog, dialog, createButton, key,
 
   const taskHead = (task) => [
     checkbox(task),
-    h('h2', { id: 'private-task-title' }, h('span', {}, task.title), priorityPill(task)),
+    h('h2', { id: 'private-task-title' }, h('b', {}, task.title), priorityPill(task)),
     controls(task, 'private-task-menu'),
   ];
 

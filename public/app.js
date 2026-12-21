@@ -307,7 +307,13 @@ function currentSteps(task) {
   let completed = null;
   for (const event of task.history ?? []) {
     switch (event.type) {
-      case 'claimed': early.push(event); break;
+      // Only whoever has it now, in the same place, however many times it changed hands.
+      case 'claimed': {
+        const last = early.findIndex(({ type }) => type === 'claimed');
+        if (last < 0) early.push(event);
+        else early[last] = event;
+        break;
+      }
       case 'unclaimed': early = early.filter(({ type }) => type !== 'claimed'); started = held = completed = null; break;
       case 'approved': early.push(event); break;
       case 'unapproved': early = early.filter(({ type }) => type !== 'approved'); break;
@@ -409,7 +415,7 @@ function timeline(task) {
     steps.push(withTip(h('li', { className: 'ahead' },
       menuButton(key, { 'aria-label': `${text}, ${next.waiting}. Change status` }, h('b', {}, text))), [next.waiting, 'Click to change the status']));
   }
-  return h('ol', { className: steps.length > 10 ? 'timeline many' : 'timeline', 'data-status': task.status, 'aria-label': 'Progress' }, ...steps);
+  return h('ol', { className: 'timeline', 'data-status': task.status, 'aria-label': 'Progress' }, ...steps);
 }
 
 /* ---------- open task ---------- */
@@ -436,7 +442,7 @@ const taskHead = (task) => [
   h('div', { className: 'meta' },
     h('span', {}, ...priorityLabel(task)),
     h('span', { className: 'status', 'data-status': task.status }, statusLabel(task)),
-    h('span', { className: `person ${isMe(task.claimedBy) ? 'me' : ''}` }, openOwner(task))),
+    h('span', { className: `person ${isMe(task.claimedBy) ? 'me' : ''}` }, ownerOrAssign(task, 'assign'))),
 ];
 
 const taskBody = (task) => [
@@ -454,16 +460,12 @@ const assignButton = (task, key) => assignMenu.toggleButton(`${key}-${task.id}`,
   'aria-haspopup': 'listbox',
 }, () => fillAssignees(task));
 
-// Who has a task. For admins, Claim has an arrow beside it to give the task to someone else.
-const ownerOrAssign = (task, key = 'assign-in-list') => (admin && claimable(task)
-  ? h('span', { className: 'split' }, owner(task), assignButton(task, key))
-  : owner(task));
-
-// The same in the open task, where admins can also click the name.
-function openOwner(task) {
-  if (!admin || !task.claimedBy || task.status === 'completed') return ownerOrAssign(task, 'assign');
-  const button = assignButton(task, 'assign');
-  button.append(h('span', { className: 'owner' }, task.claimedBy));
+// Who has a task. For admins the name is a button to give it to someone else, and Claim has an arrow beside it.
+function ownerOrAssign(task, key = 'assign-in-list') {
+  if (!admin || task.status === 'completed') return owner(task);
+  const button = assignButton(task, key);
+  if (claimable(task)) return h('span', { className: 'split' }, owner(task), button);
+  button.append(h('span', { className: `owner ${isMe(task.claimedBy) ? 'mine' : ''}` }, task.claimedBy || 'Unclaimed'));
   return button;
 }
 

@@ -99,7 +99,7 @@ Everything here is built in code. `taskItem()` draws a task in the list and `tas
 | Checkbox | `checkbox()`, `checkable()`, then `act()` | `.check`, `.checkable`, `.done` | `complete`, `reopen` in `ACTIONS` |
 | Title in the list | `titleButton()` | `.title` | |
 | Priority, status and claimer under the title of an open task | `taskHead()` | `.meta`, `.person` | |
-| For admins, the arrow beside Claim, and in an open task the claimer's name as a menu | `ownerOrAssign()`, `openOwner()`, `assignButton()`, `people()`, `fillAssignees()`; its popover is `#assignees` | `.assign`, `.split`, `.options` | `assign` in `ACTIONS`, `knownUser()` |
+| For admins, the arrow beside Claim, and the claimer's name as a menu, in the list and the open task | `ownerOrAssign()`, `assignButton()`, `people()`, `fillAssignees()`; its popover is `#assignees` | `.assign`, `.split`, `.options` | `assign` in `ACTIONS`, `knownUser()` |
 | Speech bubble with a count, in the list | `commentToggle()`, `showComments()` | `.icon`, `.comment-toggle` | |
 | Status menu, opened from the [progress bar](#progress-bar) | `taskActions()`, `fillMenu()`, `actionLabel()`; its popover is `#menu` | `.menu`, `.apart` for the line in it | `ACTIONS`, `act()` |
 | Claim button, or the claimer's name | `owner()`, and `fitNames()` for the width of the column | `.owner`, `.claim`, `.mine` | `claim` in `ACTIONS` |
@@ -126,7 +126,7 @@ Everything here is built in code. `taskItem()` draws a task in the list and `tas
 
 | On the page | Code | Styles |
 |---|---|---|
-| The bar. Its steps are the same size, unless the next one's name needs more | `timeline()` | `.timeline`, `.many` when there are over 10 steps |
+| The bar. Its steps are the same size, unless the next one's name needs more | `timeline()` | `.timeline` |
 | Which steps are shown, and their names | `currentSteps()`, `STEPS` | `.timeline li` |
 | Where the task is now | `timeline()` | `.timeline [aria-current]` |
 | Blinking next step | `nextStep()` | `.ahead`, `@keyframes blink` |
@@ -206,7 +206,7 @@ All of the code is in `public/private.js`, inside `createPrivateList()` unless m
 | A preference | `DEFAULTS`, `applyPreferences()` and `savePreferences()` in `app.js`. `cleanPreferences()` in `server.js` |
 | A way to group or sort | `#group` or `#sort` in `index.html`. `GROUPS` or `SORTS` in both `app.js` and `server.js` |
 | An action on team tasks | `ACTIONS`, `FORWARD`, and `nextStep()` or `taskActions()` in `app.js`. `ACTIONS` and `act()` in `server.js`. `STEPS` and `currentSteps()` in `app.js` if it shows in the progress bar |
-| Who can do something | `requireEditor()`, `requireManager()`, `changeComment()`, or `own` and `gives` in `ACTIONS`, in `server.js`. `canEdit()`, `canManage()`, `canUnclaim()`, `ownerOrAssign()` and `openOwner()` in `app.js` only hide buttons |
+| Who can do something | `requireEditor()`, `requireManager()`, `changeComment()`, or `own` and `gives` in `ACTIONS`, in `server.js`. `canEdit()`, `canManage()`, `canUnclaim()` and `ownerOrAssign()` in `app.js` only hide buttons |
 | Priorities | `PRIORITIES` in both `app.js` and `private.js`, `#f-priority` and `#private-priority` in `index.html`, `clean.priority` in `server.js`, `priorityIcon()` in `ui.js`, and `.priority` in `style.css` |
 | A view | `#layout` in `index.html`. `taskList()`, `render()` and `applyPreferences()` in `app.js`. `LAYOUTS` in `server.js` |
 | How a task looks | `.task`, `.title`, `.change` and `.task-dialog` are shared by both lists, and `.title` by cards too, so check Team in every view and Individual, in the list and opened |

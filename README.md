@@ -203,7 +203,7 @@ The bar is in the color of the task's [status](#statuses). Hover over a finished
 
 A completed task has no next step. Click **Completed** itself for a menu with **Reopen** and the other changes.
 
-Going backwards removes the steps it undid. A task that is claimed and then unclaimed goes back to just **Created**. **On Hold** appears only while a task is on hold, and taking ownership adds another **Claimed** step. The full history is still saved with the task.
+Going backwards removes the steps it undid. A task that is claimed and then unclaimed goes back to just **Created**. **On Hold** appears only while a task is on hold, and **Claimed** is only there once, for whoever has the task now. The full history is still saved with the task.
 
 ## Who can do what
 
@@ -231,7 +231,7 @@ Going backwards removes the steps it undid. A task that is claimed and then uncl
 Only admins can give a task to someone else:
 
 - **If nobody has it**, use the arrow beside **Claim**, in any view or in the open task.
-- **If someone has it**, open the task, click their name and choose someone else.
+- **If someone has it**, click their name and choose someone else. In the list the name turns into a button when you point at it.
 - **When creating or editing a task**, use **Assign To**, beside the title. Left blank, nobody has the task. The **×** in it clears it, which is the same as unclaiming the task.
 
 The menu lists everyone who has opened the page and given their name, so people appear in it as they join. The progress bar says who assigned a task. A completed task has to be reopened first.

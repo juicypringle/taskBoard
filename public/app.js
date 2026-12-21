@@ -141,8 +141,8 @@ function matches(task, words) {
   return words.every((word) => haystack.includes(word));
 }
 
-// One labelled part of an open task.
-const section = (title, ...content) => h('div', { className: 'section' }, h('h4', {}, title), h('div', {}, ...content));
+// One part of an open task. Parts that speak for themselves have no title.
+const section = (title, ...content) => h('div', { className: 'section' }, title ? h('h4', {}, title) : null, h('div', {}, ...content));
 
 function taskDetails(task) {
   const adding = addingResource.has(task.id);
@@ -366,7 +366,7 @@ function taskAbout(task) {
       onclick: () => (confirming ? remove(task) : (confirmingDelete = task.id, render())),
     }, confirming ? 'Delete for everyone?' : 'Delete'),
   ].filter(Boolean);
-  return h('div', { className: 'about' }, section('Progress',
+  return h('div', { className: 'about' }, section(null,
     timeline(task),
     buttons.length ? h('div', { className: 'actions' }, ...buttons) : null));
 }
@@ -394,9 +394,9 @@ const taskHead = (task) => [
 
 const taskBody = (task) => [
   taskDetails(task),
-  section('Labels', h('div', { className: 'pills' }, ...taskLabels(task))),
+  section(null, h('div', { className: 'pills', role: 'group', 'aria-label': 'Labels' }, ...taskLabels(task))),
   taskAbout(task),
-  section('Comments', discussion(task)),
+  section(null, discussion(task)),
 ];
 
 const label = (kind, text) => h('span', { className: `pill ${kind}` }, text);
@@ -626,7 +626,7 @@ function replies(task, parent, depth = 1) {
 }
 
 // Each conversation is its own box.
-const discussion = (task) => h('div', { className: 'comments' },
+const discussion = (task) => h('div', { className: 'comments', role: 'group', 'aria-label': 'Comments' },
   ...(task.comments ?? []).filter((comment) => !comment.parentId).map((root) =>
     h('div', { className: 'thread boxed' }, commentBody(task, root), replies(task, root))),
   commentWriter(task));

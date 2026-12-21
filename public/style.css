@@ -250,7 +250,7 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 .close::before { content: ""; width: 12px; height: 12px; background: linear-gradient(45deg, transparent 45%, currentColor 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, currentColor 45% 55%, transparent 55%); }
 
 .details { font-size: 15px; }
-/* Each part of an open task has its name above it */
+/* The parts of an open task. Description and Resources have their name above them */
 .section { padding: 9px 0; }
 .section h4 { margin: 0 0 4px; color: var(--soft); font-size: 13px; font-weight: 600; line-height: 24px; }
 .details p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -1,6 +1,6 @@
 import { createEditor, richText } from './rich.js';
 import { createPrivateList } from './private.js';
-import { createPopover, createSelect, createSuggestions, createTaskWindow, h, onPressOutside } from './ui.js';
+import { createPopover, createSelect, createSuggestions, createTaskWindow, h, onPressOutside, priorityIcon } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const list = $('list');
@@ -11,11 +11,11 @@ description.box.id = 'f-description';
 description.box.setAttribute('aria-required', 'true');
 $('description-editor').replaceWith(description.element);
 
-// The ids match the tab links (#todo) and the status values the server stores.
+// In the order they are listed. The ids match the links in the sidebar (#todo) and the status values the server stores.
 const STATUSES = [
-  { id: 'todo', label: 'To-Do', empty: ['Nothing to do', 'Choose Create Task to add one.'] },
-  { id: 'needs-approval', label: 'Needs Approval', empty: ['Nothing waiting for approval', 'Claimed tasks that still need approval will appear here.'] },
   { id: 'in-progress', label: 'In-Progress', empty: ['Nothing in progress', 'Claimed tasks appear here once they are marked In-Progress.'] },
+  { id: 'needs-approval', label: 'Needs Approval', empty: ['Nothing waiting for approval', 'Claimed tasks that still need approval will appear here.'] },
+  { id: 'todo', label: 'To-Do', empty: ['Nothing to do', 'Choose Create Task to add one.'] },
   { id: 'on-hold', label: 'On-Hold', empty: ['Nothing on hold', 'Tasks that are paused will appear here.'] },
   { id: 'completed', label: 'Completed', empty: ['Nothing completed yet', 'Tasks you check off will appear here.'] },
 ];
@@ -373,7 +373,7 @@ function taskAbout(task) {
 
 /* ---------- open task ---------- */
 
-// Only one task is open at a time, in a window over the list. render() keeps it up to date.
+// Only one task is open at a time, beside the list or in a window over it. render() keeps it up to date.
 const taskWindow = createTaskWindow($('task-dialog'), (id) => {
   statusMenu.close();
   reactionPicker.close();
@@ -381,15 +381,17 @@ const taskWindow = createTaskWindow($('task-dialog'), (id) => {
   addingResource.clear();
   confirmingDelete = null;
   confirmingComment = null;
+  list.querySelector('.open')?.classList.remove('open');
   // The browser returns focus to what opened the task, unless that has been redrawn since.
-  if (document.activeElement === document.body) list.querySelector(`[data-focus="title-${id}"]`)?.focus({ preventScroll: true });
+  if (document.activeElement === document.body || $('task-dialog').contains(document.activeElement)) list.querySelector(`[data-focus="title-${id}"]`)?.focus({ preventScroll: true });
 });
 const openTask = (id) => taskWindow.open(id, render);
 
 const taskHead = (task) => [
   checkbox(task),
-  h('h2', { id: 'task-title' }, h('b', {}, task.name), priorityPill(task)),
+  h('h2', { id: 'task-title' }, task.name),
   taskControls(task, 'task-menu'),
+  h('p', { className: 'meta' }, ...priorityLabel(task), h('span', { className: 'status', 'data-status': task.status }, STATUSES.find(({ id }) => id === task.status).label)),
 ];
 
 const taskBody = (task) => [
@@ -445,9 +447,9 @@ function showComments(task) {
   const opened = taskWindow.id() === task.id;
   if (!opened) openTask(task.id);
   const comments = taskWindow.body.querySelector('.comments');
-  if (!opened) return comments.scrollIntoView({ block: 'start' });
+  if (!opened) return taskWindow.scrollTo(comments);
   comments.lastChild.querySelector('.editor-box').focus({ preventScroll: true });
-  comments.lastChild.scrollIntoView({ block: 'nearest', behavior: scrolling() });
+  taskWindow.scrollTo(comments.lastChild, scrolling());
 }
 
 function commentToggle(task) {
@@ -641,10 +643,8 @@ function approvalPill(task) {
     : label('approved', 'Approved');
 }
 
-const priorityPill = (task) => {
-  const priority = priorityOf(task);
-  return h('span', { className: `pill ${priority}`, title: `${PRIORITIES[priority]} priority` }, PRIORITIES[priority]);
-};
+const priorityMark = (task) => priorityIcon(priorityOf(task), PRIORITIES[priorityOf(task)]);
+const priorityLabel = (task) => [priorityMark(task), `${PRIORITIES[priorityOf(task)]} priority`];
 
 const taskLabels = (task) => [
   task.needsApproval ? approvalPill(task) : null,
@@ -672,31 +672,79 @@ const owner = (task) => (task.status === 'todo' && !task.claimedBy
     'aria-label': `Claim: ${task.name}`,
     'data-focus': `claim-${task.id}`,
     onclick: () => act(task, 'claim'),
-  }, 'CLAIM')
+  }, 'Claim')
   : h('span', {
     className: `owner ${isMe(task.claimedBy) ? 'mine' : ''}`,
     title: task.claimedBy ? `Claimed by ${task.claimedBy}` : 'Nobody claimed this',
-  }, (task.claimedBy || 'Unclaimed').toUpperCase()));
+  }, task.claimedBy || 'Unclaimed'));
 
 const taskControls = (task, menuKey) => h('div', { className: 'controls' },
   commentToggle(task),
   statusActions(task).length ? menuToggle(task, menuKey) : null,
   owner(task));
 
-// A task in the list. Clicking anything but its links and buttons opens it.
-function taskItem(task) {
-  const title = h('button', { type: 'button', className: 'title', 'aria-haspopup': 'dialog', 'data-focus': `title-${task.id}` },
-    h('div', {}, h('b', {}, task.name), priorityPill(task)),
-    task.description ? h('span', { className: 'summary' }, task.description) : null);
-  const pills = h('div', { className: 'pills' },
-    ...taskLabels(task),
-    ...task.resources.map((href, i) => pill('resources', resourceTitle(href), href, `${task.id}-${i}`)));
-  const open = (event) => { if (!event.target.closest('a, button:not(.title)')) openTask(task.id); };
+// A task in the list, on one line. Clicking anything but its links and buttons opens it.
+// In a list of several statuses, a dot shows which one each task has.
+function taskItem(task, mixed) {
+  const { label: status } = STATUSES.find(({ id }) => id === task.status);
+  const comments = (task.comments ?? []).some((comment) => !comment.deletedAt);
+  const cell = (name, content) => h('div', { className: name }, content);
+  const open = (event) => { if (!event.target.closest('a, button:not(.title), .check')) openTask(task.id); };
 
   return h('li', {
-    className: ['task', checkable(task) && 'checkable', task.status === 'completed' && 'done', arrived === task.id && 'arrived'].filter(Boolean).join(' '),
+    className: ['task', task.status === 'completed' && 'done', arrived === task.id && 'arrived', taskWindow.id() === task.id && 'open'].filter(Boolean).join(' '),
     'data-task': task.id,
-  }, checkbox(task), h('div', { className: 'row', onclick: open }, title, taskControls(task, 'menu'), pills));
+    onclick: open,
+  },
+  cell('mark', priorityMark(task)),
+  cell('tick', checkbox(task)),
+  h('button', { type: 'button', className: 'title', 'aria-haspopup': 'dialog', 'data-focus': `title-${task.id}` },
+    mixed ? h('span', { className: 'dot', 'data-status': task.status, role: 'img', 'aria-label': status, title: status }) : null,
+    h('b', { title: task.name }, task.name),
+    task.status === 'todo' && needsApprovalNow(task) ? label('waiting', 'Needs Approval') : null),
+  cell('in-project', h('span', { className: 'pill project', title: task.project }, task.project)),
+  cell('in-ticket', task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null),
+  cell('talk', comments ? commentToggle(task) : null),
+  cell('change', statusActions(task).length ? menuToggle(task, 'menu') : null),
+  cell('who', owner(task)));
+}
+
+/* ---------- filters ---------- */
+
+// Mine and Unclaimed are shortcuts for choices in Claimed By, so they can't contradict it.
+const UNCLAIMED = '(unclaimed)'; // no name can have brackets and still match, as names are compared whole
+let highOnly = false;
+const inProject = $('filter-project');
+const claimer = $('filter-person');
+const filtering = () => Boolean(highOnly || inProject.value || claimer.value);
+const passes = (task) => (!highOnly || priorityOf(task) === 'high')
+  && (!inProject.value || task.project === inProject.value)
+  && (!claimer.value || (task.claimedBy || UNCLAIMED).toLowerCase() === claimer.value);
+
+// Offers what the tasks have now, and keeps what was chosen even if no task has it any more.
+function offer(select, choices) {
+  const { value } = select;
+  const [any] = select.options;
+  if (value && !choices.has(value)) choices.set(value, select.selectedOptions[0].text);
+  const added = [...choices].sort(([, a], [, b]) => a.localeCompare(b)).map(([id, text]) => new Option(text, id));
+  if (select === claimer) added.unshift(new Option('Nobody', UNCLAIMED));
+  select.replaceChildren(any, ...added);
+  select.value = value;
+}
+
+function drawFilters() {
+  offer(inProject, new Map(tasks.map(({ project }) => [project, project])));
+  offer(claimer, new Map(tasks.filter(({ claimedBy }) => claimedBy).map(({ claimedBy }) => [claimedBy.toLowerCase(), claimedBy])));
+  $('mine').setAttribute('aria-pressed', String(isMe(claimer.value)));
+  $('unclaimed').setAttribute('aria-pressed', String(claimer.value === UNCLAIMED));
+  $('high').setAttribute('aria-pressed', String(highOnly));
+  $('clear-filters').hidden = !filtering();
+}
+
+function clearFilters() {
+  highOnly = false;
+  inProject.value = '';
+  claimer.value = '';
 }
 
 /* ---------- grouping and sorting ---------- */
@@ -708,10 +756,11 @@ const updatedAt = (task) => task.updatedAt ?? [
 
 // Newest first, except that priority puts the most urgent first and then the newest.
 const newest = (a, b) => (b.completedAt ?? b.createdAt).localeCompare(a.completedAt ?? a.createdAt);
+const statusRank = (task) => STATUSES.findIndex(({ id }) => id === task.status);
 const byPriority = (a, b) => priorityRank(a) - priorityRank(b) || newest(a, b);
 const SORTS = {
-  // To-Do puts claimed tasks first. A list only ever holds one status, so checking one task is enough.
-  default: (a, b) => (a.status === 'todo' && !a.claimedBy - !b.claimedBy) || byPriority(a, b),
+  // By status, for lists that have several. To-Do puts claimed tasks first.
+  default: (a, b) => statusRank(a) - statusRank(b) || (a.status === 'todo' && !a.claimedBy - !b.claimedBy) || byPriority(a, b),
   // Not called 'priority': browsers saved that as the old default, and it should now mean the new one.
   'by-priority': byPriority,
   updated: (a, b) => updatedAt(b).localeCompare(updatedAt(a)),
@@ -726,11 +775,14 @@ const GROUPS = {
   ticket: { of: (task) => (task.jira ? jiraId(task.jira) : ''), rest: 'No ticket' },
 };
 
-const taskList = (items) => h('ul', {}, ...items.sort(SORTS[$('sort').value]).map(taskItem));
+// The column for checkboxes is left out of lists that have none.
+const taskList = (items, { mixed = false, limit = Infinity, more = null } = {}) =>
+  h('ul', { className: `tasks ${items.some(checkable) ? 'ticks' : ''}` },
+    ...items.sort(SORTS[$('sort').value]).slice(0, limit).map((task) => taskItem(task, mixed)), more);
 
-function groupedTasks(items) {
+function groupedTasks(items, mixed = false) {
   const group = GROUPS[$('group').value];
-  if (!group) return [taskList(items)]; // not grouped, or by status, which render() takes care of
+  if (!group) return [taskList(items, { mixed })]; // not grouped, or by status, which render() takes care of
   const groups = new Map();
   for (const task of items) {
     const name = group.of(task);
@@ -740,38 +792,39 @@ function groupedTasks(items) {
     || (group.order ? group.order.indexOf(a) - group.order.indexOf(b) : a.localeCompare(b, undefined, { numeric: true }));
   return [...groups.keys()].sort(compare).flatMap((name) => [
     h('h3', {}, name || group.rest, h('span', {}, String(groups.get(name).length))),
-    taskList(groups.get(name)),
+    taskList(groups.get(name), { mixed }),
   ]);
 }
 
-// Grouping by status: the open statuses two by two, if there is room, and the completed tasks folded away below.
-let showCompleted = false;
-// Two columns only when most tasks fit their title and buttons on one row.
-const wide = matchMedia('(min-width: 1200px)');
+const statusTitle = ({ id, label, items }) => h('h2', { className: 'status', 'data-status': id }, label, h('span', {}, String(items.length)));
+const statusSection = (section) => h('section', {}, statusTitle(section), ...groupedTasks(section.items));
+
+// All open tasks by status. Long sections show only their first tasks, so the ones below are easy to reach.
+const expanded = new Set(); // sections showing all of their tasks
+const wide = matchMedia('(min-width: 2200px)'); // room for two columns. The same width is in style.css
 wide.addEventListener('change', render);
-const statusTitle = (label, items) => [label, h('span', {}, `(${items.length})`)];
-const statusSection = ({ label, items, empty: message }) => h('section', {},
-  h('h2', {}, ...statusTitle(label, items)),
-  ...(items.length ? groupedTasks(items) : [empty(...message)]));
+
+function boardSection({ id, items, empty: message, ...section }) {
+  const limit = id === 'todo' && wide.matches ? 25 : 10; // To-Do has a column to itself
+  const all = expanded.has(id);
+  const more = items.length <= limit ? null : h('li', { className: 'show-more' }, h('button', {
+    type: 'button',
+    'aria-expanded': String(all),
+    'data-focus': `more-${id}`,
+    onclick: () => { if (!expanded.delete(id)) expanded.add(id); render(); },
+  }, all ? 'Show Fewer' : `Show All ${items.length}`));
+  return h('section', {}, statusTitle({ id, items, ...section }),
+    items.length ? taskList(items, { limit: all ? Infinity : limit, more }) : empty(...message));
+}
 
 function board(sections) {
-  const { label, items } = sections.find(({ id }) => id === 'completed');
-  const [todo, needsApproval, inProgress, onHold] = sections.filter(({ id }) => id !== 'completed').map(statusSection);
-  return [
-    // Each column stacks on its own, so a long list only pushes down what is under it.
-    wide.matches
-      ? h('div', { className: 'board columns' }, h('div', {}, todo, inProgress), h('div', {}, needsApproval, onHold))
-      : h('div', { className: 'board' }, todo, needsApproval, inProgress, onHold),
-    h('section', {},
-      h('h2', {}, h('button', {
-        type: 'button',
-        className: 'fold',
-        'aria-expanded': String(showCompleted),
-        'data-focus': 'fold-completed',
-        onclick: () => { showCompleted = !showCompleted; render(); },
-      }, ...statusTitle(label, items))),
-      ...(showCompleted ? groupedTasks(items) : [])),
-  ];
+  // Sections without tasks are only worth showing when nothing has been filtered out.
+  const shown = new Map(sections.filter(({ items }) => items.length || !filtering()).map((section) => [section.id, boardSection(section)]));
+  const { todo, ...others } = Object.fromEntries(shown);
+  // Each column stacks on its own, so a long list only pushes down what is under it.
+  return wide.matches && todo && Object.keys(others).length
+    ? [h('div', { className: 'columns' }, h('div', {}, ...Object.values(others)), h('div', {}, todo))]
+    : [...shown.values()];
 }
 
 const empty = (title, hint) => h('div', { className: 'empty' }, h('b', {}, title), hint);
@@ -794,6 +847,8 @@ function showList() {
   const hidden = isPrivate();
   $('public-view').hidden = hidden;
   $('private-view').hidden = !hidden;
+  for (const id of ['search', 'new', 'statuses']) $(id).hidden = hidden;
+  for (const id of ['private-new', 'private-note']) $(id).hidden = !hidden;
   $(hidden ? 'show-private' : 'show-public').setAttribute('aria-current', 'page');
   $(hidden ? 'show-public' : 'show-private').removeAttribute('aria-current');
   if (hidden) {
@@ -817,32 +872,29 @@ function render() {
 
   const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0;
-  // Searching and grouping by status both look across every tab.
-  const everywhere = searching || $('group').value === 'status';
-  const found = searching ? tasks.filter((task) => matches(task, words)) : tasks;
-  const current = STATUSES.find(({ id }) => location.hash === `#${id}`) ?? STATUSES[0];
+  drawFilters();
+  const found = tasks.filter((task) => (!searching || matches(task, words)) && passes(task));
+  const current = STATUSES.find(({ id }) => location.hash === `#${id}`); // none means every open task
   const sections = STATUSES.map((status) => ({ ...status, items: found.filter((task) => task.status === status.id) }));
+  const open = found.filter(({ status }) => status !== 'completed');
 
-  const chosen = searching ? '' : everywhere ? 'all' : current.id;
-  for (const { id, items } of [{ id: 'all', items: found }, ...sections]) {
+  const chosen = searching ? '' : current?.id ?? 'all'; // searching looks through every status
+  for (const { id, items } of [{ id: 'all', items: open }, ...sections]) {
     const tab = $(`tab-${id}`);
-    tab.querySelector('span').textContent = `(${items.length})`;
-    if (id === chosen) {
-      if (!tab.hasAttribute('aria-current')) tab.scrollIntoView({ block: 'nearest', inline: 'center' });
-      tab.setAttribute('aria-current', 'page');
-    }
+    tab.querySelector('span').textContent = String(items.length);
+    if (id === chosen) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
   }
 
+  const byStatus = $('group').value === 'status';
+  const items = current ? sections.find(({ id }) => id === current.id).items : open;
   let content;
-  if (searching) {
-    content = sections.filter(({ items }) => items.length).map(statusSection);
-    if (!content.length) content = [empty('No matching tasks', 'Try a name, project, person or ticket ID.')];
-  } else if (everywhere) content = board(sections);
-  else {
-    const { items, empty: message } = sections.find(({ id }) => id === current.id);
-    content = items.length ? groupedTasks(items) : [empty(...message)];
-  }
+  if (searching && found.length) content = sections.filter((section) => section.items.length).map(statusSection);
+  else if (searching) content = [empty('No matching tasks', filtering() ? 'Try clearing the filters.' : 'Try a name, project, person or ticket ID.')];
+  else if (!items.length && filtering()) content = [empty('No matching tasks', 'Try clearing the filters.')];
+  else if (!current && byStatus) content = board(sections.filter(({ id }) => id !== 'completed'));
+  else if (items.length) content = groupedTasks(items, !current);
+  else content = [empty(...(current ?? STATUSES.find(({ id }) => id === 'todo')).empty)];
 
   list.replaceChildren(...content);
   if (taskWindow.id()) {
@@ -956,9 +1008,14 @@ function follow(task) {
   if (isPrivate()) return; // an undo can be pressed after switching lists
   arrived = task.id;
   setTimeout(() => { if (arrived === task.id) arrived = null; }, 1500);
-  // Searching and grouping by status already show every status.
-  if (!search.value.trim() && $('group').value !== 'status') location.hash = `#${task.status}`;
+  // Searching and All Open already show it, unless it was completed.
+  const alone = STATUSES.some(({ id }) => location.hash === `#${id}`);
+  if (!search.value.trim() && alone) location.hash = `#${task.status}`;
   render();
+  if (!list.querySelector(`[data-task="${task.id}"]`) && !alone) {
+    expanded.add(task.status); // it may be further down than its section shows
+    render();
+  }
   const card = list.querySelector(`[data-task="${task.id}"]`);
   if (!card) return;
   if (!taskWindow.id()) card.querySelector('.title').focus({ preventScroll: true });
@@ -1069,6 +1126,11 @@ function restoreDraft() {
   } catch { /* no draft */ }
 }
 
+// The links are folded away unless there are any.
+function showLinks() {
+  if (['f-jira', 'f-plan', 'f-resources'].some((id) => $(id).value)) $('f-links').open = true;
+}
+
 function openForm(task = null) {
   resetForm();
   editing = task;
@@ -1088,6 +1150,8 @@ function openForm(task = null) {
     $('f-resources').value = task.resources.join('\n');
   } else restoreDraft();
   openedWith = formState();
+  $('f-links').open = false;
+  showLinks();
 
   dialog.showModal();
   $('f-name').focus();
@@ -1140,19 +1204,23 @@ $('form').addEventListener('submit', async (event) => {
 
   $('form-error').textContent = '';
   $('submit').disabled = true;
+  let created;
   try {
     if (editing) {
       await api('PATCH', `/api/tasks/${editing.id}`, body);
     } else {
-      await api('POST', '/api/tasks', body);
+      created = await api('POST', '/api/tasks', body);
       search.value = '';
-      location.hash = '#todo';
+      clearFilters();
+      if (STATUSES.some(({ id }) => location.hash === `#${id}`)) location.hash = '#todo';
     }
     resetForm();
     dialog.close();
     await load();
+    if (created) follow(created);
   } catch (error) {
     $('form-error').textContent = error.message;
+    showLinks(); // it may be about one of them
   } finally {
     $('submit').disabled = false;
   }
@@ -1172,19 +1240,22 @@ $('f-project').addEventListener('input', ({ target }) => {
   target.setSelectionRange(caret, caret);
 });
 addEventListener('hashchange', showList);
-$('tab-all').addEventListener('click', () => {
-  search.value = '';
-  choose('group', 'status');
+// Choosing a status ends a search, even if that status was already open.
+for (const id of ['all', ...STATUSES.map((status) => status.id)]) {
+  $(`tab-${id}`).addEventListener('click', () => { search.value = ''; render(); });
+}
+
+$('mine').addEventListener('click', async () => {
+  if (!me && !(await askName('Whose tasks are yours?'))) return;
+  const on = isMe(claimer.value);
+  // Someone who hasn't claimed anything isn't in the list of names yet.
+  if (![...claimer.options].some(({ value }) => value === me.toLowerCase())) claimer.append(new Option(me, me.toLowerCase()));
+  claimer.value = on ? '' : me.toLowerCase();
   render();
 });
-for (const { id } of STATUSES) {
-  // Choosing a tab leaves the views that look across all of them, even if that tab was already open.
-  $(`tab-${id}`).addEventListener('click', () => {
-    search.value = '';
-    if ($('group').value === 'status') choose('group', 'ungrouped');
-    render();
-  });
-}
+$('unclaimed').addEventListener('click', () => { claimer.value = claimer.value === UNCLAIMED ? '' : UNCLAIMED; render(); });
+$('high').addEventListener('click', () => { highOnly = !highOnly; render(); });
+$('clear-filters').addEventListener('click', () => { clearFilters(); render(); $('mine').focus(); });
 
 // The grouping and sorting are remembered in this browser. Not grouping used to be the default and was saved
 // as 'none', so it is now 'ungrouped': browsers with the old default get the new one.
@@ -1192,7 +1263,8 @@ function choose(id, value) {
   if ([...$(id).options].some((option) => option.value === value)) $(id).value = value;
   remembered.set(id, $(id).value);
 }
-for (const id of ['group', 'sort']) createSelect($(id), { labelInside: true });
+for (const id of ['group', 'sort', 'filter-project', 'filter-person']) createSelect($(id), { labelInside: true });
+for (const select of [inProject, claimer]) select.addEventListener('change', render);
 createSelect($('f-priority'));
 createSuggestions($('f-project'), () => [...new Set((tasks ?? []).map(({ project }) => project))].sort());
 

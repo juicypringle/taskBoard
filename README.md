@@ -2,7 +2,7 @@
 
 A small web page where a team keeps its shared tasks: who has claimed what, what is waiting for approval, and what is done. Everyone also has an individual to-do list that only they can see. Changes to shared tasks show up for everyone straight away, without refreshing.
 
-![Tasks grouped by status, two by two, with the completed ones folded away](docs/list.png)
+![Open tasks grouped by status, with the statuses on the left and filters above](docs/list.png)
 
 ## Contents
 
@@ -17,13 +17,14 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 
 ## Using the page
 
-- **Team** and **Individual**, at the top, switch between the team's tasks and your own [individual tasks](#individual-tasks). Everything else here is about the team's.
-- **Create Task** opens a form. Fields marked `*` are required. Clicking outside the form closes it but keeps what you typed, in your browser, until you add the task or press **Clear**.
-- **Click a task** to open it in a window with its description, resources, labels, progress and comments. Close it with the **X**, by clicking outside it, or with Escape. A comment you haven't sent is still there when you open the task again, until you refresh the page.
-- **CLAIM** puts your name on a task. The **⋮** menu has the other status changes.
+- **Team** and **Individual**, at the top left, switch between the team's tasks and your own [individual tasks](#individual-tasks). Everything else here is about the team's.
+- **Create Task** opens a form. Fields marked `*` are required. Clicking outside the form closes it but keeps what you typed, in your browser, until you add the task or press **Clear**. The Jira ticket, operation plan and resources are under **Links**.
+- **Click a task** to open it, with its description, resources, labels, progress and comments. On a wide screen it opens beside the list, so you can click from one task to the next. On others it opens in a window. Close it with the **X** or Escape, or by clicking outside the window. A comment you haven't sent is still there when you open the task again, until you refresh the page.
+- **Claim** puts your name on a task. The **⋮** menu, which appears when you point at a task, has the other status changes.
 - **Search** looks through every status at once: titles, descriptions, people, projects, tickets, labels, links and comments.
-- **Group By** starts as **Status**, which shows every status at once: two by two in a wide window, or one below another in a narrower one. **Completed** is folded away at the bottom until you click it. You can also group by project, priority, claimer or ticket, or choose **None**, to see one status at a time.
-- **The tabs** show a single status. **All** brings back every status at once, the same as **Group By: Status**.
+- **The statuses on the left** show one status at a time. **All Open** shows every task that isn't completed.
+- **Filters** narrow down what is shown, and the numbers on the left. **Mine**, **Unclaimed** and **High Priority** are one click, and you can also choose a **Project** or who a task is **Claimed By**. They are cleared when you refresh the page.
+- **Group By** starts as **Status**. A long status shows only its first tasks, and **Show All** shows the rest. You can also group by project, priority, claimer or ticket, or choose **None**. A colored dot then shows each task's [status](#statuses).
 - **Sort By** priority, last updated or date created. **Default** sorts by priority too, but lists claimed tasks before unclaimed ones in To-Do.
 
 When you change a task's status, the page follows it to its new place. Most changes can be undone from the message that appears.
@@ -42,10 +43,10 @@ When you change a task's status, the page follows it to its new place. Most chan
 
   | Status | Color | Menu |
   |---|---|---|
-  | `TO-DO` | Gray | **Start**, **On-Hold**, **Completed** |
-  | `IN-PROGRESS` | Blue | **Stop**, which returns it to To-Do, **On-Hold**, **Completed** |
-  | `ON-HOLD` | Orange | **Resume**, **Stop**, **Completed** |
-  | `COMPLETED` | Green | **Retask**, which returns it to To-Do |
+  | `To-Do` | Gray | **Start**, **On-Hold**, **Completed** |
+  | `In-Progress` | Blue | **Stop**, which returns it to To-Do, **On-Hold**, **Completed** |
+  | `On-Hold` | Orange | **Resume**, **Stop**, **Completed** |
+  | `Completed` | Green | **Retask**, which returns it to To-Do |
 
 - **Tick a task** to complete it. Completed tasks are folded away at the bottom until you click there. Unticking one returns it to To-Do.
 - Moving and deleting can be undone from the message that appears.
@@ -70,39 +71,44 @@ When you change a task's status, the page follows it to its new place. Most chan
 
 ## Labels
 
-Labels are the rounded pills on each task. **A label with a ↗ arrow is a link** and opens in a new tab. The list shows all of a task's labels, and so does the task when you open it.
+The arrows at the start of a task are its priority:
+
+| Arrows | Priority |
+|---|---|
+| Three, red | High |
+| Two, pale purple | Medium |
+| One, gray | Low |
+
+Labels are the rounded pills. **A label with a ↗ arrow is a link** and opens in a new tab. The list shows the project, the ticket and whether a task in To-Do still needs approval. Open the task to see them all.
 
 | Label | Color | Meaning |
 |---|---|---|
-| `HIGH` | Red | High priority |
-| `MEDIUM` | Yellow | Medium priority |
-| `LOW` | Gray outline | Low priority |
-| `NEEDS APPROVAL` | Purple | Requires approval and doesn't have it yet |
-| `APPROVED` | Green | Approved. With an arrow, it links to where the approval was given |
-| Project, like `PIZZAMAN` | Gray | The project the task belongs to |
+| `Needs Approval` | Yellow | Requires approval and doesn't have it yet |
+| `Approved` | Green | Approved. With an arrow, it links to where the approval was given |
+| Project, like `PIZZAMAN` | Pink | The project the task belongs to |
 | Ticket, like `CIV-142` | Blue | The Jira ticket |
-| `OP PLAN` | Orange | The operation plan |
+| `Op plan` | Orange | The operation plan |
 | A page name | Teal | A resource link |
 
-The box on the right of a task shows who has claimed it:
+The end of a task shows who has claimed it:
 
-| Box | Meaning |
+| Look | Meaning |
 |---|---|
-| Purple dotted outline, `CLAIM` | Nobody has it. Click to claim it |
-| Solid purple, with a name | You have it |
-| Plain outline, with a name | Someone else has it |
+| `Claim`, with a dashed purple outline | Nobody has it. Click to claim it |
+| A name in solid purple | You have it |
+| A plain name | Someone else has it |
 
 ## Statuses
 
-Each status has its own tab, and its own section under **All**.
+Each status has its own place on the left, and all but Completed have a section under **All Open**.
 
-| Status | Meaning | Ways out |
-|---|---|---|
-| **To-Do** | Not started. May or may not be claimed | **Mark In-Progress**, once claimed |
-| **Needs Approval** | Claimed, but waiting for approval | **Mark Approved**, which returns it to To-Do, ready to start |
-| **In-Progress** | Being worked on | **Put On Hold**, or tick the checkbox to complete it |
-| **On-Hold** | Started, then paused | **Resume** |
-| **Completed** | Finished | **Reopen**, or untick the checkbox |
+| Status | Color | Meaning | Ways out |
+|---|---|---|---|
+| **In-Progress** | Blue | Being worked on | **Put On Hold**, or tick the checkbox to complete it |
+| **Needs Approval** | Yellow | Claimed, but waiting for approval | **Mark Approved**, which returns it to To-Do, ready to start |
+| **To-Do** | Gray | Not started. May or may not be claimed | **Mark In-Progress**, once claimed |
+| **On-Hold** | Orange | Started, then paused | **Resume** |
+| **Completed** | Green | Finished | **Reopen**, or untick the checkbox |
 
 ```mermaid
 flowchart LR
@@ -174,7 +180,7 @@ Going backwards removes the steps it undid. A task that is claimed and then uncl
 
 ## Comments
 
-- Comments are part of the open task. The speech bubble on a task shows how many there are. Click it to go straight to them, and again to write one.
+- Comments are part of the open task. The speech bubble on a task shows how many there are, if there are any. Click it to go straight to them, and again to write one.
 - Comments and descriptions can have bold, italics, underline, strikethrough, lists and links. Ctrl or Cmd + Enter sends a comment.
 - You can reply to any comment, including replies.
 - Deleting a comment that has replies leaves "Comment deleted" in its place, so the replies still make sense.

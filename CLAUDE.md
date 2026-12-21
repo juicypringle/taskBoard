@@ -41,8 +41,8 @@ Settings are environment variables:
 | `public/cron.js` | Reading cron schedules and finding their times, for recurring private tasks |
 | `public/private.js` | The private to-do list, called Individual on the page |
 | `public/rich.js` | The text editor, and cleaning formatted text |
-| `public/ui.js` | Building elements (`h`), popovers, dropdowns and suggestions |
-| `public/style.css` | Styles. Every color is a variable at the top, with light and dark values |
+| `public/ui.js` | Building elements (`h`), where tasks open, priority arrows, popovers, dropdowns and suggestions |
+| `public/style.css` | Styles. Every color is a variable at the top. The page is always dark |
 | `docs/ui-map.md` | Where each part of the page lives in the code |
 | `docs/*.png` | Screenshots for the readme, taken with sample tasks |
 | `examples/tasks/` | Made-up tasks that show the [saved format](#task-format) |
@@ -60,6 +60,7 @@ A new file in `public/` must also be added to `STATIC` in `server.js`.
 - **Workflow:** `ACTIONS` in `server.js` lists each action, the statuses it is allowed from and where it leads. `statusActions()` in `app.js` decides which ones the menu offers. Change both together.
 - **Approval:** `settle()` runs on every save. It keeps a claimed task that isn't approved in `needs-approval`, however it got that way. Don't set that status anywhere else.
 - **Progress bar:** tasks keep a full `history`. `currentSteps()` reduces it to the steps that still stand, and `nextStep()` names what comes next.
+- **Screen sizes:** the page is made for desktops. From 1600px the open task sits beside the list, as a `<dialog>` opened with `show()`. Below that it is a window, opened with `showModal()`. From 2200px the tasks are in two columns. Both widths are in `style.css` and in `ui.js` or `app.js`, so change them together.
 - **Undo:** the server remembers the state before each task's latest action, in memory only. `version` counts actions, so an undo is refused if the task has moved since.
 - **Identity:** the page sends the person's name in an `X-User` header and the server trusts it. `currentUser()` is the one place to change when adding a real login.
 - **Permissions:** always enforced in `server.js`. Hiding a button is only a convenience.
@@ -102,10 +103,11 @@ If the format changes, update this table and the examples too.
 - **No outside dependencies:** no packages, CDNs or web fonts in the app.
 - **Never use `innerHTML` with task data.** Build elements with `h()`, which adds text as text. Formatted text goes through `richText()`.
 - **Formatted text is checked twice:** `rich.js` rebuilds it from a list of allowed tags, and `FORMATTING` in `server.js` refuses anything else. To allow a new tag, change both.
+- **One color for each kind of label, not for each value.** Every project looks the same, and so does every name but your own. Purple means selected, yours or the main button.
 - **Links must be `http` or `https`**, checked by `link()` on the server.
 - **The content security policy blocks inline styles and scripts.** Setting `element.style` from code works. `style` attributes in parsed HTML are ignored, and `node.style` reads as empty for them.
 - **Redrawing replaces the whole list and the open task.** Anything that takes typing must be kept in `composers` and have a `data-focus` key, so live updates don't lose text, focus or the cursor.
-- **Nothing outside an open dialog can be clicked.** Popovers from `createPopover` and the message at the bottom move into the dialog on top. Anything else that floats has to be inside the dialog too. Dialogs that open over others come later in `index.html`.
+- **Nothing outside an open window can be clicked**, except when a task is open beside the list. Popovers from `createPopover` and the message at the bottom move into the dialog on top. Anything else that floats has to be inside the dialog too. Dialogs that open over others come later in `index.html`.
 - **No system dropdowns.** Use `createSelect` and `createSuggestions` from `ui.js`.
 - **Names are compared ignoring case.** Use `same()` on the server and `isMe()` on the page.
 - **Older tasks may lack newer fields.** Give a default when reading one, or update the saved tasks.
@@ -120,7 +122,7 @@ node seed.js
 PORT=3917 npm run dev
 ```
 
-Check a change as different people with `/as/<name>`, in light and dark mode, and at phone width (360px). So far it has only been tested in Chromium.
+Check a change as different people with `/as/<name>`, and at 1440, 1920 and 2560px wide, which each have a different layout. Try a long list too: at least 50 tasks in one status. So far it has only been tested in Chromium.
 
 ## Committing
 

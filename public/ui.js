@@ -26,7 +26,26 @@ export function onPressOutside(dialog, callback) {
   dialog.addEventListener('click', (event) => { if (pressed && isOutside(event)) callback(); });
 }
 
-// The window a task opens in. It closes with its X, with Escape, or by clicking outside it.
+// Priority as stacked arrows: three for high, two for medium and one for low.
+export function priorityIcon(priority, name) {
+  const svg = (tag, attributes, ...children) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    node.append(...children);
+    return node;
+  };
+  const count = { high: 3, medium: 2, low: 1 }[priority];
+  const lowest = 11 + (count - 1) * 2.5; // keeps the stack centered
+  return svg('svg', { viewBox: '0 0 14 18', class: `priority ${priority}`, role: 'img', 'aria-label': `${name} priority` },
+    svg('title', {}, `${name} priority`),
+    ...Array.from({ length: count }, (_, i) => svg('path', { d: `M2 ${lowest - i * 5}l5 -4l5 4` })));
+}
+
+// Wide enough for the open task to sit beside the list. The same width is in style.css.
+const beside = matchMedia('(min-width: 1600px)');
+
+// Where a task opens: beside the list if there is room, or else in a window over it. It closes with its X
+// or with Escape, and the window also by clicking outside it.
 // draw(head, body) fills it, and can be called again while it is open. onClose is given the task's id.
 export function createTaskWindow(dialog, onClose) {
   const [head, body] = ['.task-head', '.task-body'].map((name) => dialog.querySelector(name));
@@ -38,7 +57,19 @@ export function createTaskWindow(dialog, onClose) {
   };
   onPressOutside(dialog, close);
   dialog.querySelector('.close').addEventListener('click', close);
+  const show = () => (beside.matches ? dialog.show() : dialog.showModal());
+  beside.addEventListener('change', () => {
+    if (!openId) return;
+    dialog.close();
+    show();
+  });
+  // The browser does this only for windows. An open menu closes first.
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || dialog.matches(':modal')) return;
+    if (!dialog.querySelector('.popover:popover-open')) close();
+  });
   dialog.addEventListener('close', () => {
+    if (dialog.open) return; // it only moved between the two places
     const id = openId;
     openId = null;
     draw([], []);
@@ -50,10 +81,17 @@ export function createTaskWindow(dialog, onClose) {
     close,
     draw,
     id: () => openId,
+    // Scrolls only the task, where scrollIntoView() would also move the page behind it.
+    scrollTo(element, behavior) {
+      body.scrollTo({ top: body.scrollTop + element.getBoundingClientRect().top - body.getBoundingClientRect().top - 12, behavior });
+    },
     open(id, render) {
+      const last = openId;
       openId = id;
+      if (last && last !== id) onClose(last); // beside the list, another task can be open already
       render();
-      dialog.showModal();
+      if (!dialog.open) show();
+      body.focus({ preventScroll: true });
       body.scrollTop = 0;
     },
   };

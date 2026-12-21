@@ -3,85 +3,108 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>CIV TASKS</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%236d35d9'/%3E%3Cpath d='M4.5 8.2l2.4 2.4 4.6-5' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3C/svg%3E">
+<meta name="color-scheme" content="dark">
+<title>Civ Tasks</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23a98bf5'/%3E%3Cpath d='M4.5 8.2l2.4 2.4 4.6-5' fill='none' stroke='%23170d2b' stroke-width='1.8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" type="module"></script>
 </head>
 <body>
-<p id="test-user" hidden>Testing as <b></b> in this tab only. <a href="/">Stop testing</a></p>
-<main>
-  <h1>CIV TASKS</h1>
-
-  <nav class="switch" aria-label="Task lists">
-    <a id="show-public" href="#all">Team</a>
-    <a id="show-private" href="#private">Individual</a>
-  </nav>
-
-  <div id="public-view">
+<div class="top">
+  <p id="test-user" hidden>Testing as <b></b> in this tab only. <a href="/">Stop testing</a></p>
+  <header>
+    <h1>Civ Tasks</h1>
     <input id="search" type="search" placeholder="Search all tasks" aria-label="Search all tasks" autocomplete="off">
+    <button id="new" class="primary" type="button">Create Task</button>
+    <button id="private-new" class="primary" type="button" hidden>Create Task</button>
+  </header>
+</div>
 
-    <div class="view">
-      <div>
-        <label for="group">Group By</label>
-        <select id="group">
-          <option value="status">Status</option>
-          <option value="ungrouped">None</option>
-          <option value="project">Project</option>
-          <option value="priority">Priority</option>
-          <option value="claimed">Claimed By</option>
-          <option value="ticket">Ticket</option>
-        </select>
-      </div>
-      <div>
-        <label for="sort">Sort By</label>
-        <select id="sort">
-          <option value="default">Default</option>
-          <option value="by-priority">Priority</option>
-          <option value="updated">Last Updated</option>
-          <option value="created">Date Created</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="bar">
-      <nav aria-label="Task status">
-        <a id="tab-all" href="#all">All <span></span></a>
-        <a id="tab-todo" href="#todo">To-Do <span></span></a>
-        <a id="tab-needs-approval" href="#needs-approval">Needs Approval <span></span></a>
-        <a id="tab-in-progress" href="#in-progress">In-Progress <span></span></a>
-        <a id="tab-on-hold" href="#on-hold">On-Hold <span></span></a>
-        <a id="tab-completed" href="#completed">Completed <span></span></a>
-      </nav>
-      <button id="new" class="primary" type="button">Create Task</button>
-    </div>
-
-    <p id="notice" role="status" hidden></p>
-    <div id="list"></div>
+<div class="shell">
+  <div class="rail">
+    <nav class="switch" aria-label="Task lists">
+      <a id="show-public" href="#all">Team</a>
+      <a id="show-private" href="#private">Individual</a>
+    </nav>
+    <nav id="statuses" aria-label="Task status">
+      <a id="tab-all" href="#all">All Open <span></span></a>
+      <a id="tab-in-progress" href="#in-progress" data-status="in-progress">In-Progress <span></span></a>
+      <a id="tab-needs-approval" href="#needs-approval" data-status="needs-approval">Needs Approval <span></span></a>
+      <a id="tab-todo" href="#todo" data-status="todo">To-Do <span></span></a>
+      <a id="tab-on-hold" href="#on-hold" data-status="on-hold">On-Hold <span></span></a>
+      <a id="tab-completed" href="#completed" data-status="completed">Completed <span></span></a>
+    </nav>
+    <p id="private-note" class="hint" hidden>These tasks are private, only you can see them.</p>
   </div>
 
-  <div id="private-view" hidden>
-    <div class="private-bar">
-      <p class="hint">These tasks are private, only you can see them.</p>
-      <button id="private-new" class="primary" type="button">Create Task</button>
+  <main>
+    <div id="public-view">
+      <div class="view">
+        <div class="filters" role="group" aria-label="Filters">
+          <button id="mine" class="chip" type="button" aria-pressed="false">Mine</button>
+          <button id="unclaimed" class="chip" type="button" aria-pressed="false">Unclaimed</button>
+          <button id="high" class="chip" type="button" aria-pressed="false">High Priority</button>
+          <div>
+            <label for="filter-project">Project</label>
+            <select id="filter-project"><option value="">Any</option></select>
+          </div>
+          <div>
+            <label for="filter-person">Claimed By</label>
+            <select id="filter-person"><option value="">Anyone</option></select>
+          </div>
+          <button id="clear-filters" class="text" type="button" hidden>Clear filters</button>
+        </div>
+        <div class="arrange">
+          <div>
+            <label for="group">Group By</label>
+            <select id="group">
+              <option value="status">Status</option>
+              <option value="ungrouped">None</option>
+              <option value="project">Project</option>
+              <option value="priority">Priority</option>
+              <option value="claimed">Claimed By</option>
+              <option value="ticket">Ticket</option>
+            </select>
+          </div>
+          <div>
+            <label for="sort">Sort By</label>
+            <select id="sort">
+              <option value="default">Default</option>
+              <option value="by-priority">Priority</option>
+              <option value="updated">Last Updated</option>
+              <option value="created">Date Created</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <p id="notice" role="status" hidden></p>
+      <div id="list"></div>
     </div>
-    <div id="private-list"></div>
-  </div>
-</main>
 
-<dialog id="task-dialog" class="task-dialog" aria-labelledby="task-title">
-  <div class="task-head"></div>
-  <button class="icon close" type="button" title="Close" aria-label="Close"></button>
-  <div class="task-body" tabindex="-1" autofocus></div>
-  <div id="tip" role="tooltip" hidden></div>
-</dialog>
+    <div id="private-view" hidden>
+      <div id="private-list"></div>
+    </div>
+  </main>
 
-<dialog id="private-task-dialog" class="task-dialog" aria-labelledby="private-task-title">
-  <div class="task-head"></div>
-  <button class="icon close" type="button" title="Close" aria-label="Close"></button>
-  <div class="task-body" tabindex="-1" autofocus></div>
-</dialog>
+  <!-- On a wide screen the open task sits here. On others it is a window over the page. -->
+  <aside class="panel" aria-label="Open task">
+    <p class="placeholder">Choose a task to see it here.</p>
+
+    <dialog id="task-dialog" class="task-dialog" aria-labelledby="task-title">
+      <div class="task-head"></div>
+      <button class="icon close" type="button" title="Close" aria-label="Close"></button>
+      <div class="task-body" tabindex="-1" autofocus></div>
+      <div id="tip" role="tooltip" hidden></div>
+    </dialog>
+
+    <dialog id="private-task-dialog" class="task-dialog" aria-labelledby="private-task-title">
+      <div class="task-head"></div>
+      <button class="icon close" type="button" title="Close" aria-label="Close"></button>
+      <div class="task-body" tabindex="-1" autofocus></div>
+    </dialog>
+  </aside>
+</div>
 
 <dialog id="dialog" aria-labelledby="dialog-title">
   <form id="form" novalidate>
@@ -115,14 +138,17 @@
       </div>
     </div>
 
-    <label for="f-jira">Jira Ticket <small>optional</small></label>
-    <input id="f-jira" inputmode="url" autocomplete="off" placeholder="https://…/browse/ABC-123">
+    <details id="f-links">
+      <summary>Links <small>optional: Jira ticket, operation plan and resources</small></summary>
+      <label for="f-jira">Jira Ticket</label>
+      <input id="f-jira" inputmode="url" autocomplete="off" placeholder="https://…/browse/ABC-123">
 
-    <label for="f-plan">Operation Plan <small>optional</small></label>
-    <input id="f-plan" inputmode="url" autocomplete="off" placeholder="https://…">
+      <label for="f-plan">Operation Plan</label>
+      <input id="f-plan" inputmode="url" autocomplete="off" placeholder="https://…">
 
-    <label for="f-resources">Resource Links <small>optional, one per line</small></label>
-    <textarea id="f-resources" rows="2" placeholder="https://…"></textarea>
+      <label for="f-resources">Resource Links <small>one per line</small></label>
+      <textarea id="f-resources" rows="2" placeholder="https://…"></textarea>
+    </details>
 
     <p class="hint required-hint"><span class="star" aria-hidden="true">*</span> Required</p>
     <p id="form-error" class="form-error" role="alert"></p>

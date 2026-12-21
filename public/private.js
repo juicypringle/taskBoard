@@ -2,7 +2,7 @@
 // Nothing here is ever sent to the server.
 import { latestTime, nextTime, parseCron } from './cron.js';
 import { createEditor, richText } from './rich.js';
-import { createPopover, createSelect, createTaskWindow, h, onPressOutside } from './ui.js';
+import { createPopover, createSelect, createTaskWindow, h, onPressOutside, priorityIcon } from './ui.js';
 
 const STATUSES = { todo: 'To-Do', 'in-progress': 'In-Progress', 'on-hold': 'On-Hold', completed: 'Completed' };
 const PRIORITIES = { high: 'High', medium: 'Medium', low: 'Low' }; // most urgent first
@@ -310,14 +310,16 @@ export function createPrivateList({ list, taskDialog, dialog, createButton, key,
     onclick: () => { statusMenu.close(); move(task, id); },
   }, label))));
 
-  // Only one task is open at a time, in a window over the list. render() keeps it up to date.
+  // Only one task is open at a time, beside the list or in a window over it. render() keeps it up to date.
   const taskWindow = createTaskWindow(taskDialog, (id) => {
     statusMenu.close();
+    list.querySelector('.open')?.classList.remove('open');
     // The browser returns focus to what opened the task, unless that has been redrawn since.
-    if (document.activeElement === document.body) list.querySelector(`[data-focus="title-${id}"]`)?.focus({ preventScroll: true });
+    if (document.activeElement === document.body || taskDialog.contains(document.activeElement)) list.querySelector(`[data-focus="title-${id}"]`)?.focus({ preventScroll: true });
   });
 
-  const priorityPill = ({ priority }) => h('span', { className: `pill ${priority}`, title: `${PRIORITIES[priority]} priority` }, PRIORITIES[priority]);
+  const priorityMark = ({ priority }) => priorityIcon(priority, PRIORITIES[priority]);
+  const statusPill = ({ status }) => h('span', { className: 'pill status-pill', 'data-status': status }, STATUSES[status]);
 
   const checkbox = (task) => h('label', { className: 'check' }, h('input', {
     type: 'checkbox',
@@ -327,13 +329,11 @@ export function createPrivateList({ list, taskDialog, dialog, createButton, key,
     onchange: (event) => move(task, event.target.checked ? 'completed' : 'todo'),
   }));
 
-  const controls = (task, menuKey) => h('div', { className: 'controls' },
-    h('span', { className: `pill ${task.status}` }, STATUSES[task.status]), menuToggle(task, menuKey));
-
   const taskHead = (task) => [
     checkbox(task),
-    h('h2', { id: 'private-task-title' }, h('b', {}, task.title), priorityPill(task)),
-    controls(task, 'private-task-menu'),
+    h('h2', { id: 'private-task-title' }, task.title),
+    h('div', { className: 'controls' }, statusPill(task), menuToggle(task, 'private-task-menu')),
+    h('p', { className: 'meta' }, priorityMark(task), `${PRIORITIES[task.priority]} priority`),
   ];
 
   const taskBody = (task) => [h('div', { className: 'details private-details' },
@@ -345,17 +345,21 @@ export function createPrivateList({ list, taskDialog, dialog, createButton, key,
       h('button', { type: 'button', 'data-focus': `edit-${task.id}`, onclick: () => openForm(task) }, 'Edit'),
       h('button', { type: 'button', 'data-focus': `delete-${task.id}`, onclick: () => remove(task) }, 'Delete')))];
 
-  // A task in the list. Clicking anything but its buttons opens it.
+  // A task in the list, on one line. Clicking anything but its buttons opens it.
   function row(task) {
-    const open = (event) => { if (!event.target.closest('button:not(.title)')) taskWindow.open(task.id, render); };
-    return h('li', { className: `task checkable ${task.status === 'completed' ? 'done' : ''}` },
-      checkbox(task),
-      h('div', { className: 'row', onclick: open },
-        h('button', { type: 'button', className: 'title', 'aria-haspopup': 'dialog', 'data-focus': `title-${task.id}` },
-          h('div', {}, h('b', {}, task.title), priorityPill(task)),
-          task.description ? h('span', { className: 'summary' }, task.description) : null,
-          task.repeat ? repeats(task) : null),
-        controls(task, 'private-menu')));
+    const cell = (name, content) => h('div', { className: name }, content);
+    const open = (event) => { if (!event.target.closest('button:not(.title), .check')) taskWindow.open(task.id, render); };
+    return h('li', {
+      className: ['task', task.status === 'completed' && 'done', taskWindow.id() === task.id && 'open'].filter(Boolean).join(' '),
+      onclick: open,
+    },
+    cell('mark', priorityMark(task)),
+    cell('tick', checkbox(task)),
+    h('button', { type: 'button', className: 'title', 'aria-haspopup': 'dialog', 'data-focus': `title-${task.id}` },
+      h('b', { title: task.title }, task.title),
+      task.repeat ? repeats(task) : null),
+    cell('state', statusPill(task)),
+    cell('change', menuToggle(task, 'private-menu')));
   }
 
   // Says when it repeats, and when that is next. A custom schedule doesn't say the time itself.
@@ -365,8 +369,8 @@ export function createPrivateList({ list, taskDialog, dialog, createButton, key,
     return h('span', { className: 'repeats' }, `${describe(task.repeat)}, next ${formatDate(next)}${custom ? `, ${formatTime(next)}` : ''}`);
   }
 
-  const rows = (tasks) => h('ul', {}, ...tasks.map(row));
-  const heading = (label, tasks) => [label, h('span', {}, `(${tasks.length})`)];
+  const rows = (tasks) => h('ul', { className: 'tasks ticks' }, ...tasks.map(row));
+  const heading = (label, tasks) => [label, h('span', {}, String(tasks.length))];
   const empty = (title, hint) => h('div', { className: 'empty' }, h('b', {}, title), hint);
 
   function render() {

@@ -163,7 +163,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .task {
   --tick: 0px;
   display: grid;
-  grid-template-columns: 18px var(--tick) minmax(0, 1fr) 116px 100px 46px 32px 96px;
+  grid-template-columns: 18px var(--tick) minmax(0, 1fr) 116px 100px 48px 96px 32px;
   align-items: center;
   column-gap: 10px;
   min-height: 42px;
@@ -198,14 +198,17 @@ ul { margin: 0; padding: 0; list-style: none; }
 .title .pill, .title .repeats { flex: none; }
 .done .title b { color: var(--soft); text-decoration: line-through; }
 .in-project, .in-ticket, .state { display: flex; }
-.talk { display: flex; justify-content: flex-end; }
+.talk { display: flex; }
 .talk .icon { min-width: 0; padding: 0 5px; border-color: transparent; background: none; color: var(--comments); font-weight: 550; }
 .talk .icon:hover { border-color: var(--line); background: var(--panel); }
-/* The menu shows on the task being pointed at, or reached with the keyboard */
+/* The menu shows on one task: the one being pointed at, or else the one reached with the keyboard */
 .change .icon { min-width: 32px; padding: 0; border-color: transparent; background: none; color: var(--soft); opacity: 0; }
-.task:hover .change .icon, .task:focus-within .change .icon, .change .icon[aria-expanded="true"] { opacity: 1; }
+[data-pointing] .task:hover .change .icon, :root:not([data-pointing]) .task:focus-within .change .icon { opacity: 1; }
+/* While a menu is open, only its own */
+#list:has(.change [aria-expanded="true"]) .change .icon:not([aria-expanded="true"]), #private-list:has(.change [aria-expanded="true"]) .change .icon:not([aria-expanded="true"]) { opacity: 0; }
+.change .icon[aria-expanded="true"] { opacity: 1; }
 .change .icon:hover, .change .icon[aria-expanded="true"] { border-color: var(--line); background: var(--panel); color: var(--ink); }
-@media (hover: none) { .change .icon { opacity: 1; } }
+@media (hover: none) { main .task .change .icon { opacity: 1; } }
 .who { display: flex; }
 
 .owner { max-width: 100%; color: var(--soft); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -368,6 +371,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 }
 .comment-toggle::before {
   content: "";
+  flex: none;
   width: 16px;
   height: 16px;
   background: currentColor;
@@ -563,8 +567,8 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 /* ---------- screen sizes ---------- */
 
 /* Room for the open task beside the list. The same width is in ui.js. */
-@media (min-width: 1600px) {
-  .shell { grid-template-columns: 232px minmax(0, 1fr) clamp(500px, 28vw, 620px); }
+@media (min-width: 1680px) {
+  .shell { grid-template-columns: 232px minmax(0, 1fr) clamp(480px, 28vw, 620px); }
   .panel { display: block; border-left: 1px solid var(--line); background: var(--panel); }
   .placeholder { display: grid; place-content: center; height: 100%; margin: 0; color: var(--soft); }
   .panel:has(dialog[open]) .placeholder { display: none; }
@@ -576,29 +580,37 @@ dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
   .panel .timeline .ahead { flex-grow: 0; padding-inline: 16px; }
 }
 /* Two columns of tasks. The same width is in app.js. */
-@media (min-width: 2200px) { body { font-size: 16px; } .task { min-height: 44px; } }
+@media (min-width: 2500px) { body { font-size: 16px; } .task { min-height: 44px; } }
 
 /* A narrow window: the sidebar moves to the top, and each task takes two lines */
-@media (max-width: 1099px) {
+@media (max-width: 1199px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
   .rail { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; height: auto; padding: 12px 20px; border: 0; border-bottom: 1px solid var(--line); }
-  .switch { flex: none; width: 200px; margin: 0; }
+  .switch { flex: none; width: 180px; margin: 0; }
   #statuses { display: flex; flex-wrap: wrap; }
-  #statuses a { gap: 7px; padding: 5px 9px; font-size: 14px; }
+  #statuses a { gap: 7px; padding: 5px 8px; font-size: 14px; }
   #tab-completed { margin: 0; }
   #tab-completed::after { content: none; }
   .top header { grid-template-columns: auto minmax(0, 1fr) auto; }
   main { padding-inline: 20px; }
 }
 @media (max-width: 899px) {
-  #public-view .task { grid-template: "mark tick title title title title title" 34px "mark tick project ticket talk change who" 32px / 18px var(--tick) auto auto 1fr 32px 96px; padding-block: 4px; }
+  #public-view .task { grid-template: "mark tick title title title title change" 32px "mark tick project ticket talk who change" 30px / 18px var(--tick) 116px 100px 48px minmax(0, 1fr) 32px; padding-block: 4px 6px; }
   #public-view .mark { grid-area: mark; }
   #public-view .tick { grid-area: tick; }
   #public-view .title { grid-area: title; }
   .in-project { grid-area: project; }
+  .tasks:not(.ticks) .in-project { margin-left: -10px; } /* lines up with the title */
   .in-ticket { grid-area: ticket; }
-  .talk { grid-area: talk; justify-content: flex-start; }
+  .talk { grid-area: talk; }
   #public-view .change { grid-area: change; }
   .who { grid-area: who; }
+  /* When it repeats goes under the title */
+  #private-view .title { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding-block: 7px; }
+  #private-view .title > * { max-width: 100%; }
+}
+/* Too narrow for columns, so what a task has follows on */
+@media (max-width: 599px) {
+  #public-view .task { grid-template: "mark tick title title title title title" 32px "mark tick project ticket talk who change" 30px / 18px var(--tick) minmax(0, auto) minmax(0, auto) auto minmax(60px, 1fr) 32px; }
 }
 @media (max-width: 560px) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } #form .pair > :first-child { grid-column: 1 / -1; } }

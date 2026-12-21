@@ -25,7 +25,7 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 - **The statuses on the left** show one status at a time. **All Open** shows every task that isn't completed.
 - **Filters** narrow down what is shown, and the numbers on the left. **Mine**, **Unclaimed** and **High Priority** are one click, and you can also choose a **Project** or who a task is **Claimed By**. They are cleared when you refresh the page.
 - **Group By** starts as **Status**. A long status shows only its first tasks, and **Show All** shows the rest. You can also group by project, priority, claimer or ticket, or choose **None**. A colored dot then shows each task's [status](#statuses).
-- **Sort By** priority, last updated or date created. **Default** sorts by priority too, but lists claimed tasks before unclaimed ones in To-Do.
+- **Sort By** priority, last updated or date created. **Default** puts the highest priority first and then the newest, but lists claimed tasks before unclaimed ones in To-Do.
 
 When you change a task's status, the page follows it to its new place. Most changes can be undone from the message that appears.
 
@@ -104,9 +104,9 @@ Each status has its own place on the left, and all but Completed have a section 
 
 | Status | Color | Meaning | Ways out |
 |---|---|---|---|
+| **To-Do** | Gray | Not started. May or may not be claimed | **Mark In-Progress**, once claimed |
 | **In-Progress** | Blue | Being worked on | **Put On Hold**, or tick the checkbox to complete it |
 | **Needs Approval** | Yellow | Claimed, but waiting for approval | **Mark Approved**, which returns it to To-Do, ready to start |
-| **To-Do** | Gray | Not started. May or may not be claimed | **Mark In-Progress**, once claimed |
 | **On-Hold** | Orange | Started, then paused | **Resume** |
 | **Completed** | Green | Finished | **Reopen**, or untick the checkbox |
 

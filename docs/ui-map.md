@@ -30,7 +30,7 @@ Where each part of the page lives in the code. Find what you see on the page, th
 │  │        └─ li.task          taskItem(), one cell for each column
 │  └─ #private-view             Individual
 │     └─ #private-list          drawn by render() in private.js
-└─ .panel                       right side from 1600px. Otherwise takes no space
+└─ .panel                       right side from 1680px. Otherwise takes no space
    ├─ .placeholder              nothing is open
    ├─ #task-dialog              the open team task
    │  ├─ .task-head             taskHead(): .check, title, .controls, .meta
@@ -83,7 +83,7 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 
 | On the page | Code | Styles | Server |
 |---|---|---|---|
-| Task in the list, and its columns | `taskItem()` | `.task`, and `.mark`, `.tick`, `.title`, `.in-project`, `.in-ticket`, `.talk`, `.change`, `.who` for each column | |
+| Task in the list, and its columns | `taskItem()` | `.task`, and `.mark`, `.tick`, `.title`, `.in-project`, `.in-ticket`, `.talk`, `.who`, `.change` for each column | |
 | Priority arrows | `priorityMark()`, `priorityLabel()`, and `priorityIcon()` in `ui.js` | `.priority` | |
 | Status dot, when a list has several statuses | `mixed` in `taskItem()` | `.dot` | |
 | Open task, beside the list or in a window | `openTask()`, `taskWindow`, `taskHead()`, `taskBody()`, and `createTaskWindow()` in `ui.js` | `.panel`, `.task-dialog`, `.task-head`, `.task-body` | |
@@ -92,6 +92,7 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 | Title in the list | `title` in `taskItem()` | `.title` | |
 | Priority and status under the title of an open task | `taskHead()` | `.meta` | |
 | Speech bubble with a count | `commentToggle()`, `showComments()` | `.icon`, `.comment-toggle` | |
+| Which task's ⋮ shows | `data-pointing`, under "start" | `.change .icon` | |
 | ⋮ menu | `menuToggle()`, `fillMenu()`, `statusActions()`, `actionLabel()`; its popover is `#menu` | `.more`, `.menu` | `ACTIONS`, `act()` |
 | Claim button, or the claimer's name | `owner()` | `.owner`, `.claim`, `.mine` | `claim` in `ACTIONS` |
 | Parts of an open task, and the names above Description and Resources | `section()` | `.section` | |

@@ -13,9 +13,9 @@ $('description-editor').replaceWith(description.element);
 
 // In the order they are listed. The ids match the links in the sidebar (#todo) and the status values the server stores.
 const STATUSES = [
+  { id: 'todo', label: 'To-Do', empty: ['Nothing to do', 'Choose Create Task to add one.'] },
   { id: 'in-progress', label: 'In-Progress', empty: ['Nothing in progress', 'Claimed tasks appear here once they are marked In-Progress.'] },
   { id: 'needs-approval', label: 'Needs Approval', empty: ['Nothing waiting for approval', 'Claimed tasks that still need approval will appear here.'] },
-  { id: 'todo', label: 'To-Do', empty: ['Nothing to do', 'Choose Create Task to add one.'] },
   { id: 'on-hold', label: 'On-Hold', empty: ['Nothing on hold', 'Tasks that are paused will appear here.'] },
   { id: 'completed', label: 'Completed', empty: ['Nothing completed yet', 'Tasks you check off will appear here.'] },
 ];
@@ -705,8 +705,8 @@ function taskItem(task, mixed) {
   cell('in-project', h('span', { className: 'pill project', title: task.project }, task.project)),
   cell('in-ticket', task.jira ? pill('jira', jiraId(task.jira), task.jira, task.id) : null),
   cell('talk', comments ? commentToggle(task) : null),
-  cell('change', statusActions(task).length ? menuToggle(task, 'menu') : null),
-  cell('who', owner(task)));
+  cell('who', owner(task)),
+  cell('change', statusActions(task).length ? menuToggle(task, 'menu') : null));
 }
 
 /* ---------- filters ---------- */
@@ -801,7 +801,7 @@ const statusSection = (section) => h('section', {}, statusTitle(section), ...gro
 
 // All open tasks by status. Long sections show only their first tasks, so the ones below are easy to reach.
 const expanded = new Set(); // sections showing all of their tasks
-const wide = matchMedia('(min-width: 2200px)'); // room for two columns. The same width is in style.css
+const wide = matchMedia('(min-width: 2500px)'); // room for two columns. The same width is in style.css
 wide.addEventListener('change', render);
 
 function boardSection({ id, items, empty: message, ...section }) {
@@ -823,7 +823,7 @@ function board(sections) {
   const { todo, ...others } = Object.fromEntries(shown);
   // Each column stacks on its own, so a long list only pushes down what is under it.
   return wide.matches && todo && Object.keys(others).length
-    ? [h('div', { className: 'columns' }, h('div', {}, ...Object.values(others)), h('div', {}, todo))]
+    ? [h('div', { className: 'columns' }, h('div', {}, todo), h('div', {}, ...Object.values(others)))]
     : [...shown.values()];
 }
 
@@ -1239,6 +1239,9 @@ $('f-project').addEventListener('input', ({ target }) => {
   target.value = tidy(target.value);
   target.setSelectionRange(caret, caret);
 });
+// The ⋮ of only one task shows: the one being pointed at, or else the one reached with the keyboard.
+addEventListener('pointermove', () => document.documentElement.setAttribute('data-pointing', ''), { passive: true });
+addEventListener('keydown', () => document.documentElement.removeAttribute('data-pointing'));
 addEventListener('hashchange', showList);
 // Choosing a status ends a search, even if that status was already open.
 for (const id of ['all', ...STATUSES.map((status) => status.id)]) {

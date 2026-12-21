@@ -42,7 +42,7 @@ export function priorityIcon(priority, name) {
 }
 
 // Wide enough for the open task to sit beside the list. The same width is in style.css.
-const beside = matchMedia('(min-width: 1600px)');
+const beside = matchMedia('(min-width: 1680px)');
 
 // Where a task opens: beside the list if there is room, or else in a window over it. It closes with its X
 // or with Escape, and the window also by clicking outside it.

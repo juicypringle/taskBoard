@@ -60,7 +60,7 @@ A new file in `public/` must also be added to `STATIC` in `server.js`.
 - **Workflow:** `ACTIONS` in `server.js` lists each action, the statuses it is allowed from and where it leads. `statusActions()` in `app.js` decides which ones the menu offers. Change both together.
 - **Approval:** `settle()` runs on every save. It keeps a claimed task that isn't approved in `needs-approval`, however it got that way. Don't set that status anywhere else.
 - **Progress bar:** tasks keep a full `history`. `currentSteps()` reduces it to the steps that still stand, and `nextStep()` names what comes next.
-- **Screen sizes:** the page is made for desktops. From 1600px the open task sits beside the list, as a `<dialog>` opened with `show()`. Below that it is a window, opened with `showModal()`. From 2200px the tasks are in two columns. Both widths are in `style.css` and in `ui.js` or `app.js`, so change them together.
+- **Screen sizes:** the page is made for desktops. From 1680px the open task sits beside the list, as a `<dialog>` opened with `show()`. Below that it is a window, opened with `showModal()`. From 2500px the tasks are in two columns. Below 1200px the sidebar moves to the top, and below 900px each task takes two lines. Both widths are in `style.css` and in `ui.js` or `app.js`, so change them together.
 - **Undo:** the server remembers the state before each task's latest action, in memory only. `version` counts actions, so an undo is refused if the task has moved since.
 - **Identity:** the page sends the person's name in an `X-User` header and the server trusts it. `currentUser()` is the one place to change when adding a real login.
 - **Permissions:** always enforced in `server.js`. Hiding a button is only a convenience.
@@ -122,7 +122,7 @@ node seed.js
 PORT=3917 npm run dev
 ```
 
-Check a change as different people with `/as/<name>`, and at 1440, 1920 and 2560px wide, which each have a different layout. Try a long list too: at least 50 tasks in one status. So far it has only been tested in Chromium.
+Check a change as different people with `/as/<name>`, and at 800, 1000, 1440, 1920 and 2560px wide, which each have a different layout. Try a long list too: at least 50 tasks in one status. So far it has only been tested in Chromium.
 
 ## Committing
 

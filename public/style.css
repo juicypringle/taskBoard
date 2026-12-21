@@ -241,7 +241,8 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 .task-dialog[open] { display: flex; flex-direction: column; }
 .task-head { display: flex; flex: none; align-items: flex-start; gap: 6px 12px; padding: 14px 62px 14px 20px; border-bottom: 1px solid var(--line); }
 .task-head h2 { flex: 1; max-height: 30dvh; margin: 0; padding-block: 3px; font-size: 18px; line-height: 26px; overflow-y: auto; overflow-wrap: anywhere; }
-.task-head h2 .pill { display: inline-block; margin-left: 10px; padding-block: 1px; overflow: visible; vertical-align: 1px; }
+.task-head h2 > :first-child { margin-right: 10px; } /* not on the label, which can wrap to its own line */
+.task-head h2 .pill { display: inline-block; padding-block: 1px; overflow: visible; vertical-align: 1px; }
 .task-head .check { position: static; width: auto; height: 32px; }
 .task-head .controls { padding: 0; }
 .task-body { min-height: 0; padding: 10px 20px 14px; outline: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -249,9 +250,9 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 .close::before { content: ""; width: 12px; height: 12px; background: linear-gradient(45deg, transparent 45%, currentColor 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, currentColor 45% 55%, transparent 55%); }
 
 .details { font-size: 15px; }
-/* Each part of an open task has its name on the left */
-.section { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 16px; padding: 9px 0; }
-.section h4 { margin: 0; color: var(--soft); font-size: 13px; font-weight: 600; line-height: 24px; }
+/* Each part of an open task has its name above it */
+.section { padding: 9px 0; }
+.section h4 { margin: 0 0 4px; color: var(--soft); font-size: 13px; font-weight: 600; line-height: 24px; }
 .details p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .about .actions { margin-top: 16px; }
 
@@ -549,7 +550,6 @@ main:has(#public-view:not([hidden]) .columns) { max-width: 1320px; }
   .task-body { padding: 8px 16px 12px; }
   .close { top: 12px; right: 16px; }
   .owner { line-height: 38px; }
-  .section { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .private-bar { flex-direction: column-reverse; align-items: stretch; }
   dialog { padding: 18px; }
   .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }

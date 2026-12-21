@@ -84,7 +84,7 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 | Speech bubble with a count | `commentToggle()`, `showComments()` | `.icon`, `.comment-toggle` | |
 | ⋮ menu | `menuToggle()`, `fillMenu()`, `statusActions()`, `actionLabel()`; its popover is `#menu` | `.more`, `.menu` | `ACTIONS`, `act()` |
 | CLAIM button, or the claimer's name | `owner()` | `.owner`, `.claim`, `.mine` | `claim` in `ACTIONS` |
-| Name beside each part of an open task | `section()` | `.section` | |
+| Name above each part of an open task | `section()` | `.section` | |
 | Description | `taskDetails()`, `richText()` in `rich.js` | `.details`, `.boxed`, `.rich` | |
 | Resource links and their × | `taskDetails()`, `resourceTitle()`, `removeResource()` | `.resources`, `.resource`, `.remove` | `removeResource()` |
 | + button and its link box | `toggleResourceForm()`, `resourceForm()`, `closeResourceForms()` | `.add`, `.resource-form` | `addResource()` |

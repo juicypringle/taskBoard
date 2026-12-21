@@ -388,7 +388,7 @@ const openTask = (id) => taskWindow.open(id, render);
 
 const taskHead = (task) => [
   checkbox(task),
-  h('h2', { id: 'task-title' }, task.name, priorityPill(task)),
+  h('h2', { id: 'task-title' }, h('span', {}, task.name), priorityPill(task)),
   taskControls(task, 'task-menu'),
 ];
 

@@ -46,8 +46,8 @@ Where each part of the page lives in the code. Find what you see on the page, th
    │  └─ #tip                   tooltip of the progress bar
    └─ #private-task-dialog      the open individual task, built the same way
 
-Dialogs:   #dialog  #private-dialog  #who  #approve  #source  #assign
-Floating:  #menu  #reactions  #toast, which move into the open dialog
+Dialogs:   #dialog  #private-dialog  #who  #approve  #source
+Floating:  #menu  #assignees  #reactions  #toast, which move into the open dialog
 Template:  #editor
 ```
 
@@ -99,7 +99,7 @@ Everything here is built in code. `taskItem()` draws a task in the list and `tas
 | Checkbox | `checkbox()`, `checkable()`, then `act()` | `.check`, `.checkable`, `.done` | `complete`, `reopen` in `ACTIONS` |
 | Title in the list | `titleButton()` | `.title` | |
 | Priority, status and claimer under the title of an open task | `taskHead()` | `.meta`, `.person` | |
-| Pencil beside the claimer, for admins | `assignButton()`, `act()`, `askAssignee()` | `.meta .edit` | `assign` in `ACTIONS` |
+| For admins, the claimer's name as a menu, or the arrow beside Claim | `claimedBy()`, `people()`, `fillAssignees()`; its popover is `#assignees` | `.assign`, `.split`, `.options` | `assign` in `ACTIONS`, `knownUser()` |
 | Speech bubble with a count, in the list | `commentToggle()`, `showComments()` | `.icon`, `.comment-toggle` | |
 | Status menu, opened from the [progress bar](#progress-bar) | `taskActions()`, `fillMenu()`, `actionLabel()`; its popover is `#menu` | `.menu`, `.apart` for the line in it | `ACTIONS`, `act()` |
 | Claim button, or the claimer's name | `owner()`, and `fitNames()` for the width of the column | `.owner`, `.claim`, `.mine` | `claim` in `ACTIONS` |
@@ -171,12 +171,12 @@ All of the code is in `public/private.js`, inside `createPrivateList()` unless m
 |---|---|---|---|
 | Create or edit a team task | `#dialog`, `#form`, fields `#f-…` | `openForm()`, `FIELDS`, the `submit` handler | `dialog`, `.pair`, `.radios` |
 | Resources, and the box for adding one | `#f-resources`, `#f-resource`, `#f-resource-add` | `resourceList`, `addFormLink()`, `drawFormLinks()`, `readLink()` | `.resource`, `.resource-form` |
+| Assign To, for admins | `#assignee-field`, `#f-assignee` | `people()`, `openForm()`, the `submit` handler. `giveTo()` in `server.js` | `.pair` |
 | Its unfinished draft, and Clear | `#clear` | `saveDraft()`, `restoreDraft()`, `resetForm()` | `#clear` |
 | Its error message | `#form-error` | the `submit` handler. The server's own messages come from `clean` in `server.js` | `.form-error` |
 | Project suggestions | `#f-project` | `createSuggestions()` in `ui.js` | `.options` |
 | "Who's claiming?" | `#who`, `#who-form` | `askName()`, `setMe()` | `#who` |
 | "Has this been approved?" | `#approve` | `askApproved()` | `#approve` |
-| "Assign this task" | `#assign`, `#assign-form` | `askAssignee()`, `knownPeople()` | `#assign` |
 | "Is there a source of approval?" | `#source`, `#source-form` | `askSource()` | `#source` |
 
 ## Shared controls
@@ -199,14 +199,14 @@ All of the code is in `public/private.js`, inside `createPrivateList()` unless m
 
 | To change | Look at |
 |---|---|
-| A field on team tasks | `#form` in `index.html`. `FIELDS`, `openForm()`, the `submit` handler, `matches()`, and `taskLabels()` or `taskDetails()` in `app.js`. `clean` in `server.js`. `seed.js`, `examples/tasks/` and the format table in `CLAUDE.md`. Drafts are saved in the order of `FIELDS`, so changing it can misplace a draft someone already has |
+| A field on team tasks | `#form` in `index.html`. `FIELDS`, `openForm()`, the `submit` handler, `matches()`, and `taskLabels()` or `taskDetails()` in `app.js`. `clean` in `server.js`. `seed.js`, `examples/tasks/` and the format table in `CLAUDE.md`. Drafts are saved under the names in `FIELDS` |
 | A field on individual tasks | `#private-form` in `index.html`. `upgrade()`, `openForm()`, `formState()`, the `submit` handler, and `row()` or `taskBody()` in `private.js` |
 | A team status | `#statuses` in `index.html`. `STATUSES`, which sets the order until someone changes it, `taskActions()`, `currentSteps()`, `nextStep()` and `render()` in `app.js`. `STATUSES` and `ACTIONS` in `server.js`. Its color and `[data-status]` in `style.css` |
 | An individual status | `#private-status` in `index.html`. `STATUSES` and `MOVES` in `private.js`. Its color and `[data-status]` in `style.css` |
 | A preference | `DEFAULTS`, `applyPreferences()` and `savePreferences()` in `app.js`. `cleanPreferences()` in `server.js` |
 | A way to group or sort | `#group` or `#sort` in `index.html`. `GROUPS` or `SORTS` in both `app.js` and `server.js` |
 | An action on team tasks | `ACTIONS`, `FORWARD`, and `nextStep()` or `taskActions()` in `app.js`. `ACTIONS` and `act()` in `server.js`. `STEPS` and `currentSteps()` in `app.js` if it shows in the progress bar |
-| Who can do something | `requireEditor()`, `requireManager()`, `changeComment()`, or `own` and `gives` in `ACTIONS`, in `server.js`. `canEdit()`, `canManage()`, `canUnclaim()` and `assignButton()` in `app.js` only hide buttons |
+| Who can do something | `requireEditor()`, `requireManager()`, `changeComment()`, or `own` and `gives` in `ACTIONS`, in `server.js`. `canEdit()`, `canManage()`, `canUnclaim()` and `claimedBy()` in `app.js` only hide buttons |
 | Priorities | `PRIORITIES` in both `app.js` and `private.js`, `#f-priority` and `#private-priority` in `index.html`, `clean.priority` in `server.js`, `priorityIcon()` in `ui.js`, and `.priority` in `style.css` |
 | A view | `#layout` in `index.html`. `taskList()`, `render()` and `applyPreferences()` in `app.js`. `LAYOUTS` in `server.js` |
 | How a task looks | `.task`, `.title`, `.change` and `.task-dialog` are shared by both lists, and `.title` by cards too, so check Team in every view and Individual, in the list and opened |

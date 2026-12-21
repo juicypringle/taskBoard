@@ -140,6 +140,10 @@
           <label><input type="radio" name="approval" value="yes">Yes</label>
         </div>
       </div>
+      <div id="assignee-field" hidden>
+        <label for="f-assignee">Assign To</label>
+        <select id="f-assignee"><option value="">Unassigned</option></select>
+      </div>
     </div>
 
     <label for="f-resource">Resources <small>optional: tickets, plans and other links</small></label>
@@ -273,19 +277,6 @@
   </form>
 </dialog>
 
-<dialog id="assign" aria-labelledby="assign-title">
-  <form id="assign-form" novalidate>
-    <h2 id="assign-title">Assign this task</h2>
-    <p class="hint"></p>
-    <label for="assign-name">First name</label>
-    <input id="assign-name" maxlength="80" autocomplete="off">
-    <footer>
-      <button id="assign-cancel" type="button">Cancel</button>
-      <button class="primary" type="submit">Assign</button>
-    </footer>
-  </form>
-</dialog>
-
 <template id="editor">
   <div class="editor">
     <div class="toolbar" role="toolbar" aria-label="Formatting">
@@ -306,6 +297,7 @@
 </template>
 
 <div id="menu" class="popover menu" popover role="menu"></div>
+<div id="assignees" class="popover options" popover role="listbox" aria-label="Assign to"></div>
 <div id="reactions" class="popover" popover role="menu" aria-label="Reactions"></div>
 
 <div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>

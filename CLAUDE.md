@@ -21,7 +21,7 @@ Settings are environment variables:
 | `PORT` | `3000` | Port to listen on |
 | `HOST` | `127.0.0.1` | `0.0.0.0` lets other computers connect |
 | `ADMINS` | none | First names of the admins, separated by commas |
-| `DATA_DIR` | `data/tasks` | Where tasks are saved, and preferences in a folder inside it |
+| `DATA_DIR` | `data/tasks` | Where tasks are saved, with preferences and the list of people in folders inside it |
 | `JIRA_BASE_URL` | none | Lets people add a ticket as `ABC-123` instead of a full link |
 | `TEST_USERS` | off | `1` turns on test users |
 
@@ -46,6 +46,7 @@ Settings are environment variables:
 | `docs/ui-map.md` | Where each part of the page lives in the code |
 | `docs/*.png` | Screenshots for the readme, taken with sample tasks |
 | `examples/tasks/` | Made-up tasks that show the [saved format](#task-format) |
+| `examples/users.json` | A made-up list of people, in the format of `users/users.json` |
 
 A new file in `public/` must also be added to `STATIC` in `server.js`.
 
@@ -56,6 +57,8 @@ A new file in `public/` must also be added to `STATIC` in `server.js`.
 - **Storage:** one JSON file per task, `data/tasks/<id>.json`. This is meant to move to a bucket, one object per task. Only `store.js` should need to change. The server loads everything at startup, so only one copy can run at a time.
 - **Saving:** every change goes through `change()`, which runs them one at a time, and then `save()`, which writes to storage before updating memory.
 - **Preferences:** the order of the statuses, Group By, Sort By and the view, in `preferences/<name>.json` inside `DATA_DIR`, as `{ "statuses": [...], "group": "status", "sort": "by-priority", "layout": "list" }`. `GET` and `PUT /api/preferences` read and write those of the person in `X-User`, and `cleanPreferences()` checks them. The page keeps a copy in `localStorage`, which is all there is until someone gives a name. To add one, change `DEFAULTS` and `applyPreferences()` in `app.js` and `cleanPreferences()` in `server.js`.
+- **People:** everyone who can be given a task, in `users/users.json` inside `DATA_DIR`, as `[{ "name": "Maya", "joinedAt": "2026-12-19T09:10:00.000Z" }]`. The page sends `POST /api/users` when it opens and when someone gives their name, and `addUser()` adds them if they are new. If there is no file, the server starts one from the names on the tasks, with `joinedAt` as null. The names go to the page as `users` in `GET /api/tasks`, and `knownUser()` refuses to assign to anyone else. To add or remove someone by hand, stop the server and edit the file. To use a list from somewhere else, change `loadUsers()` and `putUsers()` in `store.js`.
+- **Assigning:** for admins only. In an open task it is the `assign` action, which can be undone. The form sends `assignee` when creating or editing, only if it was changed, and `giveTo()` applies it.
 - **Live updates:** `save()` notifies every open page through `/api/events`, and each page fetches the tasks again.
 - **Private tasks:** called Individual on the page, as the public ones are called Team. Kept in the browser's `localStorage`, and never sent to the server. It trusts whatever name it is given, so anything stored there could be read by anyone. They use the address `#private`, and each test user has a list of their own. Tasks have `id`, `title`, `description`, `descriptionHtml`, `priority`, `status`, `repeat`, `scheduledAt`, `createdAt`, `completedAt` and `returnedAt`. `repeat` is always a cron schedule: the choices in the form are written as one, and `readSchedule()` reads them back. Nothing runs while the page is closed, so `resetIfDue()` puts recurring tasks back in To-Do whenever the list is read. `upgrade()` in `private.js` fills in what older ones lack.
 - **Views:** `layout` is `list`, `cards` or `board`, called the view on the page. `taskItem()` draws a row and `taskCard()` a card, from the same parts. `render()` decides between sections, one after the other, and `lanes()`, the columns of the board. The board fills the window and its columns scroll on their own, so `keepLanes()` puts them back after each redraw.

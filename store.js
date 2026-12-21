@@ -1,6 +1,7 @@
 // Where tasks are kept: one JSON file per task, named <task id>.json, and one per person for their
-// preferences, in preferences/. To move to a bucket, reimplement these functions with one object per file
-// (list + get, put, delete). Nothing else in the app touches storage.
+// preferences, in preferences/. Everyone who uses the page is in users/users.json. To move to a bucket,
+// reimplement these functions with one object per file (list + get, put, delete). Nothing else in the app
+// touches storage.
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -55,4 +56,21 @@ export async function loadPreferences(name) {
 export async function putPreferences(name, preferences) {
   await mkdir(join(DIR, 'preferences'), { recursive: true });
   await write(preferencesFor(name), preferences);
+}
+
+const USERS = join(DIR, 'users', 'users.json');
+
+// Returns null if there is no list yet.
+export async function loadUsers() {
+  try {
+    return JSON.parse(await readFile(USERS, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw new Error(`Could not read ${USERS}: ${error.message}`);
+  }
+}
+
+export async function putUsers(users) {
+  await mkdir(dirname(USERS), { recursive: true });
+  await write(USERS, users);
 }

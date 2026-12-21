@@ -349,9 +349,18 @@ main:has(.lanes) #public-view { display: flex; flex: 1; flex-direction: column; 
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='4.750' r='3.250'/%3E%3Cpath d='M1.500 15a6.500 5.750 0 0 1 13 0z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .person.me { color: var(--chosen); }
-.meta .edit { min-width: 26px; min-height: 24px; padding: 0; border-color: transparent; background: none; color: var(--soft); }
-.meta .edit:hover { border-color: var(--line); background: var(--hover); color: var(--ink); }
-.meta .edit::before { width: 14px; height: 14px; }
+/* For admins, the name is a button that lists who else could have the task. Beside Claim it is only the arrow */
+.assign { display: flex; align-items: center; gap: 6px; min-height: 24px; margin-left: -2px; padding: 0 6px; border-color: transparent; border-radius: 5px; background: none; color: var(--soft); font-size: inherit; font-weight: inherit; }
+.assign:is(:hover, [aria-expanded="true"]) { border-color: var(--line); background: var(--hover); color: var(--ink); }
+.assign::after { content: ""; flex: none; width: 10px; height: 6px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E") center / contain no-repeat; }
+.assign .owner { color: inherit; font-size: inherit; }
+.person.me .assign { color: inherit; }
+.split { display: flex; border: 1px dashed var(--field); border-radius: 5px; }
+.split .claim { border: 0; border-radius: 4px 0 0 4px; }
+.split .claim::after { inset: -6px 0 -6px -6px; }
+.split .assign { min-height: 22px; margin: 0; padding: 0 7px; border: 0; border-left: 1px dashed var(--field); border-radius: 0 4px 4px 0; color: var(--chosen); }
+.split .assign:is(:hover, [aria-expanded="true"]) { background: var(--chosen-bg); color: var(--chosen); }
+#assignees { min-width: 170px; }
 .meta .mine { padding: 0; background: none; color: inherit; font-size: inherit; }
 .task-body { flex: 1; min-height: 0; padding: 10px 20px 14px; outline: 0; overflow-y: auto; overscroll-behavior: contain; }
 .close { position: absolute; top: 14px; right: 20px; }
@@ -577,9 +586,7 @@ form label small, .label small { color: var(--soft); font-size: 13px; font-weigh
 #approve button:hover { border-color: var(--accent); background: var(--chosen-bg); color: var(--chosen); }
 #source { width: min(460px, calc(100vw - 24px)); }
 #source .hint { margin-bottom: 0; }
-#who, #assign { width: min(400px, calc(100vw - 24px)); }
-#assign .hint { margin-bottom: 0; }
-#assign footer { margin-top: 20px; }
+#who { width: min(400px, calc(100vw - 24px)); }
 #clear { margin-right: auto; }
 dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 

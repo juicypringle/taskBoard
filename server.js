@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deleteTask, loadPreferences, loadTasks, putPreferences, putTask } from './store.js';
+import { deleteTask, loadPreferences, loadTasks, loadUsers, putPreferences, putTask, putUsers } from './store.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT ?? 3000);
@@ -69,6 +69,32 @@ const ACTIONS = {
 const upgrade = ({ jira, plan, ...task }) => ({ ...task, resources: [...new Set([jira, plan, ...(task.resources ?? [])])].filter(Boolean) });
 const tasks = new Map((await loadTasks()).map((task) => [task.id, settle(upgrade(task))]));
 const listeners = new Set();
+
+// Everyone who can be given a task. People are added when they first open the page with a name. The first
+// time, the list starts with everyone who already appears on a task.
+let users = await loadUsers();
+if (!users) {
+  const names = [...tasks.values()].flatMap((task) =>
+    [task.createdBy, task.claimedBy, ...[...(task.comments ?? []), ...(task.history ?? [])].map(({ by }) => by)]);
+  users = [...new Map(names.filter(Boolean).map((name) => [name.toLowerCase(), { name, joinedAt: null }])).values()];
+  await putUsers(users);
+}
+
+async function addUser(name) {
+  if (users.some((user) => same(user.name, name))) return;
+  const joined = [...users, { name, joinedAt: new Date().toISOString() }];
+  await putUsers(joined);
+  users = joined;
+  notify();
+}
+
+// The name as it is in the list, for whoever a task is being given to.
+function knownUser(value) {
+  const name = firstName(value, 'The name');
+  const known = users.find((user) => same(user.name, name));
+  if (!known) throw bad(`${name} isn't in the list of people yet.`);
+  return known.name;
+}
 
 // Runs changes one at a time, so two edits to the same task can't overwrite each other.
 let lastChange = Promise.resolve();
@@ -137,7 +163,7 @@ async function act(task, user, { action, approved, source, version, assignee }) 
     throw new HttpError(403, `Only ${task.claimedBy} or an admin can ${action} this task.`);
   }
 
-  const person = gives ? firstName(assignee, 'The name') : user;
+  const person = gives ? knownUser(assignee) : user;
   if (gives && same(person, task.claimedBy ?? '')) throw new HttpError(409, `${task.claimedBy} already has this task.`);
 
   const now = new Date().toISOString();
@@ -184,6 +210,22 @@ async function act(task, user, { action, approved, source, version, assignee }) 
     },
   });
   return saved;
+}
+
+// Gives a task to someone, or to nobody, as part of creating or editing it. The caller saves it.
+function giveTo(task, user, assignee) {
+  if (!isAdmin(user)) throw new HttpError(403, 'Only an admin can assign this task.');
+  const name = assignee ? knownUser(assignee) : '';
+  if (same(name, task.claimedBy ?? '')) return task;
+  if (task.status === 'completed') throw new HttpError(409, 'Reopen this task before assigning it.');
+  const at = new Date().toISOString();
+  return {
+    ...task,
+    claimedBy: name,
+    status: name ? task.status : 'todo',
+    history: [...(task.history ?? []), name ? { type: 'claimed', by: name, at, assignedBy: user } : { type: 'unclaimed', by: user, at }].slice(-200),
+    version: (task.version ?? 0) + 1,
+  };
 }
 
 // Anyone can add a resource, like a comment. Removing one is for those who can edit the task.
@@ -425,7 +467,14 @@ async function handle(req, res) {
   }
 
   if (route === 'GET /api/tasks') {
-    return send(res, 200, { tasks: [...tasks.values()], jiraUrl: JIRA_BASE_URL, admin: isAdmin(currentUser(req)) });
+    return send(res, 200, { tasks: [...tasks.values()], jiraUrl: JIRA_BASE_URL, admin: isAdmin(currentUser(req)), users: users.map(({ name }) => name) });
+  }
+
+  // The page sends this when it is opened, and when someone gives their name.
+  if (route === 'POST /api/users') {
+    const user = requireUser(req);
+    await change(() => addUser(user));
+    return send(res, 200, { ok: true });
   }
 
   // Each person has their own, by the name the browser sends.
@@ -461,7 +510,7 @@ async function handle(req, res) {
     task.comments = [];
     task.history = [];
     task.completedAt = null;
-    return send(res, 201, await change(() => save(task, task.createdBy)));
+    return send(res, 201, await change(() => save(body.assignee ? giveTo(task, task.createdBy, body.assignee) : task, task.createdBy)));
   }
 
   const id = pathname.match(/^\/api\/tasks\/([\w-]+)$/)?.[1];
@@ -482,7 +531,7 @@ async function handle(req, res) {
       const updated = { ...current };
       for (const key of Object.keys(clean)) if (key in body) updated[key] = clean[key](body[key]);
       if (!updated.needsApproval) updated.approval = null;
-      return save(updated, user);
+      return save('assignee' in body ? giveTo(updated, user, body.assignee) : updated, user);
     });
     return send(res, 200, result);
   }

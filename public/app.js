@@ -42,6 +42,7 @@ const priorityRank = (task) => Object.keys(PRIORITIES).indexOf(priorityOf(task))
 
 let tasks = null; // null until the first load succeeds
 let loadCount = 0;
+let users = []; // the names of everyone who can be given a task
 let jiraUrl = ''; // where Jira is, if the server knows, so a ticket can be added by its ID
 let editing = null; // the task being edited, or null when adding
 let confirmingDelete = null; // the open task, once its Delete has been clicked
@@ -89,10 +90,13 @@ function setMe(name) {
   const switched = Boolean(me) && !isMe(name.trim().split(/\s+/)[0]);
   me = name.trim().split(/\s+/)[0];
   remembered.set('firstName', me);
+  join();
   loadPreferences(switched);
   load(); // being an admin depends on the name
   render();
 }
+// Adds them to the list of people who can be given a task, if they aren't in it.
+const join = () => me && api('POST', '/api/users').catch(() => { /* the next visit will do */ });
 let admin = false;
 const canManage = (task) => admin || isMe(task.createdBy);
 const canEdit = (task) => canManage(task) || isMe(task.claimedBy);
@@ -413,6 +417,7 @@ function timeline(task) {
 // Only one task is open at a time, beside the list or in a window over it. render() keeps it up to date.
 const taskWindow = createTaskWindow($('task-dialog'), (id) => {
   statusMenu.close();
+  assignMenu.close();
   confirmingDelete = null;
   reactionPicker.close();
   showTip(null);
@@ -431,7 +436,7 @@ const taskHead = (task) => [
   h('div', { className: 'meta' },
     h('span', {}, ...priorityLabel(task)),
     h('span', { className: 'status', 'data-status': task.status }, statusLabel(task)),
-    h('span', { className: `person ${isMe(task.claimedBy) ? 'me' : ''}` }, owner(task), assignButton(task))),
+    h('span', { className: `person ${isMe(task.claimedBy) ? 'me' : ''}` }, claimedBy(task))),
 ];
 
 const taskBody = (task) => [
@@ -441,15 +446,42 @@ const taskBody = (task) => [
   section(null, discussion(task)),
 ];
 
-// Admins can give a task to anyone. Other people can only claim it or take it over themselves.
-const assignButton = (task) => (!admin || task.status === 'completed' ? null : h('button', {
-  type: 'button',
-  className: 'icon edit',
-  title: task.claimedBy ? 'Reassign' : 'Assign',
-  'aria-label': `${task.claimedBy ? 'Reassign' : 'Assign'}: ${task.name}`,
-  'data-focus': `assign-${task.id}`,
-  onclick: () => act(task, 'assign'),
-}));
+// Who has the open task. Admins can click the name, or the arrow beside Claim, to give it to someone else.
+function claimedBy(task) {
+  if (!admin || task.status === 'completed') return owner(task);
+  const claimable = !task.claimedBy;
+  const button = assignMenu.toggleButton(`assign-${task.id}`, {
+    className: 'assign',
+    title: claimable ? 'Assign to someone' : 'Reassign',
+    'aria-label': `${claimable ? 'Assign' : `Claimed by ${task.claimedBy}. Reassign`}: ${task.name}`,
+    'aria-haspopup': 'listbox',
+  }, () => fillAssignees(task));
+  if (claimable) return h('span', { className: 'split' }, owner(task), button);
+  button.append(h('span', { className: 'owner' }, task.claimedBy));
+  return button;
+}
+
+const assignees = $('assignees');
+const assignMenu = createPopover(assignees);
+
+// Everyone in the list, and whoever has the task even if they aren't in it. '' is nobody.
+function people(task) {
+  const names = new Map([...users, task?.claimedBy].filter(Boolean).map((name) => [name.toLowerCase(), name]));
+  return ['', ...[...names.values()].sort((a, b) => a.localeCompare(b))];
+}
+const hasTask = (task, name) => (task?.claimedBy ?? '').toLowerCase() === name.toLowerCase();
+
+function fillAssignees(task) {
+  assignees.replaceChildren(...people(task).map((name) => h('button', {
+    type: 'button',
+    role: 'option',
+    'aria-selected': String(hasTask(task, name)),
+    onclick: () => {
+      assignMenu.close();
+      if (!hasTask(task, name)) act(task, name ? 'assign' : 'unclaim', undefined, name);
+    },
+  }, name || 'Unassigned')));
+}
 
 const label = (kind, text) => h('span', { className: `pill ${kind}` }, text);
 
@@ -1054,13 +1086,15 @@ function render() {
   }
   if (tipFor && !tipFor.isConnected) showTip(null);
   // An open menu follows live changes to its task, such as someone else claiming it first.
-  const menuKey = statusMenu.key();
-  const menuTask = tasks.find(({ id }) => `next-${id}` === menuKey);
-  if (menuTask && document.querySelector(`[data-focus="${menuKey}"]`)) {
-    const at = [...menu.children].indexOf(document.activeElement);
-    fillMenu(menuTask);
-    if (at >= 0) (menu.children[at] ?? menu.lastChild).focus({ preventScroll: true });
-  } else statusMenu.close();
+  for (const [popover, element, kind, fill] of [[statusMenu, menu, 'next', fillMenu], [assignMenu, assignees, 'assign', fillAssignees]]) {
+    const key = popover.key();
+    const task = tasks.find(({ id }) => `${kind}-${id}` === key);
+    if (task && document.querySelector(`[data-focus="${key}"]`)) {
+      const at = [...element.children].indexOf(document.activeElement);
+      fill(task);
+      if (at >= 0) (element.children[at] ?? element.lastChild).focus({ preventScroll: true });
+    } else popover.close();
+  }
   if (!taskWindow.body.querySelector(`[data-focus="${reactionPicker.key()}"]`)) reactionPicker.close();
   if (focusKey) {
     const target = place.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`)
@@ -1080,9 +1114,10 @@ async function load() {
   try {
     const data = await api('GET', '/api/tasks');
     if (current !== loadCount) return; // a newer load is on its way
-    const changed = data.admin !== admin || JSON.stringify(data.tasks) !== JSON.stringify(tasks);
+    const changed = data.admin !== admin || JSON.stringify(data.users) !== JSON.stringify(users) || JSON.stringify(data.tasks) !== JSON.stringify(tasks);
     admin = data.admin;
     tasks = data.tasks;
+    users = data.users;
     jiraUrl = data.jiraUrl;
     $('f-resource').placeholder = resourceHint();
     notice('');
@@ -1148,32 +1183,6 @@ $('source-form').addEventListener('submit', (event) => {
 });
 $('source-cancel').addEventListener('click', () => $('source').close(''));
 
-// Resolves to a first name, or '' if the person cancels.
-function askAssignee(task) {
-  $('assign-form').reset();
-  $('assign-title').textContent = task.claimedBy ? 'Reassign this task' : 'Assign this task';
-  $('assign').querySelector('.hint').textContent = task.claimedBy ? `${task.claimedBy} has it now.` : 'Nobody has it now.';
-  assigning = task;
-  return ask($('assign'));
-}
-let assigning = null;
-
-// Everyone who appears on a task, as there is no list of the team. Anyone else can be typed.
-function knownPeople() {
-  const names = (tasks ?? []).flatMap((task) => [task.createdBy, task.claimedBy, ...(task.comments ?? []).map(({ by }) => by), ...(task.history ?? []).map(({ by }) => by)]);
-  const people = new Map([me, ...names].filter(Boolean).map((name) => [name.toLowerCase(), name]));
-  people.delete(assigning?.claimedBy?.toLowerCase());
-  return [...people.values()].sort((a, b) => a.localeCompare(b));
-}
-$('assign-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  const name = $('assign-name').value.trim();
-  if (!name) return $('assign-name').focus();
-  $('assign').close(name);
-});
-$('assign-cancel').addEventListener('click', () => $('assign').close(''));
-createSuggestions($('assign-name'), knownPeople);
-
 const scrolling = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 let arrived = null; // a task that was just moved, highlighted for a moment
@@ -1196,7 +1205,8 @@ function follow(task) {
   });
 }
 
-async function act(task, action, version) {
+// assignee is who the task is given to, for the assign action.
+async function act(task, action, version, assignee) {
   if (busy.has(task.id)) return;
   busy.add(task.id);
   try {
@@ -1211,11 +1221,6 @@ async function act(task, action, version) {
     if (action === 'approve' || approved) {
       source = await askSource(task);
       if (source === null) return;
-    }
-    let assignee;
-    if (action === 'assign') {
-      assignee = await askAssignee(task);
-      if (!assignee) return;
     }
     // Where it is now, not where it was drawn: an undo starts from the new spot. Read before
     // sending, because the live update can arrive ahead of the reply.
@@ -1335,12 +1340,22 @@ function resetForm() {
 
 // What is in the form, to keep as a draft and to tell whether anything was changed.
 const approvalChoice = $('form').elements.approval; // both radio buttons, with one value between them
-const FIELDS = [$('f-name'), $('f-project'), $('f-priority'), approvalChoice, resourceList, $('f-resource')];
-const formState = () => JSON.stringify([...FIELDS.map(({ value }) => value), description.html()]);
+const FIELDS = {
+  name: $('f-name'),
+  project: $('f-project'),
+  priority: $('f-priority'),
+  approval: approvalChoice,
+  resources: resourceList,
+  resource: $('f-resource'),
+  assignee: $('f-assignee'),
+  description: { get value() { return description.html(); }, set value(html) { description.set({ html }); } },
+};
+const formState = () => JSON.stringify(Object.fromEntries(Object.entries(FIELDS).map(([key, { value }]) => [key, value])));
 const blankForm = formState();
 const draftKey = testUser ? `draft-${testUser.toLowerCase()}` : 'draft';
 let openedWith = blankForm;
 let openedDescription = '';
+let openedAssignee = '';
 
 // A new task that isn't finished is kept in this browser until it is added or cleared.
 function saveDraft() {
@@ -1351,11 +1366,16 @@ function saveDraft() {
 
 function restoreDraft() {
   try {
-    const values = JSON.parse(remembered.get(draftKey));
-    // Drafts used to have a ticket, a plan and the other links.
-    if (values.length === 8) values.splice(4, 3, values.slice(4, 7).join('\n'), '');
-    FIELDS.forEach((field, i) => { field.value = values[i]; });
-    description.set({ html: values[FIELDS.length] });
+    let values = JSON.parse(remembered.get(draftKey));
+    // Drafts used to be a list. The links came before the description, and once were a ticket, a plan and the rest.
+    if (Array.isArray(values)) {
+      const [name, project, priority, approval, ...rest] = values;
+      const html = rest.pop();
+      values = { name, project, priority, approval, resources: (rest.length === 3 ? rest : rest.slice(0, 1)).join('\n'), description: html };
+    }
+    for (const [key, field] of Object.entries(FIELDS)) if (key in values) field.value = values[key];
+    // Someone it was going to may no longer be in the list.
+    if (!$('f-assignee').selectedOptions.length) $('f-assignee').value = '';
   } catch { /* no draft */ }
 }
 
@@ -1366,6 +1386,10 @@ function openForm(task = null) {
   $('submit').textContent = task ? 'Save changes' : 'Add task';
   $('clear').hidden = Boolean(task);
   $('form-error').textContent = '';
+  // Only admins give tasks to other people. A completed task has to be reopened first.
+  $('assignee-field').hidden = !admin || task?.status === 'completed';
+  $('f-assignee').replaceChildren(...people(task).map((name) => new Option(name || 'Unassigned', name)));
+  $('f-assignee').value = people(task).find((name) => hasTask(task, name));
 
   if (task) {
     $('f-name').value = task.name;
@@ -1377,6 +1401,7 @@ function openForm(task = null) {
   } else restoreDraft();
   openedWith = formState();
   openedDescription = description.html();
+  openedAssignee = editing ? $('f-assignee').value : '';
 
   dialog.showModal();
   $('f-name').focus();
@@ -1424,6 +1449,8 @@ $('form').addEventListener('submit', async (event) => {
   }
   if ($('f-resource').value.trim() && !addFormLink()) return; // a link that was typed but not added yet
   body.resources = formLinks;
+  // Sent only if it was changed, so saving doesn't take back what someone else did in the meantime.
+  if (!$('assignee-field').hidden && $('f-assignee').value !== openedAssignee) body.assignee = $('f-assignee').value;
   // The editor can write the same description a little differently, which isn't an edit.
   if (editing && body.descriptionHtml === openedDescription) {
     delete body.description;
@@ -1491,6 +1518,7 @@ $('clear-filters').addEventListener('click', () => { clearFilters(); render(); $
 for (const id of ['group', 'sort', 'filter-project', 'filter-person']) createSelect($(id), { labelInside: true });
 for (const select of [inProject, claimer]) select.addEventListener('change', render);
 createSelect($('f-priority'));
+createSelect($('f-assignee'));
 createSuggestions($('f-project'), () => [...new Set((tasks ?? []).map(({ project }) => project))].sort());
 
 /* ---------- preferences ---------- */
@@ -1563,6 +1591,7 @@ createReorder($('statuses'), 'a[data-status]', (tabs) => savePreferences({ statu
 for (const tab of $('statuses').querySelectorAll('a[data-status]')) tab.title = 'Hold and drag to reorder, or press Alt and an arrow key';
 
 applyPreferences(restorePreferences());
+join();
 loadPreferences();
 showList();
 load();

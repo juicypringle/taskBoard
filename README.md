@@ -128,7 +128,7 @@ The end of a task, or the bottom of a card, shows who has claimed it:
 | A name on a blue background | You have it |
 | A plain name | Someone else has it |
 
-An open task shows the same under its title, beside a person icon. Admins also have a pencil there, to [give the task to someone](#who-can-do-what). Under its description is when it was created and by whom, and the same for its last update if there has been one. An update is a change to what the task says or its links: anything in its form, or a resource added or removed. Its progress, claimer, approval and comments don't count. Older tasks may not say who updated them.
+An open task shows the same under its title, beside a person icon. For admins the name is a menu, to [give the task to someone else](#assigning-tasks). Under its description is when it was created and by whom, and the same for its last update if there has been one. An update is a change to what the task says or its links: anything in its form, or a resource added or removed. Its progress, claimer, approval and comments don't count. Older tasks may not say who updated them.
 
 ## Resources
 
@@ -221,11 +221,20 @@ Going backwards removes the steps it undid. A task that is claimed and then uncl
 | Edit or delete a comment | – | – | – | ✓ |
 
 - Whoever wrote a comment can also edit and delete it. A task's creator has no say over other people's comments.
-- To assign a task, an admin opens it and clicks the pencil beside its claimer. It suggests everyone who appears on a task, and any other first name can be typed. The progress bar then says who assigned it. A completed task has to be reopened first.
 - Only the person who made a change can undo it.
 - Admins are chosen by whoever runs the page.
 
 **There is no login.** You type your first name once and the page trusts it, so these rules guide people rather than secure anything. Anyone could enter someone else's name, including an admin's, and two people with the same first name count as one.
+
+### Assigning tasks
+
+Only admins can give a task to someone else:
+
+- **In an open task**, click the name of whoever has it and choose someone. If nobody has it, use the arrow beside **Claim**.
+- **When creating or editing a task**, use **Assign To**.
+- **Unassigned** takes the task away from whoever has it, the same as unclaiming it.
+
+The menu lists everyone who has opened the page and given their name, so people appear in it as they join. The progress bar says who assigned a task. A completed task has to be reopened first.
 
 ## Comments
 

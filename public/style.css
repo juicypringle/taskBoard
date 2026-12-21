@@ -334,7 +334,7 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
   background: var(--steps);
   color: #fff;
   font-size: 12px;
-  line-height: 28px;
+  line-height: 32px;
   text-align: center;
   --left: var(--slant);
   --right: var(--slant);
@@ -346,34 +346,42 @@ button.add { display: grid; place-items: center; align-self: stretch; min-height
 .timeline li:first-child { --left: 0px; border-radius: 6px 0 0 6px; }
 .timeline li:last-child { --right: 0px; border-radius: 0 6px 6px 0; }
 .timeline b { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-/* What the task is waiting for: a blinking outline. The slanted shape cuts off a normal border, so this
-   is a purple block with a slightly smaller one on top of it. */
-.timeline .ahead { background: none; color: var(--ink); }
-/* Wider than the others only if its name needs it, as it has no tooltip */
-.timeline .ahead { min-width: max-content; container-type: normal; }
-.timeline .ahead b { position: relative; z-index: 1; }
-.timeline .ahead::before, .timeline .ahead::after { content: ""; position: absolute; border-radius: inherit; }
-.timeline .ahead::before { inset: 0; background: var(--accent); animation: blink 1.6s ease-in-out infinite; }
-.timeline .ahead::after {
+/* What can be done from here: a button for the next step, with a blinking outline, and a menu of other changes.
+   The slanted shape cuts off a normal border, so each is a purple block with a slightly smaller one on top. */
+.timeline .ahead, .timeline .others { background: none; color: var(--ink); container-type: normal; }
+.timeline .ahead { min-width: max-content; } /* always room for its name */
+.timeline .others { flex: none; width: 40px; color: var(--soft); }
+.timeline .ahead::before, .timeline .ahead::after, .timeline .others::before, .timeline .others::after { content: ""; position: absolute; border-radius: inherit; }
+.timeline .ahead::before, .timeline .others::before { inset: 0; background: var(--steps); }
+.timeline .ahead::before { background: var(--accent); animation: blink 1.6s ease-in-out infinite; }
+.timeline .ahead::after, .timeline .others::after {
   inset: 2px;
   background: var(--panel);
   clip-path: polygon(calc(var(--left) * 0.93) 0, calc(100% - var(--right) * 0.07) 0, calc(100% - var(--right) * 0.93) 100%, calc(var(--left) * 0.07) 100%);
 }
-.timeline .ahead:hover::after { background: var(--hover); }
+.timeline button { display: block; width: 100%; min-height: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; }
+.timeline button::before { content: ""; position: absolute; z-index: 2; inset: 0; } /* the whole step can be clicked */
+.timeline button b, .timeline [aria-haspopup]::after { position: relative; z-index: 1; }
+.timeline .ahead b { display: inline-block; vertical-align: top; }
+.timeline [aria-haspopup]::after { content: ""; display: inline-block; width: 10px; height: 6px; margin-left: 7px; background: currentColor; vertical-align: 1px; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E") center / contain no-repeat; }
+.timeline .others [aria-haspopup]::after { margin-left: 0; }
+.timeline li:is(.ahead, .others):is(:hover, :has(:focus-visible, [aria-expanded="true"])) { color: var(--chosen); }
+.timeline li:is(.ahead, .others):is(:hover, :has(:focus-visible, [aria-expanded="true"]))::after { background: var(--chosen-bg); }
+.timeline li:has(button:focus-visible)::before { background: var(--accent); animation: none; }
 @keyframes blink { 50% { opacity: 0.15; } }
 @media (prefers-reduced-motion: reduce) { .timeline .ahead::before { animation: none; } }
-.timeline li:hover, .timeline li:focus-visible { background-image: linear-gradient(0deg, color-mix(in srgb, currentColor 18%, transparent) 0 100%); }
+.timeline li:not(.ahead, .others):is(:hover, :focus-visible) { background-image: linear-gradient(0deg, color-mix(in srgb, currentColor 18%, transparent) 0 100%); }
 /* Too narrow for even a couple of letters, so color and the tooltip say it all */
 .timeline li { container-type: inline-size; }
 @container (max-width: 24px) { .timeline b { visibility: hidden; } }
-.timeline li:focus-visible b { text-decoration: underline; }
+.timeline :focus-visible b { text-decoration: underline; }
 
 #tip { position: fixed; z-index: 1; max-width: min(280px, calc(100vw - 16px)); padding: 7px 11px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 13px; line-height: 1.45; pointer-events: none; }
 #tip b, #tip span { display: block; }
 
 
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.about button { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.about .actions button { min-height: 36px; padding: 0 12px; font-size: 14px; }
 button.danger { border-color: var(--danger); color: var(--danger); }
 
 .icon { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 34px; min-height: 32px; padding: 0 8px; font-size: 13px; }
@@ -459,6 +467,8 @@ button.text:hover { color: var(--ink); text-decoration: underline; }
 .menu button, .options > * { display: block; width: 100%; padding: 0 12px; border: 0; border-radius: 6px; background: none; text-align: left; }
 .menu button:hover, .options > :hover { background: var(--hover); }
 .menu button:focus-visible { outline-offset: -2px; }
+.menu .apart { position: relative; margin-top: 13px; }
+.menu .apart::before { content: ""; position: absolute; inset: -7px 6px auto; border-top: 1px solid var(--line); }
 .options { max-height: min(300px, 60vh); overflow-y: auto; overscroll-behavior: contain; }
 .options > * { min-height: 36px; font-size: 14px; font-weight: 400; line-height: 36px; overflow-wrap: anywhere; cursor: pointer; }
 .options > :focus-visible { outline-offset: -2px; }

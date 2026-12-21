@@ -20,7 +20,7 @@ A small web page where a team keeps its shared tasks: who has claimed what, what
 - **Team** and **Individual**, at the top left, switch between the team's tasks and your own [individual tasks](#individual-tasks). Everything else here is about the team's.
 - **Create Task** opens a form. Fields marked `*` are required. Clicking outside the form closes it but keeps what you typed, in your browser, until you add the task or press **Clear**. The Jira ticket, operation plan and resources are under **Links**.
 - **Click a task** to open it, with its description, resources, labels, progress and comments. On a wide screen the list makes room and it opens beside it, so you can click from one task to the next. On others it opens in a window. Close it with the **X** or Escape, or by clicking outside the window. A comment you haven't sent is still there when you open the task again, until you refresh the page.
-- **Claim** puts your name on a task. The **⋮** menu, which appears when you point at a task, has the other status changes.
+- **Claim** puts your name on a task. To move it along, open it and use its [progress bar](#progress-bar). In the list, the **⋮** menu, which appears when you point at a task, has the same changes, apart from claiming and completing, which have their own controls there.
 - **Search** looks through every status at once: titles, descriptions, people, projects, tickets, labels, links and comments.
 - **The statuses on the left** show one status at a time. **All Open** shows every task that isn't completed.
 - **Filters** narrow down what is shown, and the numbers on the left. **Mine**, **Unclaimed** and **High Priority** are one click, and you can also choose a **Project** or who a task is **Claimed By**. They are cleared when you refresh the page.
@@ -109,8 +109,8 @@ Each status has its own place on the left, and all but Completed have a section 
 
 | Status | Color | Meaning | Ways out |
 |---|---|---|---|
-| **To-Do** | Gray | Not started. May or may not be claimed | **Mark In-Progress**, once claimed |
-| **In-Progress** | Blue | Being worked on | **Put On Hold**, or tick the checkbox to complete it |
+| **To-Do** | Gray | Not started. May or may not be claimed | **Start**, which also claims it if nobody has |
+| **In-Progress** | Blue | Being worked on | **Put On Hold**, or **Complete**, which is the same as ticking the checkbox |
 | **Needs Approval** | Yellow | Claimed, but waiting for approval | **Mark Approved**, which returns it to To-Do, ready to start |
 | **On-Hold** | Orange | Started, then paused | **Resume** |
 | **Completed** | Green | Finished | **Reopen**, or untick the checkbox |
@@ -119,7 +119,7 @@ Each status has its own place on the left, and all but Completed have a section 
 flowchart LR
   T[To-Do] -->|Claim, needs approval| A[Needs Approval]
   A -->|Mark Approved| T
-  T -->|Mark In-Progress| P[In-Progress]
+  T -->|Start| P[In-Progress]
   P -->|Put On Hold| H[On-Hold]
   H -->|Resume| P
   P -->|Complete| C[Completed]
@@ -127,8 +127,9 @@ flowchart LR
   P & H & C -->|Move to To-Do| T
 ```
 
-- Claiming a task doesn't start it. It stays in To-Do until someone marks it In-Progress.
-- **Move to To-Do** is in the ⋮ menu of every other status. The task keeps its claimer and approval, except in Needs Approval, where it is also unclaimed.
+- Claiming a task doesn't start it. It stays in To-Do until someone starts it.
+- Starting a task nobody has claimed puts your name on it. If it still needs approval, it has to be claimed and approved first.
+- **Move to To-Do** is in the menu of every other status. The task keeps its claimer and approval, except in Needs Approval, where it is also unclaimed.
 - Unclaiming always returns a task to To-Do. It keeps its approval if it has one.
 
 ## Approval
@@ -148,20 +149,23 @@ Approval is given somewhere else, and recorded here. Choose **Requires Approval*
 | Look | Meaning |
 |---|---|
 | Solid purple | Steps that have happened. The last one is where the task is now |
-| Blinking purple outline | What the task is waiting for next |
+| Blinking purple outline | The next step. Click it to do it |
+| Arrow at the end | A menu of other changes, like moving the task back or taking ownership |
 
-Hover over a finished step to see who did it and when. The usual path is:
+Hover over a finished step to see who did it and when, or over the next one to see what the task is waiting for. The usual path is:
 
 **Created → Claimed → Approved** (if needed) **→ In-Progress → Completed**
 
-| Next step | Waiting for |
-|---|---|
-| Needs Claimed | Someone to claim it |
-| Needs Claimed and Approval | Someone to claim it, and approval |
-| Pending Approval | Approval |
-| Pending Start | Someone to mark it In-Progress |
-| Pending Resume | Someone to take it off hold |
-| Pending Completion | The work to be finished |
+| Next step | Waiting for | What a click does |
+|---|---|---|
+| **Start** | Needs Claimed | Claims it for you and starts it. To only claim it, use **Claim** |
+| **Claim** | Needs Claimed and Approval | Claims it, and asks whether it has been approved |
+| **Mark Approved** | Pending Approval | Records the approval |
+| **Start** | Pending Start | Moves it to In-Progress |
+| **Next Step** | Pending Completion | Opens a menu: **Complete**, **Put On Hold**, and the other changes |
+| **Resume** | Pending Resume | Moves it back to In-Progress |
+
+A completed task has no next step, but **Reopen** is in the menu at the end.
 
 Going backwards removes the steps it undid. A task that is claimed and then unclaimed goes back to just **Created**. **On Hold** appears only while a task is on hold, and taking ownership adds another **Claimed** step. The full history is still saved with the task.
 

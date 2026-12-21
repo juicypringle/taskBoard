@@ -42,6 +42,7 @@ const STATUSES = {
 // Claiming and approving don't name a status, as settle() works out whether approval is in the way.
 //   claimed   whether the task has to be claimed first (true) or must not be (false)
 //   takes     the person doing it becomes the claimer
+//   claims    the same, but only if nobody has claimed it yet
 //   clears    nobody is the claimer any more
 //   own       only the claimer or an admin may do it; anyone else can take over instead
 //   event     what is recorded, for the progress bar
@@ -51,7 +52,7 @@ const ACTIONS = {
   claim: { from: ['todo'], claimed: false, takes: true, event: 'claimed' },
   'take-over': { from: UNFINISHED, claimed: true, takes: true, event: 'claimed' },
   unclaim: { from: UNFINISHED, claimed: true, to: 'todo', clears: true, own: true, event: 'unclaimed' },
-  start: { from: ['todo'], claimed: true, to: 'in-progress', event: 'started' },
+  start: { from: ['todo'], claims: true, to: 'in-progress', event: 'started' },
   hold: { from: ['in-progress'], to: 'on-hold', event: 'held' },
   resume: { from: ['on-hold'], to: 'in-progress', event: 'resumed' },
   complete: { from: ['in-progress'], to: 'completed', event: 'completed' },
@@ -116,7 +117,7 @@ async function act(task, user, { action, approved, source, version }) {
   }
 
   if (!Object.hasOwn(ACTIONS, action)) throw bad('Unknown action.');
-  const { from, to = task.status, claimed, takes, clears, own, event } = ACTIONS[action];
+  const { from, to = task.status, claimed, takes, claims, clears, own, event } = ACTIONS[action];
   if (!from.includes(task.status)) {
     if (task.status === 'needs-approval') throw new HttpError(409, 'This task needs approval first.');
     throw new HttpError(409, `This task is now in ${STATUSES[task.status]}.`);
@@ -129,6 +130,9 @@ async function act(task, user, { action, approved, source, version }) {
 
   const now = new Date().toISOString();
   const waiting = task.needsApproval && !task.approval;
+  const joins = claims && !task.claimedBy;
+  // Claiming is what asks about approval, so this can't be a way past it.
+  if (joins && waiting) throw new HttpError(409, 'This task needs approval first.');
   let approval = task.approval ?? null;
   // The source is an optional link to where the approval was given.
   const approvedBy = () => ({ by: user, at: now, source: link(source, 'The approval link') });
@@ -144,10 +148,10 @@ async function act(task, user, { action, approved, source, version }) {
   }
 
   const releases = clears || (action === 'return' && waiting);
-  const claimedBy = takes ? user : releases ? '' : (task.claimedBy ?? '');
+  const claimedBy = takes || joins ? user : releases ? '' : (task.claimedBy ?? '');
   // Work in progress always has a claimer, so reopening a task that never had one puts it back in To-Do.
   const status = claimedBy || to === 'completed' ? to : 'todo';
-  const events = [action === 'return' && releases ? 'unclaimed' : event];
+  const events = [...(joins ? ['claimed'] : []), action === 'return' && releases ? 'unclaimed' : event];
   if (action === 'claim' && approval && !task.approval) events.push('approved'); // confirmed while claiming
   const saved = await save({
     ...task,

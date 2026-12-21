@@ -32,7 +32,7 @@ Where each part of the page lives in the code. Find what you see on the page, th
 │     └─ #private-list          drawn by render() in private.js
 └─ .panel                       right side from 1680px, while a task is open. Otherwise takes no space
    ├─ #task-dialog              the open team task
-   │  ├─ .task-head             taskHead(): .check, title, .controls, .meta
+   │  ├─ .task-head             taskHead(): .check, title, .meta
    │  ├─ .close                 X
    │  ├─ .task-body             taskBody()
    │  │  ├─ .details            Description, Resources
@@ -92,7 +92,7 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 | Priority, status and claimer under the title of an open task | `taskHead()` | `.meta`, `.person` | |
 | Speech bubble with a count, in the list | `commentToggle()`, `showComments()` | `.icon`, `.comment-toggle` | |
 | Which task's ⋮ shows | `data-pointing`, under "start" | `.change .icon` | |
-| ⋮ menu | `menuToggle()`, `fillMenu()`, `statusActions()`, `actionLabel()`; its popover is `#menu` | `.more`, `.menu` | `ACTIONS`, `act()` |
+| ⋮ menu, in the list only. An open task has its [progress bar](#progress-bar) instead | `menuToggle()`, `fillMenu()`, `statusActions()`, `actionLabel()`; its popover is `#menu` | `.more`, `.menu`, `.apart` for the line in it | `ACTIONS`, `act()` |
 | Claim button, or the claimer's name | `owner()`, and `fitNames()` for the width of the column | `.owner`, `.claim`, `.mine` | `claim` in `ACTIONS` |
 | Parts of an open task, and the names above Description and Resources | `section()` | `.section` | |
 | Description | `taskDetails()`, `richText()` in `rich.js` | `.details`, `.boxed`, `.rich` | |
@@ -120,8 +120,9 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 |---|---|---|
 | The bar. Its steps are the same size, unless the next one's name needs more | `timeline()` | `.timeline`, `.many` when there are over 10 steps |
 | Which steps are shown, and their names | `currentSteps()`, `STEPS` | `.timeline li` |
-| Blinking next step | `nextStep()` | `.ahead`, `@keyframes blink` |
-| Tooltip with who and when | `showTip()`, `tips`; its element is `#tip` | `#tip` |
+| Blinking next step, a button or a menu | `nextStep()`, then `act()` or `fillMenu()` | `.ahead`, `@keyframes blink` |
+| Arrow at the end, with the other changes | `otherActions()`, `fillMenu()`; its popover is `#menu` | `.others` |
+| Tooltip with who and when, or what is next | `showTip()`, `tips`; its element is `#tip` | `#tip` |
 
 ### Comments
 
@@ -188,11 +189,11 @@ All of the code is in `public/private.js`, inside `createPrivateList()` unless m
 |---|---|
 | A field on team tasks | `#form` in `index.html`. `FIELDS`, `openForm()`, the `submit` handler, `matches()`, and `taskLabels()` or `taskDetails()` in `app.js`. `clean` in `server.js`. `seed.js`, `examples/tasks/` and the format table in `CLAUDE.md`. Drafts are saved in the order of `FIELDS`, so changing it can misplace a draft someone already has |
 | A field on individual tasks | `#private-form` in `index.html`. `upgrade()`, `openForm()`, `formState()`, the `submit` handler, and `row()` or `taskBody()` in `private.js` |
-| A team status | `#statuses` in `index.html`. `STATUSES`, which sets the order until someone changes it, `statusActions()`, `currentSteps()`, `nextStep()` and `board()` in `app.js`. `STATUSES` and `ACTIONS` in `server.js`. Its color and `[data-status]` in `style.css` |
+| A team status | `#statuses` in `index.html`. `STATUSES`, which sets the order until someone changes it, `statusActions()`, `otherActions()`, `currentSteps()`, `nextStep()` and `board()` in `app.js`. `STATUSES` and `ACTIONS` in `server.js`. Its color and `[data-status]` in `style.css` |
 | An individual status | `#private-status` in `index.html`. `STATUSES` and `MOVES` in `private.js`. Its color and `[data-status]` in `style.css` |
 | A preference | `DEFAULTS`, `applyPreferences()` and `savePreferences()` in `app.js`. `cleanPreferences()` in `server.js` |
 | A way to group or sort | `#group` or `#sort` in `index.html`. `GROUPS` or `SORTS` in both `app.js` and `server.js` |
-| An action in the team ⋮ menu | `ACTIONS` and `statusActions()` in `app.js`. `ACTIONS` and `act()` in `server.js`. `STEPS` and `currentSteps()` in `app.js` if it shows in the progress bar |
+| An action on team tasks | `ACTIONS`, `statusActions()` and `FORWARD` in `app.js`, and `nextStep()` or `otherActions()` for the progress bar. `ACTIONS` and `act()` in `server.js`. `STEPS` and `currentSteps()` in `app.js` if it shows in the progress bar |
 | Who can do something | `requireEditor()`, `requireManager()`, `changeComment()`, or `own` in `ACTIONS`, in `server.js`. `canEdit()`, `canManage()` and `canUnclaim()` in `app.js` only hide buttons |
 | Priorities | `PRIORITIES` in both `app.js` and `private.js`, `#f-priority` and `#private-priority` in `index.html`, `clean.priority` in `server.js`, `priorityIcon()` in `ui.js`, and `.priority` in `style.css` |
 | How a task looks | `.task`, `.title`, `.change` and `.task-dialog` are shared by both lists, so check Team and Individual, in the list and opened |

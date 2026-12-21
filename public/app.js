@@ -436,7 +436,7 @@ const taskHead = (task) => [
   h('div', { className: 'meta' },
     h('span', {}, ...priorityLabel(task)),
     h('span', { className: 'status', 'data-status': task.status }, statusLabel(task)),
-    h('span', { className: `person ${isMe(task.claimedBy) ? 'me' : ''}` }, claimedBy(task))),
+    h('span', { className: `person ${isMe(task.claimedBy) ? 'me' : ''}` }, openOwner(task))),
 ];
 
 const taskBody = (task) => [
@@ -446,17 +446,23 @@ const taskBody = (task) => [
   section(null, discussion(task)),
 ];
 
-// Who has the open task. Admins can click the name, or the arrow beside Claim, to give it to someone else.
-function claimedBy(task) {
-  if (!admin || task.status === 'completed') return owner(task);
-  const claimable = !task.claimedBy;
-  const button = assignMenu.toggleButton(`assign-${task.id}`, {
-    className: 'assign',
-    title: claimable ? 'Assign to someone' : 'Reassign',
-    'aria-label': `${claimable ? 'Assign' : `Claimed by ${task.claimedBy}. Reassign`}: ${task.name}`,
-    'aria-haspopup': 'listbox',
-  }, () => fillAssignees(task));
-  if (claimable) return h('span', { className: 'split' }, owner(task), button);
+// Opens the list of people a task can be given to, for admins. Each place it is in needs a key of its own.
+const assignButton = (task, key) => assignMenu.toggleButton(`${key}-${task.id}`, {
+  className: 'assign',
+  title: task.claimedBy ? 'Reassign' : 'Assign to someone',
+  'aria-label': `${task.claimedBy ? `Claimed by ${task.claimedBy}. Reassign` : 'Assign'}: ${task.name}`,
+  'aria-haspopup': 'listbox',
+}, () => fillAssignees(task));
+
+// Who has a task. For admins, Claim has an arrow beside it to give the task to someone else.
+const ownerOrAssign = (task, key = 'assign-in-list') => (admin && claimable(task)
+  ? h('span', { className: 'split' }, owner(task), assignButton(task, key))
+  : owner(task));
+
+// The same in the open task, where admins can also click the name.
+function openOwner(task) {
+  if (!admin || !task.claimedBy || task.status === 'completed') return ownerOrAssign(task, 'assign');
+  const button = assignButton(task, 'assign');
   button.append(h('span', { className: 'owner' }, task.claimedBy));
   return button;
 }
@@ -464,10 +470,10 @@ function claimedBy(task) {
 const assignees = $('assignees');
 const assignMenu = createPopover(assignees);
 
-// Everyone in the list, and whoever has the task even if they aren't in it. '' is nobody.
+// Everyone in the list, and whoever has the task even if they aren't in it.
 function people(task) {
   const names = new Map([...users, task?.claimedBy].filter(Boolean).map((name) => [name.toLowerCase(), name]));
-  return ['', ...[...names.values()].sort((a, b) => a.localeCompare(b))];
+  return [...names.values()].sort((a, b) => a.localeCompare(b));
 }
 const hasTask = (task, name) => (task?.claimedBy ?? '').toLowerCase() === name.toLowerCase();
 
@@ -478,9 +484,9 @@ function fillAssignees(task) {
     'aria-selected': String(hasTask(task, name)),
     onclick: () => {
       assignMenu.close();
-      if (!hasTask(task, name)) act(task, name ? 'assign' : 'unclaim', undefined, name);
+      if (!hasTask(task, name)) act(task, 'assign', undefined, name);
     },
-  }, name || 'Unassigned')));
+  }, name)));
 }
 
 const label = (kind, text) => h('span', { className: `pill ${kind}` }, text);
@@ -784,7 +790,8 @@ const checkbox = (task) => (!checkable(task) ? null : h('label', { className: 'c
     onchange: (event) => act(task, event.target.checked ? 'complete' : 'reopen'),
   })));
 
-const owner = (task) => (['todo', 'needs-approval'].includes(task.status) && !task.claimedBy
+const claimable = (task) => ['todo', 'needs-approval'].includes(task.status) && !task.claimedBy;
+const owner = (task) => (claimable(task)
   ? h('button', {
     type: 'button',
     className: 'owner claim',
@@ -828,7 +835,7 @@ const taskItem = (task, mixed) => taskElement('task', task,
   cell('in-project', projectLabel(task)),
   cell('in-ticket', ticketLabel(task)),
   cell('talk', hasComments(task) ? commentToggle(task) : null),
-  cell('who', owner(task)));
+  cell('who', ownerOrAssign(task)));
 
 // A task as a card, which has room for its whole title and the start of its description.
 const taskCard = (task, mixed) => taskElement('card', task,
@@ -838,7 +845,7 @@ const taskCard = (task, mixed) => taskElement('card', task,
   cell('card-title', checkbox(task), titleButton(task, h('b', {}, task.name))),
   task.description ? h('p', { className: 'excerpt' }, task.description) : null,
   cell('pills', approvalLabel(task), projectLabel(task), ticketLabel(task)),
-  cell('card-end', owner(task), hasComments(task) ? commentToggle(task) : null));
+  cell('card-end', ownerOrAssign(task), hasComments(task) ? commentToggle(task) : null));
 
 /* ---------- filters ---------- */
 
@@ -1017,6 +1024,7 @@ function showList() {
   $(hidden ? 'show-public' : 'show-private').removeAttribute('aria-current');
   if (hidden) {
     statusMenu.close();
+    assignMenu.close();
     taskWindow.close();
     privateList.render();
   } else {
@@ -1028,7 +1036,7 @@ function showList() {
 // Makes the claimer column only as wide as its longest name, the same in every section.
 function fitNames() {
   list.style.setProperty('--who', '160px'); // room to measure them in full, up to the longest allowed
-  const widths = [...list.querySelectorAll('.owner')].map((name) => name.getBoundingClientRect().width);
+  const widths = [...list.querySelectorAll('.who > *')].map((name) => name.getBoundingClientRect().width);
   list.style.setProperty('--who', `${Math.ceil(Math.max(56, ...widths))}px`);
 }
 
@@ -1088,7 +1096,7 @@ function render() {
   // An open menu follows live changes to its task, such as someone else claiming it first.
   for (const [popover, element, kind, fill] of [[statusMenu, menu, 'next', fillMenu], [assignMenu, assignees, 'assign', fillAssignees]]) {
     const key = popover.key();
-    const task = tasks.find(({ id }) => `${kind}-${id}` === key);
+    const task = tasks.find(({ id }) => [`${kind}-${id}`, `${kind}-in-list-${id}`].includes(key));
     if (task && document.querySelector(`[data-focus="${key}"]`)) {
       const at = [...element.children].indexOf(document.activeElement);
       fill(task);
@@ -1388,8 +1396,11 @@ function openForm(task = null) {
   $('form-error').textContent = '';
   // Only admins give tasks to other people. A completed task has to be reopened first.
   $('assignee-field').hidden = !admin || task?.status === 'completed';
-  $('f-assignee').replaceChildren(...people(task).map((name) => new Option(name || 'Unassigned', name)));
-  $('f-assignee').value = people(task).find((name) => hasTask(task, name));
+  // Blank is nobody. It isn't offered in the list, as the × beside the name clears it.
+  const nobody = new Option('', '');
+  nobody.hidden = true;
+  $('f-assignee').replaceChildren(nobody, ...people(task).map((name) => new Option(name, name)));
+  $('f-assignee').value = people(task).find((name) => hasTask(task, name)) ?? '';
 
   if (task) {
     $('f-name').value = task.name;
@@ -1519,6 +1530,11 @@ for (const id of ['group', 'sort', 'filter-project', 'filter-person']) createSel
 for (const select of [inProject, claimer]) select.addEventListener('change', render);
 createSelect($('f-priority'));
 createSelect($('f-assignee'));
+$('f-assignee-clear').addEventListener('click', () => {
+  $('f-assignee').value = '';
+  saveDraft();
+  $('f-assignee-button').focus();
+});
 createSuggestions($('f-project'), () => [...new Set((tasks ?? []).map(({ project }) => project))].sort());
 
 /* ---------- preferences ---------- */

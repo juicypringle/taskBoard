@@ -124,7 +124,7 @@ The end of a task, or the bottom of a card, shows who has claimed it:
 
 | Look | Meaning |
 |---|---|
-| `Claim`, with a dashed outline | Nobody has it. Click to claim it |
+| `Claim`, with a dashed outline | Nobody has it. Click to claim it. Admins also have an arrow beside it, to [give it to someone](#assigning-tasks) |
 | A name on a blue background | You have it |
 | A plain name | Someone else has it |
 
@@ -230,9 +230,9 @@ Going backwards removes the steps it undid. A task that is claimed and then uncl
 
 Only admins can give a task to someone else:
 
-- **In an open task**, click the name of whoever has it and choose someone. If nobody has it, use the arrow beside **Claim**.
-- **When creating or editing a task**, use **Assign To**.
-- **Unassigned** takes the task away from whoever has it, the same as unclaiming it.
+- **If nobody has it**, use the arrow beside **Claim**, in any view or in the open task.
+- **If someone has it**, open the task, click their name and choose someone else.
+- **When creating or editing a task**, use **Assign To**, beside the title. Left blank, nobody has the task. The **×** in it clears it, which is the same as unclaiming the task.
 
 The menu lists everyone who has opened the page and given their name, so people appear in it as they join. The progress bar says who assigned a task. A completed task has to be reopened first.
 

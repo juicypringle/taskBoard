@@ -355,7 +355,7 @@ main:has(.lanes) #public-view { display: flex; flex: 1; flex-direction: column; 
 .assign::after { content: ""; flex: none; width: 10px; height: 6px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E") center / contain no-repeat; }
 .assign .owner { color: inherit; font-size: inherit; }
 .person.me .assign { color: inherit; }
-.split { display: flex; border: 1px dashed var(--field); border-radius: 5px; }
+.split { display: flex; flex: none; border: 1px dashed var(--field); border-radius: 5px; }
 .split .claim { border: 0; border-radius: 4px 0 0 4px; }
 .split .claim::after { inset: -6px 0 -6px -6px; }
 .split .assign { min-height: 22px; margin: 0; padding: 0 7px; border: 0; border-left: 1px dashed var(--field); border-radius: 0 4px 4px 0; color: var(--chosen); }
@@ -544,6 +544,16 @@ dialog h2 { margin: 0 0 4px; font-size: 19px; }
 form label, form .label { display: block; margin: 14px 0 5px; font-size: 14px; font-weight: 600; }
 form label small, .label small { color: var(--soft); font-size: 13px; font-weight: 400; }
 .pair { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; }
+.title-row { display: flex; gap: 14px; }
+.title-row > :first-child { flex: 1; }
+/* As wide as the last field of the row of three below it. The × is there only when someone is chosen. */
+#assignee-field { position: relative; flex: none; width: calc((100% - 28px) / 3); }
+#f-assignee-button { min-height: 42px; }
+#assignee-field:has(option:not([value=""]):checked) .select { padding-right: 58px; }
+#f-assignee-clear { position: absolute; right: 30px; bottom: 8px; display: none; place-items: center; width: 26px; min-height: 26px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--soft); }
+#assignee-field:has(option:not([value=""]):checked) #f-assignee-clear { display: grid; }
+#f-assignee-clear:hover { background: var(--line); color: var(--ink); }
+#f-assignee-clear::before { content: ""; width: 9px; height: 9px; background: linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%); }
 .radios { display: flex; gap: 20px; }
 .radios label { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; font-size: 16px; font-weight: 400; cursor: pointer; }
 .radios input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }

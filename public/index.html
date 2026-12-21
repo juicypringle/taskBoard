@@ -114,8 +114,17 @@
   <form id="form" novalidate>
     <h2 id="dialog-title">Create New Task</h2>
 
-    <label for="f-name">Task Title <span class="star" aria-hidden="true">*</span></label>
-    <input id="f-name" required maxlength="200" autocomplete="off">
+    <div class="title-row">
+      <div>
+        <label for="f-name">Task Title <span class="star" aria-hidden="true">*</span></label>
+        <input id="f-name" required maxlength="200" autocomplete="off">
+      </div>
+      <div id="assignee-field" hidden>
+        <label for="f-assignee">Assign To</label>
+        <select id="f-assignee"><option value="" hidden></option></select>
+        <button id="f-assignee-clear" type="button" title="Clear" aria-label="Clear who it is assigned to"></button>
+      </div>
+    </div>
 
     <span class="label" id="description-label">Description <span class="star" aria-hidden="true">*</span></span>
     <div id="description-editor"></div>
@@ -139,10 +148,6 @@
           <label><input type="radio" name="approval" value="no" checked>No</label>
           <label><input type="radio" name="approval" value="yes">Yes</label>
         </div>
-      </div>
-      <div id="assignee-field" hidden>
-        <label for="f-assignee">Assign To</label>
-        <select id="f-assignee"><option value="">Unassigned</option></select>
       </div>
     </div>
 

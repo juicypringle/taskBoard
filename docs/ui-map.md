@@ -96,7 +96,7 @@ Everything here is built in code. `taskItem()` draws a task in the list. `taskHe
 | Claim button, or the claimer's name | `owner()`, and `fitNames()` for the width of the column | `.owner`, `.claim`, `.mine` | `claim` in `ACTIONS` |
 | Parts of an open task, and the names above Description and Resources | `section()` | `.section` | |
 | Description | `taskDetails()`, `richText()` in `rich.js` | `.details`, `.boxed`, `.rich` | |
-| When it was created and updated | `stamp()`, `lastUpdate()` | `.stamps` | `save()` |
+| When it was created and updated | `stamp()`, `updatedStamp()`, `lastUpdate()` | `.stamps` | `save()` |
 | Resource links and their × | `taskDetails()`, `resourceTitle()`, `removeResource()` | `.resources`, `.resource`, `.remove` | `removeResource()` |
 | + button and its link box | `toggleResourceForm()`, `resourceForm()`, `closeResourceForms()` | `.add`, `.resource-form` | `addResource()` |
 | Edit | `taskAbout()`, `openForm()` | `.about`, `.actions` | `PATCH` in `handle()`, `requireEditor()` |

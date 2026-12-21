@@ -156,13 +156,21 @@ function stamp(what, { at, by }) {
     ...(by ? [' by ', h('b', {}, by)] : []));
 }
 
+// Left out if it would only repeat when the task was created. Times are shown to the minute.
+function updatedStamp(task) {
+  const last = lastUpdate(task);
+  const minute = (at) => Math.floor(new Date(at) / 60_000);
+  const same = minute(last.at) === minute(task.createdAt) && (!last.by || last.by.toLowerCase() === task.createdBy.toLowerCase());
+  return same ? null : stamp('Updated', last);
+}
+
 function taskDetails(task) {
   const adding = addingResource.has(task.id);
   return h('div', { className: 'details' },
     task.description ? section('Description', h('div', { className: 'boxed' }, task.descriptionHtml
       ? h('div', { className: 'rich' }, richText(task.descriptionHtml))
       : h('p', {}, task.description))) : null,
-    h('p', { className: 'stamps' }, stamp('Created', { at: task.createdAt, by: task.createdBy }), stamp('Updated', lastUpdate(task))),
+    h('p', { className: 'stamps' }, stamp('Created', { at: task.createdAt, by: task.createdBy }), updatedStamp(task)),
     section('Resources', h('div', { className: 'pills' },
       ...task.resources.map((href, i) => h('span', { className: 'resource' },
         pill('resources', resourceTitle(href), href, `${task.id}-${i}`),
@@ -784,7 +792,9 @@ const byPriority = (a, b) => priorityRank(a) - priorityRank(b) || newest(a, b);
 const SORTS = {
   'by-priority': byPriority,
   updated: (a, b) => updatedAt(b).localeCompare(updatedAt(a)),
+  'updated-asc': (a, b) => updatedAt(a).localeCompare(updatedAt(b)),
   created: (a, b) => b.createdAt.localeCompare(a.createdAt),
+  'created-asc': (a, b) => a.createdAt.localeCompare(b.createdAt),
 };
 
 // Each returns the name of a task's group, or '' for the group at the end.

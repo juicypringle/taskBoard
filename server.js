@@ -354,7 +354,7 @@ const clean = {
 
 // What people can set for themselves. The page has the same choices.
 const GROUPS = ['status', 'ungrouped', 'project', 'priority', 'claimed', 'ticket'];
-const SORTS = ['by-priority', 'updated', 'created'];
+const SORTS = ['by-priority', 'updated', 'updated-asc', 'created', 'created-asc'];
 
 function cleanPreferences({ statuses, group, sort }) {
   const complete = Array.isArray(statuses) && statuses.length === ANY.length && ANY.every((status) => statuses.includes(status));

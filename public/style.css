@@ -386,7 +386,7 @@ main:has(.lanes) #public-view { display: flex; flex: 1; flex-direction: column; 
   clip-path: polygon(calc(var(--left) * 0.93) 0, calc(100% - var(--right) * 0.07) 0, calc(100% - var(--right) * 0.93) 100%, calc(var(--left) * 0.07) 100%);
 }
 .timeline .ahead:has(:focus-visible)::before { animation: none; }
-/* Its buttons, and the one on the last step of a completed task */
+/* Its button, and the one on the last step of a completed task */
 .timeline button { display: block; width: 100%; min-height: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; white-space: nowrap; }
 .timeline button::before { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: 0 6px 6px 0; } /* the whole step can be clicked */
 .timeline .ahead button:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--chosen); }
@@ -395,11 +395,6 @@ main:has(.lanes) #public-view { display: flex; flex: 1; flex-direction: column; 
 .timeline button b { display: inline-block; max-width: 100%; vertical-align: top; }
 .timeline li:not(.ahead) button b { max-width: calc(100% - 15px); }
 .timeline [aria-haspopup]::after { content: ""; display: inline-block; width: 10px; height: 6px; margin-left: 5px; background: currentColor; vertical-align: 1px; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E") center / contain no-repeat; }
-/* The arrow that opens the other changes, and the line before it */
-.timeline .does::before { right: 32px; border-radius: 0; }
-.timeline .others { flex: none; width: 24px; }
-.timeline .others::before { left: auto; width: 32px; border-left: 1px solid var(--tree); }
-.timeline .others::after { margin-left: 4px; }
 @keyframes blink { 50% { opacity: 0.15; } }
 @media (prefers-reduced-motion: reduce) { .timeline .ahead::before { animation: none; } }
 .timeline li:not(.ahead):is(:hover, :focus-visible, :has(:focus-visible, [aria-expanded="true"])) { background-image: linear-gradient(0deg, color-mix(in srgb, currentColor 18%, transparent) 0 100%); }

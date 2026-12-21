@@ -315,19 +315,19 @@ function currentSteps(task) {
 }
 
 // What the task is waiting for next, and the action that does it. Work in progress can go several ways,
-// so it has no single action and its step opens a menu. A completed task isn't waiting for anything.
+// so it has no single action. A completed task isn't waiting for anything.
 function nextStep(task) {
   if (task.status === 'completed') return null;
   if (task.status === 'todo' && !task.claimedBy) {
     return needsApprovalNow(task)
-      ? { waiting: 'Needs Claimed and Approval', action: 'claim', does: 'Click to claim it' }
-      : { waiting: 'Needs Claimed', action: 'start', does: 'Click to claim it and start' };
+      ? { waiting: 'Needs Claimed and Approval', action: 'claim' }
+      : { waiting: 'Needs Claimed', action: 'start' };
   }
-  if (needsApprovalNow(task)) return { waiting: 'Pending Approval', action: 'approve', does: 'Click to record the approval' };
+  if (needsApprovalNow(task)) return { waiting: 'Pending Approval', action: 'approve' };
   return {
-    todo: { waiting: 'Pending Start', action: 'start', does: 'Click to move it to In-Progress' },
-    'in-progress': { waiting: 'Pending Completion', action: null, does: 'Click to choose what’s next' },
-    'on-hold': { waiting: 'Pending Resume', action: 'resume', does: 'Click to move it back to In-Progress' },
+    todo: { waiting: 'Pending Start', action: 'start' },
+    'in-progress': { waiting: 'Pending Completion', action: null },
+    'on-hold': { waiting: 'Pending Resume', action: 'resume' },
   }[task.status];
 }
 
@@ -388,17 +388,11 @@ function timeline(task) {
     }, name), lines);
   });
 
-  // One click does the next step, and the arrow at its end opens the other changes. While the task is in
-  // progress there are several ways on, so all of it opens the menu.
+  // Opens a menu with the next step first, and then the other changes.
   if (next) {
     const text = next.action ? actionLabel(task, next.action) : 'Next Step';
-    const props = { 'aria-label': `${text}, ${next.waiting}` };
-    steps.push(withTip(h('li', { className: 'ahead' }, ...(next.action
-      ? [
-        h('button', { type: 'button', className: 'does', 'data-focus': key, onclick: () => act(task, next.action), ...props }, h('b', {}, text)),
-        withTip(menuButton(`others-${task.id}`, { className: 'others', 'aria-label': `Other changes: ${task.name}` }), ['Other changes']),
-      ]
-      : [menuButton(key, props, h('b', {}, text))])), [next.waiting, next.does]));
+    steps.push(withTip(h('li', { className: 'ahead' },
+      menuButton(key, { 'aria-label': `${text}, ${next.waiting}. Change status` }, h('b', {}, text))), [next.waiting, 'Click to change the status']));
   }
   return h('ol', { className: steps.length > 10 ? 'timeline many' : 'timeline', 'data-status': task.status, 'aria-label': 'Progress' }, ...steps);
 }
@@ -456,8 +450,8 @@ const label = (kind, text) => h('span', { className: `pill ${kind}` }, text);
 
 /* ---------- status menu ---------- */
 
-// Everything that can be done to a task besides its next step, which has its own button.
-function otherActions(task) {
+// Everything that can be done to a task, starting with its next step.
+function taskActions(task) {
   const claim = [...(isMe(task.claimedBy) ? [] : ['take-over']), ...(canUnclaim(task) ? ['unclaim'] : [])];
   const approval = !task.needsApproval ? [] : [task.approval ? 'remove-approval' : 'approve'];
   const actions = {
@@ -468,7 +462,8 @@ function otherActions(task) {
     'on-hold': ['return', ...claim, ...approval],
     completed: ['reopen', 'return', ...approval],
   }[task.status];
-  return actions.filter((action) => action !== nextStep(task)?.action);
+  const next = nextStep(task)?.action;
+  return [...(next ? [next] : []), ...actions.filter((action) => action !== next)];
 }
 
 const menu = $('menu');
@@ -482,7 +477,7 @@ const actionLabel = (task, action) =>
 const FORWARD = ['claim', 'start', 'complete', 'hold', 'resume', 'reopen', 'approve'];
 
 function fillMenu(task) {
-  const actions = otherActions(task);
+  const actions = taskActions(task);
   menu.replaceChildren(...actions.map((action, i) => h('button', {
     type: 'button',
     role: 'menuitem',
@@ -1006,18 +1001,15 @@ function render() {
   if (tipFor && !tipFor.isConnected) showTip(null);
   // An open menu follows live changes to its task, such as someone else claiming it first.
   const menuKey = statusMenu.key();
-  const menuTask = tasks.find(({ id }) => [`next-${id}`, `others-${id}`].includes(menuKey));
-  // The next step doesn't always open a menu.
-  if (menuTask && document.querySelector(`[data-focus="${menuKey}"][aria-haspopup]`)) {
+  const menuTask = tasks.find(({ id }) => `next-${id}` === menuKey);
+  if (menuTask && document.querySelector(`[data-focus="${menuKey}"]`)) {
     const inMenu = menu.contains(document.activeElement);
     fillMenu(menuTask);
     if (inMenu) menu.firstChild.focus({ preventScroll: true });
   } else statusMenu.close();
   if (!taskWindow.body.querySelector(`[data-focus="${reactionPicker.key()}"]`)) reactionPicker.close();
   if (focusKey) {
-    const inPlace = (key) => place.querySelector(`[data-focus="${CSS.escape(key)}"]`);
-    const target = inPlace(focusKey)
-      ?? inPlace(focusKey.replace('others-', 'next-')) // the progress bar doesn't always have both
+    const target = place.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`)
       ?? (place === list ? null : taskWindow.body); // stays in the open task if what had focus is gone
     target?.focus({ preventScroll: true });
     if (selection) target?.setSelectionRange?.(...selection);

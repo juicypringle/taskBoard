@@ -177,22 +177,22 @@ Approval is given somewhere else, and recorded here. Choose **Requires Approval*
 |---|---|
 | Dark | Steps that have happened |
 | Bright | Where the task is now |
-| Blinking outline | The next step. Click its name to do it, or its arrow for other changes, like moving the task back or taking ownership |
+| Blinking outline | The next step. Click it for a menu with that step first, and then the other changes, like moving the task back or taking ownership |
 
 The bar is in the color of the task's [status](#statuses). Hover over a finished step to see who did it and when, or over the next one to see what the task is waiting for. The usual path is:
 
 **Created → Claimed → Approved** (if needed) **→ In-Progress → Completed**
 
-| Next step | Waiting for | What a click does |
+| Next step | Waiting for | What choosing it does |
 |---|---|---|
 | **Start** | Needs Claimed | Claims it for you and starts it. To only claim it, use **Claim** |
 | **Claim** | Needs Claimed and Approval | Claims it, and asks whether it has been approved |
 | **Mark Approved** | Pending Approval | Records the approval |
 | **Start** | Pending Start | Moves it to In-Progress |
-| **Next Step** | Pending Completion | Opens a menu: **Complete**, **Put On Hold**, and the other changes |
+| **Next Step** | Pending Completion | There are several ways on, so the menu starts with **Complete** and **Put On Hold** |
 | **Resume** | Pending Resume | Moves it back to In-Progress |
 
-A completed task has no next step. Click **Completed** itself for **Reopen** and the other changes.
+A completed task has no next step. Click **Completed** itself for a menu with **Reopen** and the other changes.
 
 Going backwards removes the steps it undid. A task that is claimed and then unclaimed goes back to just **Created**. **On Hold** appears only while a task is on hold, and taking ownership adds another **Claimed** step. The full history is still saved with the task.
 

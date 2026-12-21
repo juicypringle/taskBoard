@@ -99,7 +99,7 @@ Everything here is built in code. `taskItem()` draws a task in the list and `tas
 | Title in the list | `titleButton()` | `.title` | |
 | Priority, status and claimer under the title of an open task | `taskHead()` | `.meta`, `.person` | |
 | Speech bubble with a count, in the list | `commentToggle()`, `showComments()` | `.icon`, `.comment-toggle` | |
-| Status menu, opened from the [progress bar](#progress-bar) | `otherActions()`, `fillMenu()`, `actionLabel()`; its popover is `#menu` | `.menu`, `.apart` for the line in it | `ACTIONS`, `act()` |
+| Status menu, opened from the [progress bar](#progress-bar) | `taskActions()`, `fillMenu()`, `actionLabel()`; its popover is `#menu` | `.menu`, `.apart` for the line in it | `ACTIONS`, `act()` |
 | Claim button, or the claimer's name | `owner()`, and `fitNames()` for the width of the column | `.owner`, `.claim`, `.mine` | `claim` in `ACTIONS` |
 | Parts of an open task, and the names above Description and Resources | `section()` | `.section` | |
 | Description | `taskDetails()`, `richText()` in `rich.js` | `.details`, `.boxed`, `.rich` | |
@@ -128,8 +128,8 @@ Everything here is built in code. `taskItem()` draws a task in the list and `tas
 | The bar. Its steps are the same size, unless the next one's name needs more | `timeline()` | `.timeline`, `.many` when there are over 10 steps |
 | Which steps are shown, and their names | `currentSteps()`, `STEPS` | `.timeline li` |
 | Where the task is now | `timeline()` | `.timeline [aria-current]` |
-| Blinking next step, and clicking it | `nextStep()`, then `act()`, or `fillMenu()` while in progress | `.ahead`, `.does`, `@keyframes blink` |
-| Its arrow, with the other changes. On a completed task, the Completed step | `otherActions()`, `fillMenu()`; its popover is `#menu` | `.others` |
+| Blinking next step | `nextStep()` | `.ahead`, `@keyframes blink` |
+| Its menu. On a completed task, that of the Completed step | `taskActions()`, `fillMenu()`; its popover is `#menu` | `.timeline [aria-haspopup]`, `.menu` |
 | Tooltip with who and when, or what is next | `showTip()`, `tips`; its element is `#tip` | `#tip` |
 
 ### Comments
@@ -198,11 +198,11 @@ All of the code is in `public/private.js`, inside `createPrivateList()` unless m
 |---|---|
 | A field on team tasks | `#form` in `index.html`. `FIELDS`, `openForm()`, the `submit` handler, `matches()`, and `taskLabels()` or `taskDetails()` in `app.js`. `clean` in `server.js`. `seed.js`, `examples/tasks/` and the format table in `CLAUDE.md`. Drafts are saved in the order of `FIELDS`, so changing it can misplace a draft someone already has |
 | A field on individual tasks | `#private-form` in `index.html`. `upgrade()`, `openForm()`, `formState()`, the `submit` handler, and `row()` or `taskBody()` in `private.js` |
-| A team status | `#statuses` in `index.html`. `STATUSES`, which sets the order until someone changes it, `otherActions()`, `currentSteps()`, `nextStep()` and `render()` in `app.js`. `STATUSES` and `ACTIONS` in `server.js`. Its color and `[data-status]` in `style.css` |
+| A team status | `#statuses` in `index.html`. `STATUSES`, which sets the order until someone changes it, `taskActions()`, `currentSteps()`, `nextStep()` and `render()` in `app.js`. `STATUSES` and `ACTIONS` in `server.js`. Its color and `[data-status]` in `style.css` |
 | An individual status | `#private-status` in `index.html`. `STATUSES` and `MOVES` in `private.js`. Its color and `[data-status]` in `style.css` |
 | A preference | `DEFAULTS`, `applyPreferences()` and `savePreferences()` in `app.js`. `cleanPreferences()` in `server.js` |
 | A way to group or sort | `#group` or `#sort` in `index.html`. `GROUPS` or `SORTS` in both `app.js` and `server.js` |
-| An action on team tasks | `ACTIONS`, `FORWARD`, and `nextStep()` or `otherActions()` in `app.js`. `ACTIONS` and `act()` in `server.js`. `STEPS` and `currentSteps()` in `app.js` if it shows in the progress bar |
+| An action on team tasks | `ACTIONS`, `FORWARD`, and `nextStep()` or `taskActions()` in `app.js`. `ACTIONS` and `act()` in `server.js`. `STEPS` and `currentSteps()` in `app.js` if it shows in the progress bar |
 | Who can do something | `requireEditor()`, `requireManager()`, `changeComment()`, or `own` in `ACTIONS`, in `server.js`. `canEdit()`, `canManage()` and `canUnclaim()` in `app.js` only hide buttons |
 | Priorities | `PRIORITIES` in both `app.js` and `private.js`, `#f-priority` and `#private-priority` in `index.html`, `clean.priority` in `server.js`, `priorityIcon()` in `ui.js`, and `.priority` in `style.css` |
 | A view | `#layout` in `index.html`. `taskList()`, `render()` and `applyPreferences()` in `app.js`. `LAYOUTS` in `server.js` |
